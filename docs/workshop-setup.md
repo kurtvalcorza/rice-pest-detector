@@ -199,11 +199,20 @@ Run the tests with `uv run --no-project python -m unittest` and check that all s
    - When you finish, say how you checked your work.
    ```
 
-   Agents differ in which file they read. Recent Claude Code versions read `AGENTS.md` directly (checked with 2.1.310); older ones read only `CLAUDE.md`. If step 2 shows your agent missed the rules, create a `CLAUDE.md` whose only line is `@AGENTS.md`, which imports the file, as this repository does.
+   Agents differ in which file they read. Recent Claude Code versions read `AGENTS.md` directly (checked with 2.1.310); older ones read only `CLAUDE.md`. If step 2 shows your agent missed the rules, create a `CLAUDE.md` whose only line is `@AGENTS.md`, which imports the file, as this repository does. If your agent is not Claude Code, check its documentation for the file it reads: some read `AGENTS.md`, and Gemini reads `GEMINI.md`. Put the same rules in that file.
 
-2. **Check that it was read.** Start a fresh session in `brief/` and ask: *"What rules apply in this folder? Do not change anything."* If it cannot list your five rules, it did not load the file. Ask it to read `AGENTS.md`, and note that your agent needs that.
+2. **Check that it was read.** Start a fresh session in `brief/` and ask: *"What rules apply in this folder? Do not change anything."* If your agent has no session command, close it and start it again inside `brief/`. If it cannot list your five rules, it did not load the file. Ask it to read `AGENTS.md`, and note that your agent needs that.
 
-3. **Add the skill.** Copy this repository's [`.agents/skills/refactor-safely/SKILL.md`](../.agents/skills/refactor-safely/SKILL.md) to `brief/.agents/skills/refactor-safely/SKILL.md`. Claude Code looks in `.claude/skills/` instead, so with Claude Code put the copy in `brief/.claude/skills/refactor-safely/`. The skill was written for this repository, so fit it to `brief/`: in its first step, replace the test commands (`flutter test` in `app/`, or `pytest`) with `uv run --no-project python -m unittest`, the command in your `AGENTS.md`; remove what does not exist in `brief/` (the `find-callers` sub-agent and the sentence about the Stop hook); keep the steps that still apply. A skill you borrow usually needs this kind of fitting. Commit the instructions and the skill.
+3. **Add the skill.** Copy this repository's [`.agents/skills/refactor-safely/SKILL.md`](../.agents/skills/refactor-safely/SKILL.md) to the folder your agent reads:
+   - Claude Code: `brief/.claude/skills/refactor-safely/SKILL.md`
+   - Other agents: `brief/.agents/skills/refactor-safely/SKILL.md`
+
+   Then fit the copy to `brief/`. The skill was written for this repository, and a borrowed skill usually needs this:
+   - In its first step, replace the test commands (`flutter test` in `app/`, or `pytest`) with `uv run --no-project python -m unittest`, the command in your `AGENTS.md`.
+   - Delete the `find-callers` reference and the sentence about the Stop hook, each as a whole item. They do not exist in `brief/`.
+   - Keep the other steps.
+
+   Commit the instructions and the skill.
 
 4. **Ask for a refactor.** In a fresh session: *"`total_price` and `member_price` repeat the same code. Refactor `prices.py` so the repetition goes, without changing what either function returns."* Do not name the skill: see whether the agent finds it. Read its plan before you approve it.
 
