@@ -6,6 +6,7 @@ from pathlib import Path
 
 import nbformat
 
+from tools import build_notebook as bn_frozen
 from tools.build_notebook import build
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +23,7 @@ def _sources_without_data(nb) -> str:
 def test_notebook_embeds_every_module_and_pins_revision(tmp_path: Path):
     nb = nbformat.read(build(tmp_path / "nb.ipynb", revision="abc123"), as_version=4)
     sources = _sources(nb)
-    modules = list((ROOT / "src" / "rice_pest_detector").glob("*.py"))
+    modules = list(bn_frozen.PACKAGE_DIR.glob("*.py"))
     assert modules
     for module in modules:
         assert f"%%writefile /content/rpd/rice_pest_detector/{module.name}" in sources
@@ -54,7 +55,7 @@ def test_embedded_data_decodes_to_original_bytes(tmp_path: Path):
         if cell.cell_type == "code" and match and "B64" in cell.source:
             blob = re.search(r'B64 = """(.*?)"""', cell.source, re.DOTALL).group(1)
             embedded[match.group(1)] = gzip.decompress(base64.b64decode("".join(blob.split())))
-    originals = sorted((ROOT / "data").glob("*.json"))
+    originals = sorted(bn_frozen.DATA_DIR.glob("*.json"))
     assert sorted(embedded) == [p.name for p in originals]
     for path in originals:
         assert hashlib.sha256(embedded[path.name]).hexdigest() == hashlib.sha256(path.read_bytes()).hexdigest()

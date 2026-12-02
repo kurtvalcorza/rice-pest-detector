@@ -65,7 +65,9 @@ def _imports(path: Path) -> set[str]:
 
 def test_import_map_audit_every_runtime_import_is_locked_or_stdlib():
     locked = {_norm(n) for n in _locked()}
-    files = [*sorted((ROOT / "src" / "rice_pest_detector").glob("*.py")), ROOT / "tools" / "export_onnx.py",
+    # The editions carry the package frozen for split v1; the live package must stay covered for the next edition.
+    files = [*sorted((ROOT / "notebooks" / "split-v1" / "rice_pest_detector").glob("*.py")),
+             *sorted((ROOT / "src" / "rice_pest_detector").glob("*.py")), ROOT / "tools" / "export_onnx.py",
              ROOT / "tools" / "kaggle_driver.py"]
     own = {"rice_pest_detector", "rpd_tools", "tools"}
     missing = {}

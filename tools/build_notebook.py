@@ -22,6 +22,14 @@ from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Every committed notebook records a run on split v1, so the notebooks embed (Colab) or carry (Kaggle) the package
+# and data files exactly as they were for those runs, frozen in notebooks/split-v1/ (commit 7b96426), not the live
+# src/ and data/, which moved to split v2 on 2026-12-02. A notebook for a split v2 run needs a new variant built
+# from the live files: see "Split v2" in docs/evaluation-record.md.
+FROZEN = ROOT / "notebooks" / "split-v1"
+PACKAGE_DIR = FROZEN / "rice_pest_detector"
+DATA_DIR = FROZEN / "data"
+
 FETCH_SOURCE = """\
 import sys, json, shutil, hashlib
 sys.path.insert(0, '/content/rpd')
@@ -264,9 +272,9 @@ def build(out: Path, revision: str | None = None, variant: str = "r18") -> Path:
               "import os\nos.makedirs('/content/rpd/rice_pest_detector', exist_ok=True)\n"
               "os.makedirs('/content/rpd/data', exist_ok=True)"),
     ]
-    for i, module in enumerate(sorted((ROOT / "src" / "rice_pest_detector").glob("*.py"))):
+    for i, module in enumerate(sorted(PACKAGE_DIR.glob("*.py"))):
         cells.append(_writefile(f"module-{i:02d}", f"/content/rpd/rice_pest_detector/{module.name}", module))
-    for i, data in enumerate(sorted((ROOT / "data").glob("*.json"))):
+    for i, data in enumerate(sorted(DATA_DIR.glob("*.json"))):
         cells.append(_data_cell(f"data-{i:02d}", data))
     cells += [
         _cell(new_code_cell, "fetch", FETCH_SOURCE),
@@ -333,11 +341,11 @@ def kaggle_edition(variant: str, revision: str | None = None) -> dict:
 def carried_files() -> list[tuple[str, Path, bool]]:
     """(path under the work folder, repository file, is text) for everything a Kaggle edition carries."""
     files = [(f"rice_pest_detector/{m.name}", m, True)
-             for m in sorted((ROOT / "src" / "rice_pest_detector").glob("*.py"))]
+             for m in sorted(PACKAGE_DIR.glob("*.py"))]
     files += [("rpd_tools/export_onnx.py", ROOT / "tools" / "export_onnx.py", True),
               ("kaggle_driver.py", ROOT / "tools" / "kaggle_driver.py", True),
               ("requirements-kaggle.lock.txt", LOCK_PATH, True)]
-    files += [(f"data/{d.name}", d, False) for d in sorted((ROOT / "data").glob("*.json"))]
+    files += [(f"data/{d.name}", d, False) for d in sorted(DATA_DIR.glob("*.json"))]
     return files
 
 

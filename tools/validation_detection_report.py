@@ -24,6 +24,10 @@ from pathlib import Path
 
 from rice_pest_detector import SPECIES_OF_CLASS
 
+# The published models were trained on split v1; data/ now holds split v2, whose validation set
+# includes photos v1 trained on. See "Split v2" in docs/evaluation-record.md.
+V1_MANIFEST = Path("notebooks/split-v1/data/split_manifest.json")
+
 _SPECIES = ("RBB", "WSB")
 _BINS = ((1, 9, "1-9"), (10, 29, "10-29"), (30, None, "30+"))
 
@@ -128,7 +132,8 @@ def at_threshold(records: list[dict], images: list[dict], threshold: float) -> d
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", type=Path, required=True, help="labelled validation detections from calibrate_scores.py")
-    ap.add_argument("--manifest", type=Path, default=Path("data/split_manifest.json"))
+    ap.add_argument("--manifest", type=Path, default=V1_MANIFEST,
+                    help="default: split v1, which every published model was trained on")
     ap.add_argument("--threshold", type=float, required=True, help="the model's counting threshold")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)

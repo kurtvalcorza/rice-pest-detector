@@ -28,7 +28,7 @@ def _declaration() -> dict:
 def _reload_report(decl: dict) -> dict:
     """A passing fresh-process reload report on the first validation photos, as kaggle_driver writes it."""
     edition = bn.kaggle_edition(VARIANT, decl["model"]["revision"])
-    manifest = json.loads((ROOT / "data" / "split_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((bn.DATA_DIR / "split_manifest.json").read_text(encoding="utf-8"))
     files = [r["file"] for r in manifest["images"] if r["split"] == "val"][:vk.kd.RELOAD_PHOTOS]
     return {"photos": len(files), "detections_compared": 412, "max_score_diff": 2e-4, "min_iou": 0.9991,
             **vk.RELOAD_TOLERANCES, "score_tolerance_enforced": edition["score_tolerance_enforced"],
@@ -39,14 +39,14 @@ def _reload_report(decl: dict) -> dict:
 @pytest.fixture(scope="module")
 def perfect():
     """Detections equal to the ground truth, and the numbers the repository's metric code gives for them."""
-    coco = json.loads((ROOT / "data" / "annotations_val.json").read_text(encoding="utf-8"))
+    coco = json.loads((bn.DATA_DIR / "annotations_val.json").read_text(encoding="utf-8"))
     files = {img["id"]: img["file_name"] for img in coco["images"]}
     images = {i: [] for i in files}
     for a in coco["annotations"]:
         images[a["image_id"]].append({"category_id": a["category_id"], "score": 0.9, "bbox": a["bbox"]})
     dets = {"threshold": 0.48, "score_floor": 0.0,
             "images": [{"image_id": i, "file": files[i], "detections": d} for i, d in images.items()]}
-    manifest = json.loads((ROOT / "data" / "split_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((bn.DATA_DIR / "split_manifest.json").read_text(encoding="utf-8"))
     return dets, vk.recompute(dets, manifest)
 
 

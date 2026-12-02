@@ -13,12 +13,16 @@ from rice_pest_detector import CLASS_NAMES
 from rice_pest_detector.dedup import dhash, group_families
 from rice_pest_detector.families import family_key
 from rice_pest_detector.labels import Box, load_label_file, validate_boxes
-from rice_pest_detector.split import Variant, select_eval_variant, split_groups, stratum
+from rice_pest_detector.sessions import group_sessions, merge_groupings
+from rice_pest_detector.split import Variant, select_eval_variant, split_groups_by_size, stratum
 
 _SPLITS = ("train", "valid", "test")
 
 # Measured on the real dataset: see "Data preparation" in docs/evaluation-record.md.
 DEDUP_MAX_DISTANCE = 1
+
+# 1: family groups from dHash only. 2: also merged by capture session (sessions.py), balanced by families.
+SPLIT_VERSION = 2
 
 
 def _representative(items: list[dict]) -> tuple[dict, str | None]:
@@ -87,12 +91,16 @@ def prepare(dataset_root: Path, out_dir: Path, seed: int = 20261013, num_queries
                 item["grey"], item["size"] = _is_grey(img), img.size
                 item["hash"] = dhash(img)
     rep_hashes = {f: [_representative(items)[0]["hash"]] for f, items in families.items()}
-    groups = group_families(rep_hashes, max_distance=DEDUP_MAX_DISTANCE)
+    sessions = group_sessions(families)
+    session_of = {f: f"ses{n:04d}" for n, g in enumerate(sorted(sessions, key=sorted)) for f in g}
+    groups = merge_groupings(group_families(rep_hashes, max_distance=DEDUP_MAX_DISTANCE), sessions)
     group_of = {f: f"grp{n:05d}" for n, g in enumerate(sorted(groups, key=sorted)) for f in g}
     group_boxes: dict[str, list[Box]] = defaultdict(list)
+    group_size: dict[str, int] = defaultdict(int)
     for fam, items in families.items():
         group_boxes[group_of[fam]].extend(b for i in items for b in i["boxes"])
-    split_of_group = split_groups({g: stratum(b) for g, b in group_boxes.items()}, seed=seed)
+        group_size[group_of[fam]] += 1
+    split_of_group = split_groups_by_size({g: stratum(b) for g, b in group_boxes.items()}, group_size, seed=seed)
 
     records: list[dict] = []
     for fam in sorted(families):
@@ -106,7 +114,7 @@ def prepare(dataset_root: Path, out_dir: Path, seed: int = 20261013, num_queries
             data = item["path"].read_bytes()
             records.append({
                 "file": item["path"].name, "relative_path": rel, "archive_member": f"datasets/{rel}",
-                "family": fam, "group": group_of[fam], "split": split, "origin_split": item["origin"],
+                "family": fam, "session": session_of[fam], "group": group_of[fam], "split": split, "origin_split": item["origin"],
                 "selection_rule": rule, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
                 "width": item["size"][0], "height": item["size"][1],
                 "boxes": [[b.class_id, b.cx, b.cy, b.w, b.h] for b in item["boxes"]],
@@ -114,14 +122,14 @@ def prepare(dataset_root: Path, out_dir: Path, seed: int = 20261013, num_queries
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "split_manifest.json").write_text(json.dumps({"seed": seed, "images": records}, indent=1),
+    (out / "split_manifest.json").write_text(json.dumps({"split_version": SPLIT_VERSION, "seed": seed, "images": records}, indent=1),
                                              encoding="utf-8", newline="\n")
     (out / "exclusions.json").write_text(json.dumps(exclusions, indent=1), encoding="utf-8", newline="\n")
     for split in ("train", "val", "test"):
         coco = _coco([r for r in records if r["split"] == split])
         (out / f"annotations_{split}.json").write_text(json.dumps(coco), encoding="utf-8", newline="\n")
     counts = {s: sum(r["split"] == s for r in records) for s in ("train", "val", "test")}
-    return {"images": counts, "families": len(families), "groups": len(groups),
+    return {"images": counts, "families": len(families), "sessions": len(sessions), "groups": len(groups),
             "excluded_families": len(exclusions)}
 
 

@@ -20,6 +20,10 @@ import numpy as np
 from rice_pest_detector import SPECIES_OF_CLASS
 from rice_pest_detector.metrics import count_accuracy, count_errors, species_counts
 
+# The published models were trained on split v1; data/ now holds split v2, whose validation set
+# includes photos v1 trained on. See "Split v2" in docs/evaluation-record.md.
+V1_MANIFEST = Path("notebooks/split-v1/data/split_manifest.json")
+
 GRID = [round(t, 2) for t in np.arange(0.02, 0.51, 0.02)] + [0.5]
 GRID = sorted(set(GRID))
 FLOOR = 0.01  # cached detections below this are dropped
@@ -56,7 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--onnx", type=Path, required=True)
     ap.add_argument("--dataset-root", type=Path, required=True, help="folder holding datasets/...")
-    ap.add_argument("--manifest", type=Path, default=Path("data/split_manifest.json"))
+    ap.add_argument("--manifest", type=Path, default=V1_MANIFEST,
+                    help="default: split v1, which every published model was trained on")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
     records = [r for r in json.loads(args.manifest.read_text())["images"] if r["split"] == "val"]

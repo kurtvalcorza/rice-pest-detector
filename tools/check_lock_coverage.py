@@ -89,7 +89,8 @@ def build_env(lock: Path, uv: str, work: Path, env: dict) -> str:
 
 def carry(work: Path) -> None:
     """Write the carried files as the notebook does (package, rpd_tools/export_onnx.py, driver)."""
-    shutil.copytree(ROOT / "src" / "rice_pest_detector", work / "rice_pest_detector",
+    # The editions carry the package frozen for split v1 (tools/build_notebook.py, FROZEN).
+    shutil.copytree(ROOT / "notebooks" / "split-v1" / "rice_pest_detector", work / "rice_pest_detector",
                     ignore=shutil.ignore_patterns("__pycache__"))
     (work / "rpd_tools").mkdir()
     shutil.copy(ROOT / "tools" / "export_onnx.py", work / "rpd_tools" / "export_onnx.py")

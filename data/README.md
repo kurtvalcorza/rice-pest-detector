@@ -8,7 +8,7 @@ Labels and split manifests derived from:
 
 ## Changes made to the original
 
-- **New splits.** Images were grouped into families (the original image and its augmented variants), near-duplicate families were merged, and the groups were re-split 70 / 15 / 15 by species composition with a fixed seed. The published train/valid/test split was not kept.
+- **New splits (split version 2).** Images were grouped into families (the original image and its augmented variants). Near-duplicate families were merged, and so were families from one capture session: consecutive camera numbers, or timestamps up to 60 s apart, read from the filenames. The groups were re-split 70 / 15 / 15 of families, by species composition, with a fixed seed. The published train/valid/test split was not kept. Version 1 (before 2026-12-02) did not group by session; see "Split v2" in `docs/evaluation-record.md`.
 - **One variant per family in validation and test.** Training keeps every variant of its families; validation and test keep one image per family.
 - **Polygons to boxes.** 652 label files contained polygon rows; each polygon was converted to its bounding box.
 - **Exclusions.** One family (`img_2002`) was excluded because an image had no label file. It is listed, with the reason, in `exclusions.json`.

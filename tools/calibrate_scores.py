@@ -27,6 +27,10 @@ from rice_pest_detector import SPECIES_OF_CLASS
 from rice_pest_detector.metrics import _box_iou, count_accuracy, count_errors, species_counts
 from tools.choose_demo_threshold import GRID, choose_threshold, onnx_input_size
 
+# The published models were trained on split v1; data/ now holds split v2, whose validation set
+# includes photos v1 trained on. See "Split v2" in docs/evaluation-record.md.
+V1_MANIFEST = Path("notebooks/split-v1/data/split_manifest.json")
+
 FLOOR = 0.01  # detections below this raw score are dropped before fitting
 LABELLER_VERSION = 1  # bump whenever _run_onnx or label_detections changes what a cached image holds
 EPS = 1e-6
@@ -247,7 +251,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--onnx", type=Path, required=True)
     ap.add_argument("--dataset-root", type=Path, required=True, help="folder holding datasets/...")
-    ap.add_argument("--manifest", type=Path, default=Path("data/split_manifest.json"))
+    ap.add_argument("--manifest", type=Path, default=V1_MANIFEST,
+                    help="default: split v1, which every published model was trained on")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--cache", type=Path, help="labelled validation detections; reused only when cache_identity() matches")
     args = ap.parse_args(argv)
