@@ -27,7 +27,12 @@ from rice_pest_detector import SPECIES_OF_CLASS
 from rice_pest_detector.metrics import _box_iou, count_accuracy, count_errors, species_counts
 from tools.choose_demo_threshold import GRID, choose_threshold, onnx_input_size
 
+# The published models were trained on split v1; data/ now holds split v2, whose validation set
+# includes photos v1 trained on. See "Split v2" in docs/evaluation-record.md.
+V1_MANIFEST = Path("notebooks/split-v1/data/split_manifest.json")
+
 FLOOR = 0.01  # detections below this raw score are dropped before fitting
+LABELLER_VERSION = 1  # bump whenever _run_onnx or label_detections changes what a cached image holds
 EPS = 1e-6
 K = 5
 
@@ -42,6 +47,8 @@ def calibrate(scores, a: float, b: float) -> np.ndarray:
 
 
 def raw_threshold(a: float, b: float, p: float = 0.5) -> float:
+    if a <= 0:
+        raise ValueError(f"the fit has no usable slope (a = {a})")
     """The raw score whose calibrated probability is p."""
     z = (np.log(p / (1 - p)) - b) / a
     return float(1 / (1 + np.exp(-z)))
@@ -55,6 +62,8 @@ def fit_platt(scores, labels, l2: float = 1e-4, iters: int = 100) -> tuple[float
     """
     x = np.stack([_logit(scores), np.ones(len(scores))], axis=1)
     y = np.asarray(labels, dtype=np.float64)
+    if y.size == 0 or y.min() == y.max():
+        raise ValueError("a calibration fit needs both real and false detections")
 
     def nll(w):
         z = x @ w
@@ -87,6 +96,20 @@ def expected_calibration_error(probs, labels, bins: int = 10) -> float:
         if m.any():
             total += m.sum() * abs(probs[m].mean() - labels[m].mean())
     return float(total / len(probs))
+
+
+def require_upright(img, rec: dict) -> None:
+    """Refuse a validation photo whose boxes would not match the pixels the model sees.
+
+    The manifest's boxes and size are in the stored image's frame, while ``preprocess`` turns the pixels upright
+    (EXIF). The two agree only when the photo carries no rotation, which holds for all 5,453 images (evaluation
+    record, "EXIF"); a rotated photo added later must fail here rather than be scored against turned boxes.
+    Training and the notebooks are not guarded: their committed sources are frozen (see the evaluation record).
+    """
+    orientation = img.getexif().get(0x0112, 1)  # EXIF Orientation; 1 = stored upright
+    if orientation != 1 or img.size != (rec["width"], rec["height"]):
+        raise ValueError(f"{rec['file']}: EXIF orientation {orientation}, size {img.size[0]}x{img.size[1]}, manifest "
+                         f"{rec['width']}x{rec['height']}: its boxes would not match the upright pixels")
 
 
 def label_detections(gt: list[tuple[int, list[float]]], dets: list[dict], iou: float = 0.5) -> list[int]:
@@ -195,6 +218,7 @@ def _run_onnx(onnx_path: Path, records: list[dict], root: Path) -> list[dict]:
     images = []
     for i, rec in enumerate(records, 1):
         with Image.open(root / rec["archive_member"]) as img:
+            require_upright(img, rec)
             logits, boxes = sess.run(["logits", "pred_boxes"], {"pixel_values": preprocess(img, size)})
         found = postprocess(logits, boxes, rec["width"], rec["height"], threshold=FLOOR)
         w, h = rec["width"], rec["height"]
@@ -210,24 +234,41 @@ def _run_onnx(onnx_path: Path, records: list[dict], root: Path) -> list[dict]:
     return images
 
 
+def cache_identity(onnx_sha256: str, records: list[dict]) -> dict:
+    """Everything a cache of labelled validation detections depends on, not just the model: the score floor,
+    the labelling code, and every validation record (files, families, groups, boxes) in order."""
+    records_sha256 = hashlib.sha256(json.dumps(records, sort_keys=True).encode("utf-8")).hexdigest()
+    return {"onnx_sha256": onnx_sha256, "floor": FLOOR, "labeller_version": LABELLER_VERSION,
+            "val_records_sha256": records_sha256}
+
+
+def stale_cache_keys(cached: dict, identity: dict) -> list[str]:
+    """The identity fields a cache no longer matches (empty: it describes the current validation set)."""
+    return [k for k in identity if cached.get(k) != identity[k]]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--onnx", type=Path, required=True)
     ap.add_argument("--dataset-root", type=Path, required=True, help="folder holding datasets/...")
-    ap.add_argument("--manifest", type=Path, default=Path("data/split_manifest.json"))
+    ap.add_argument("--manifest", type=Path, default=V1_MANIFEST,
+                    help="default: split v1, which every published model was trained on")
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--cache", type=Path, help="labelled validation detections; reused when the ONNX sha matches")
+    ap.add_argument("--cache", type=Path, help="labelled validation detections; reused only when cache_identity() matches")
     args = ap.parse_args(argv)
     records = [r for r in json.loads(args.manifest.read_text())["images"] if r["split"] == "val"]
     sha = hashlib.sha256(args.onnx.read_bytes()).hexdigest()
+    identity = cache_identity(sha, records)
     cached = json.loads(args.cache.read_text()) if args.cache and args.cache.exists() else None
-    if cached and cached["onnx_sha256"] == sha and cached["floor"] == FLOOR:
+    stale = stale_cache_keys(cached, identity) if cached else []
+    if cached and not stale:
         images = cached["images"]
     else:
+        if stale:
+            print(f"cache not reused, it no longer matches: {', '.join(stale)}", flush=True)
         images = _run_onnx(args.onnx, records, args.dataset_root)
         if args.cache:
-            args.cache.write_text(json.dumps({"onnx_sha256": sha, "floor": FLOOR, "images": images}),
-                                  encoding="utf-8", newline="\n")
+            args.cache.write_text(json.dumps({**identity, "images": images}), encoding="utf-8", newline="\n")
     report = {"split": "val", "images": len(records), "onnx": str(args.onnx),
               "onnx_sha256": sha, "floor": FLOOR, **analyse(images)}
     args.out.parent.mkdir(parents=True, exist_ok=True)

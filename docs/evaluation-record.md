@@ -32,7 +32,7 @@ python -m tools.nn_leakage_check --dataset-root <riceprotek-insects-v28/datasets
 | val | 253 | 2 | 51 | 106 |
 | test | 252 | 2 | 42 | 103 |
 
-Manual inspection of the close pairs: all inspected pairs were single-insect photos with different IMG numbers, pixel correlation 0.74-0.97. Three test pairs above 0.95 are still to be inspected by eye: `img_2657` / `img_1918`, `img_2427` / `img_2267`, `img_2569` / `img_2308`.
+Manual inspection of the close pairs: all inspected pairs were single-insect photos with different IMG numbers, pixel correlation 0.74-0.97. Three test pairs above 0.95 were inspected by eye on 2026-11-14: `img_2657` / `img_1918`, `img_2427` / `img_2267`, `img_2569` / `img_2308`. Each is a different single rice black bug on a plain white background (different leg and antenna positions; in the second pair the test photo shows the underside and the training variants the back). The high correlation comes from the shared background and one dark body, not a shared scene. No pair is a duplicate, so no test figure changes.
 
 The 2% rule protects the split; it is not a definition of a duplicate.
 
@@ -117,7 +117,7 @@ An external review of the notebook (2026-10-14) was triaged with the owner. Buil
 - **Count metrics.** Per the owner (2026-10-14), the count-accuracy gate stays at >= 80% but is always reported beside the no-detection baseline, per-species MAE, signed bias, exact-count rate, presence recall and MAE by density (1-9, 10-29, 30+). `evaluate` also reports detections kept and per-image top-score quantiles.
 - **Labels.** NaN and inf coordinates are rejected.
 - **GPU.** The notebook stops at the versions cell if no GPU is attached.
-- **EXIF.** Scanned all 5,453 manifest images in the local archive copy: every image is 640x640, none has a rotation tag, all sizes match the manifest. No issue.
+- **EXIF.** Scanned all 5,453 manifest images in the local archive copy: every image is 640x640, none has a rotation tag, all sizes match the manifest. No issue. From 2026-11-03 calibration (`tools/calibrate_scores.py`, `require_upright`) refuses a validation photo that carries an EXIF rotation tag or whose size differs from the manifest, because the manifest's boxes are in the stored frame and `preprocess` turns the pixels upright. Training and its evaluation (`train.py`) are not guarded: the notebooks embed that source and stay byte-identical to their 2026-10-20 baseline, so a rotated photo added later would still be mis-boxed there. A known limitation, harmless on the current data.
 - **Line endings.** `.gitattributes` forces LF for `data/*.json`; with `core.autocrlf=true` they had been checked out as CRLF, which made `build_notebook.py --check` fail on this machine.
 
 Deferred to the model card: the holdout is a family-grouped re-split (most val/test images are first-colour export variants, 197/253 and 214/252), there are no pest-free images, and no field-readiness claim is made.
@@ -224,7 +224,7 @@ A code and peer review of the r50 notebook (2026-10-17, static) was triaged:
 - **Low raw scores are probably structural.** RT-DETR's class loss targets the matched box IoU, so small insects pull scores down whatever the backbone (inferred from the library design, not measured). r50-1 is judged on calibrated counts and crowded-tray error, never on raw counts at 0.5.
 - **Test cell fixed before the test look** (r50 notebook only; r18 unchanged): the protocol check now runs before any cached test numbers are printed, and the result is written atomically.
 
-### Run r50-1: pre-registered decision rules (owner, 2026-10-17)
+### Run r50-1: prospectively documented decision rules (owner, 2026-10-17)
 
 Fixed before any calibrated or count-threshold r50-1 result was computed. While training, the per-epoch logs show only mAP and counts at 0.5, where neither model keeps any detection.
 
@@ -256,14 +256,14 @@ Executed with the Colab CLI on a Colab **T4**. Session started 2026-10-16 17:53 
 
 Calibration error falls from 0.288 to 0.028 out-of-fold with Platt scaling (a = 3.07, b = 9.50). Raw scores remain low, as the review expected: the highest validation score on any image is 0.3149 for r50-1 and 0.2514 for r18-1 (the maximum over the 253 images of each image's top score, from `runs/run-r50/val_dets_onnx.json` and `runs/run-r18/val_dets_onnx.json`). The wave-2 entry below traces the low scores to a training-library bug.
 
-**Pre-registered rules, applied:**
+**Prospectively documented rules, applied:**
 
 1. **Test look: not spent.** r50-1's out-of-fold count accuracy is 0.751, below the 0.80 gate. The owner's one test exception stays unused for the next recipe.
 2. **Replacing r18-1: both conditions met.** (a) On the 18 validation images with 30 or more white stemborers (18 families), the WSB absolute error falls from 15.78 (r18-1) to 11.89 (r50-1). The mean paired difference is −3.89, with a 95% bootstrap interval of [−7.56, −0.44] (10,000 resamples, seed 20261017), entirely below 0. r50-1 is better on 12 images and worse on 4. Signed bias: r18-1 +2.44, r50-1 +0.78. (b) Count accuracy 0.751 ≥ 0.632. Data: `runs/run-r50/dense_wsb_bootstrap.json`.
 
 **r50-1 therefore replaces r18-1 as the demo and workshop model.** It is still exploratory and still below the count gate. The demo threshold stays 0.04, so the workshop's 0.04 wording does not change. The "count accuracy 0.632" caveat becomes 0.751. Raw 0.06 maps to about 74% calibrated probability for r50-1 (77% for r18-1), so the 0.06 review flag stands. Swap done on 2026-10-17: the workshop's sample photos and reference counts were re-run on validation photos, and the emulator steps and quoted numbers were updated. The app pins no model yet; its demo runs r50-1 placed with `demo.json` until a wave-2 model is chosen and released.
 
-## Wave 2 (2026-10-17): the denoising-loss fix and two challengers. Pre-registered; all three results in
+## Wave 2 (2026-10-17): the denoising-loss fix and two challengers. Prospectively documented; all three results in
 
 **Why.** Runs r18-1 and r50-1 were trained on transformers 4.57.6. In that version the main RT-DETR loss is computed over all decoder queries, including the 100 denoising queries: `modeling_rt_detr.py` sets `logits = outputs_class[:, -1]` and `loss_rt_detr.py` passes it to the criterion unsplit. Only the auxiliary outputs are split by `dn_num_split`; this was checked in the installed source on 2026-10-17. Both base configs set `num_denoising=100` and `auxiliary_loss=True`, so the bug was active. transformers v5.18.0 fixed it (PR #48528, "Fix D-FINE / RT-DETR main loss being computed over the denoising queries"). Inferred, not measured: Hungarian matching on the main loss can assign targets to noised ground-truth queries, which could explain the persistently low raw scores.
 
@@ -272,7 +272,7 @@ Calibration error falls from 0.288 to 0.028 out-of-fold with Platt scaling (a = 
 2. **D-FINE-L**: `DFineForObjectDetection` from `ustc-community/dfine-large-coco` (COCO-only weights; the Objects365-pretrained variants may carry that dataset's terms), at 640 px with 300 queries.
 3. **RF-DETR-M**: Apache-2.0 (N/S/M/L only), at its native 576 px. It starts after its preprocessing path is built and tested; runs 1 and 2 go first, in parallel.
 
-**Pre-registered rules** (owner-approved 2026-10-17, before any wave-2 result). Every comparison uses out-of-fold validation counts at each model's validation-chosen threshold (`tools/calibrate_scores.py`, 5 family-grouped folds) and the paired bootstrap on the 18 validation images with 30 or more white stemborers (10,000 resamples, seed 20261017):
+**Prospectively documented rules** (owner-approved 2026-10-17, before any wave-2 result). Every comparison uses out-of-fold validation counts at each model's validation-chosen threshold (`tools/calibrate_scores.py`, 5 family-grouped folds) and the paired bootstrap on the 18 validation images with 30 or more white stemborers (10,000 resamples, seed 20261017):
 
 - **A. r50-v5 vs the current demo (r50-1).** r50-v5 replaces r50-1 only if the 95% interval of mean(r50-v5 error − r50-1 error) lies entirely below 0 and its count accuracy is not below r50-1's 0.751.
 - **B. Challengers vs r50-v5.** D-FINE-L or RF-DETR-M replaces the demo model only if its count accuracy beats r50-v5's and the 95% interval of mean(challenger error − r50-v5 error) lies entirely below 0.
@@ -296,11 +296,11 @@ Both runs were executed with the Colab CLI on Colab **T4**s, 40 epochs each, wit
 | WSB 30+ MAE (18 images) | 11.89 | **8.67** | 9.56 |
 | `best.pt` SHA-256 | `80145a85…` | `e0ae635d…` | `5122c68a…` |
 
-- **The denoising-loss fix explains the low scores.** With the same recipe and backbone, r50-v5's top score rises from 0.31 to 0.94, its raw scores are close to calibrated (error 0.046), and its count-optimal threshold moves from 0.04 to 0.48. All four sex classes now clear the 0.70 bar on validation, for both new models.
+- **The denoising-loss fix explains the low scores.** With the same recipe and backbone, r50-v5's top score rises from 0.31 to 0.94, its raw scores are far better calibrated (error 0.046 over all detections, 0.120 over the counted ones; see "Calibration audit (2026-11-07)"), and its count-optimal threshold moves from 0.04 to 0.48. All four sex classes now clear the 0.70 bar on validation, for both new models.
 - **Threshold grid edge.** The count-optimal search grid stops at 0.50 (`tools/choose_demo_threshold.py`). One r50-v5 fold chose 0.50, so its threshold may be capped by the grid. Recorded, not changed: the grid was fixed before these results.
 - **Early peaks again.** Both runs reach their best validation species mAP50 within the first four epochs and then drift down slowly (r50-v5 0.908 and RF-DETR-M 0.891 at epoch 39), much less steeply than r50-1.
 
-**Pre-registered rules, applied:**
+**Prospectively documented rules, applied:**
 
 - **A. r50-v5 vs r50-1: both conditions met.** On the 18 dense white-stemborer images, the WSB error falls from 11.89 to 8.67. The mean paired difference is −3.22, with a 95% bootstrap interval of [−7.17, −0.17] (10,000 resamples, seed 20261017), entirely below 0. r50-v5 is better on 12 images and worse on 5. Signed bias: r50-1 +0.78, r50-v5 −4.56 (r50-v5 undercounts dense trays). Count accuracy 0.834 ≥ 0.751. **r50-v5 qualifies to replace r50-1.** Data: `runs/run-r50v5/dense_wsb_bootstrap_vs_r50-1.json`. The bootstrap code reproduces the r50-1 vs r18-1 interval above exactly.
 - **B. RF-DETR-M vs r50-v5: not met.** Count accuracy is higher (0.846 > 0.834), but the dense-tray interval is not below 0: WSB 30+ error 9.56 vs 8.67, mean paired difference +0.89, 95% interval [−0.72, +3.11]; better on 6 images, worse on 7. Data: `runs/run-rfdetr-m/dense_wsb_bootstrap_vs_r50-v5.json`.
@@ -335,8 +335,8 @@ Executed with the Colab CLI on a Colab **T4**, 40 epochs, with the committed not
 | `best.pt` SHA-256 | `e0ae635d…` | `758e2d12…` |
 
 - **B. D-FINE-L vs r50-v5: not met.** Count accuracy is lower (0.822 < 0.834), which alone fails the rule. On the 18 dense white-stemborer images the error is a tie: 8.56 vs 8.67, mean paired difference −0.11, 95% interval [−0.89, +0.72] (10,000 resamples, seed 20261017); better on 8 images, worse on 5. Data: `runs/run-dfine-l/dense_wsb_bootstrap_vs_r50-v5.json`.
-- **Threshold grid edge.** Four of five folds chose 0.50, the top of the pre-registered grid (`tools/choose_demo_threshold.py`), so D-FINE-L's count-optimal threshold may lie above it and its count accuracy may be understated. Recorded, not changed: the grid was fixed before any wave-2 result.
-- **D. Ship gates: size and speed met; parity not met at the pre-registered tolerance.** ONNX `rice-pest-dfine-l.onnx` 125.2 MB (SHA-256 `c823f5d8…`); CPU 0.14 s per photo (median of 10). At threshold 0.48 on the 10 parity images (D-FINE-L counts at 0.50; parity was not run there), the kept detections and classes are identical and box IoU is 1.000, but scores differ by up to 2.95e-3, above the spec's 1e-3. At 0.04, query by query, the largest score difference is 7.5e-3 (minimum IoU 0.989) and two images differ by one or two detections near the cut. Data: `runs/run-dfine-l/parity_val10_t048.json`, `runs/run-dfine-l/parity_query_val10.json`.
+- **Threshold grid edge.** Four of five folds chose 0.50, the top of the prospectively documented grid (`tools/choose_demo_threshold.py`), so D-FINE-L's count-optimal threshold may lie above it and its count accuracy may be understated. Recorded, not changed: the grid was fixed before any wave-2 result.
+- **D. Ship gates: size and speed met; parity not met at the prospectively documented tolerance.** ONNX `rice-pest-dfine-l.onnx` 125.2 MB (SHA-256 `c823f5d8…`); CPU 0.14 s per photo (median of 10). At threshold 0.48 on the 10 parity images (D-FINE-L counts at 0.50; parity was not run there), the kept detections and classes are identical and box IoU is 1.000, but scores differ by up to 2.95e-3, above the spec's 1e-3. At 0.04, query by query, the largest score difference is 7.5e-3 (minimum IoU 0.989) and two images differ by one or two detections near the cut. Data: `runs/run-dfine-l/parity_val10_t048.json`, `runs/run-dfine-l/parity_query_val10.json`.
 
 **Result of wave 2.** r50-v5 stays the demo model: it met rule A, and neither challenger met rule B. Three models clear the 0.80 out-of-fold count-accuracy line (RF-DETR-M 0.846, r50-v5 0.834, D-FINE-L 0.822), so the single test look (rule C) is now available, for one model, once.
 
@@ -354,7 +354,7 @@ Executed with the Colab CLI on a Colab **T4**, 40 epochs, with the committed not
 - **Crowded trays.** WSB MAE by density: 1–9 insects 1.62, 10–29 1.68, 30+ 4.87 (23 images). RBB 30+: 3.65 (17 images). Crowded trays stay the weakest case, but less so than on validation (8.67 on 18 images); with this few images the difference may be the photos, not the model.
 - **Confusion.** Most errors are within a species: RBB male read as female 86 times, WSB male as female 60 times. Cross-species errors are rare (8 in total). Missed insects: 180 of 3,320; spurious detections: 349.
 - **Scores.** The median image's top score is 0.85 (p90 0.91, max 0.94): the scores carry over from validation.
-- **Protocol note.** The test split has now had both looks the pre-registered rules allow: once by r18-1 (13 Oct) and once by r50-v5 (this look). The two challengers were also scored on it afterwards, by owner exception, post-hoc and for comparison only (next paragraph). No further test looks remain under the pre-registered rules; a later model needs a new held-out set, such as field photos.
+- **Protocol note.** The test split has now had both looks the prospectively documented rules allow: once by r18-1 (13 Oct) and once by r50-v5 (this look). The two challengers were also scored on it afterwards, by owner exception, post-hoc and for comparison only (next paragraph). No further test looks remain under the prospectively documented rules; a later model needs a new held-out set, such as field photos. One more read happened outside the rules: see "Notebook audit (2026-11-07)".
 
 **Post-hoc test evaluation of the two challengers (owner exception, 2026-10-18).** After r50-v5's look, the owner asked for RF-DETR-M and D-FINE-L to be evaluated on the same test split, each at its own validation-chosen threshold, with the same code (local CPU). This goes beyond rule C. It is reported for comparison only and was **not** used to choose a model: the demo model was fixed by rules A and B on validation before any test look. Files: `runs/run-rfdetr-m/test_metrics.json`, `runs/run-dfine-l/test_metrics.json` (each marked as a post-hoc exception).
 
@@ -369,7 +369,7 @@ Executed with the Colab CLI on a Colab **T4**, 40 epochs, with the committed not
 | WSB 30+ MAE (23 images) / RBB 30+ MAE (17) | 4.87 / 3.65 | 4.57 / 5.00 | 5.26 / 3.47 |
 | Exact count, RBB / WSB | 84% / 74% | 84% / 68% | 84% / 71% |
 
-All three meet the three model gates on test. The test results agree with the validation decision: mAP is level (0.943–0.946), and r50-v5 counts best. RF-DETR-M, the best counter on validation (0.846), is the weakest on test (0.806), a reminder that differences of a few points between these models are within run-to-run and split-to-split variation.
+All three meet the three model gates on test. The test results agree with the validation decision: mAP is level (0.943–0.946), and r50-v5 counts best. RF-DETR-M, the best counter on validation (0.846), is the weakest on test (0.806), a reminder that differences of a few points between these models may be sensitive to the training run and the split, a variance that has not been measured.
 
 **Status after wave 2.** r50-v5 meets all three model quality gates on the held-out test split. The weights are published on Kaggle as a teaching demo (owner, 2026-10-18), so that gate is met. The release gates that remain (field validation on phone photos, a wording review of the English text and its Filipino draft, a data-protection review and a phone latency target) are still open, so the model stays a demo model. Every model carries a "Not validated" tag in the app (owner decision): none has been validated in the field or by experts.
 
@@ -454,10 +454,134 @@ read. The numbers are in [`kaggle-runs/dfine-l/onnx-v4-app-runtime.json`](kaggle
 
 **Open observation (not investigated, owner 2026-10-25).** In the reference row, r50-v5 counted 212 of 253 validation photos within tolerance at 0.48 (0.838) on both runtimes, against 211 of 253 (0.834) recorded for r50-v5 in its manifest and card. The one-photo difference was not traced; the recorded 0.834 is unchanged.
 
+**Resolved (2026-11-01): the two figures measure different things.** 212 of 253 (0.838) is one fixed threshold, 0.48, applied to every validation photo. 211 of 253 (0.834) is out-of-fold: the threshold is re-chosen inside each of the 5 family folds (0.48 in four, 0.50 in one) and applied to the held-out fold. Recounting the saved validation detections (`runs/run-r50v5/val_dets_onnx.json`, the cache `calibration_val.json` was computed from) gives 212 at the fixed 0.48, and that report's out-of-fold count is 211. So this is not a runtime difference, and the recorded out-of-fold 0.834 is unchanged. The runtime reference row is a fixed-threshold count and should be compared with fixed-threshold figures only.
+
 **Guard.** `tools/app_runtime.py check` lists anything the app's runtime would refuse (today: float64 tensors), and
 `tests/test_app_runtime.py` ties that runtime version to the `flutter_onnxruntime` version in `app/pubspec.lock`, so
 a plugin upgrade has to restate it. `tools/export_onnx.py` itself is unchanged, because the verified Kaggle notebooks
 carry a byte copy of it; the fold is a separate step between export and publication.
+
+## Notebook audit (2026-11-07)
+
+An adversarial review of the training notebooks and their generator, with no GPU or hosted runs. It found no wrong published number: the test figures reproduce from the saved run files. Corrections and open items:
+
+- **A test-split read outside the rules.** On 2026-10-16, r18-1 was run on all 252 test photos at threshold 0.04 to pick sample photos for the workshop. It was not a prospectively documented look and was not recorded here at the time. It chose no model, threshold or calibration: r18-1 was already fixed and was later replaced on validation-only rules. On 2026-10-17 the sample photos moved to validation. The split has therefore been evaluated five times, not four.
+- **Which build ran.** r50-v5 and D-FINE-L started at about 03:20 UTC on 2026-10-17 on the notebooks of commit `665e7a4`; the committed notebooks are a rebuild from `820c298` (04:09 UTC) that adds an input-size option and changes nothing at 640 px. "Run unchanged" above should be read with that in mind. RF-DETR-M first appears in `820c298`.
+- **Kaggle run summary.** `run_summary.json` said PASS whatever the reload report said, if the summary cell was re-run after a failed reload. It now follows the report, and `tools/verify_kaggle_run.py` caught this case before and still does. A Kaggle resume now refuses a `last.pt` without an experiment fingerprint. The editions' source hashes change again. The public Kaggle notebooks keep their verified code; each got one new no-run version on 2026-11-07 that corrects the paragraph on where the labels come from (ledger), and the verified runs stay in their version history.
+- **Known limitations, not changed.** `train.py` stays as the notebooks embed it, so: a disconnect between saving `best.pt` and `last.pt` re-runs that epoch on resume, keeping the higher score; a Colab resume accepts a `last.pt` without a fingerprint, with a printed warning; the Colab notebooks pin `transformers` and take torch and Python from the runtime. Three test/train near-duplicate pairs flagged in the data audit have not been inspected by eye. (Inspected 2026-11-14: different insects; see the cross-split check above.)
+
+## Calibration audit (2026-11-07)
+
+An adversarial review of `tools/calibrate_scores.py` and `tools/choose_demo_threshold.py`, recomputing 24 published figures across 5 runs from the saved detections with separate code. Every figure reproduced; no threshold, count or gate changes. The corrections are to what the figures were said to mean:
+
+- **Raw calibration error.** The errors of 0.046 (r50-v5), 0.035 (RF-DETR-M) and 0.048 (D-FINE-L) cover every detection down to the 0.01 score floor, and 81 to 84% of those score below 0.1, where a low score is nearly always right. Over the detections the app counts, the errors are 0.120, 0.096 and 0.087. "Close to calibrated" was wrong in that region: above 0.6, scores understate how often a detection is real. Earlier sections keep their figures.
+- **The review level is pooled.** One Platt fit covers both species. Within 0.04 of each model's `review_below`, detections were real this share of the time: rice black bug 91%, 95%, 95%; white stemborer 67%, 62%, 65% (r50-v5, RF-DETR-M, D-FINE-L). "About 74%" is the pooled figure, and it overstates white stemborer, the species on dense trays.
+- **"Count-optimal" in this record** means the lowest summed count MAE, not the highest count accuracy. On a wider grid the rule's preference for the higher threshold on ties would choose 0.54 over 0.48 for r50-v5, at count accuracy 0.810 rather than 0.838; the published grid stops at 0.50, so no published choice is affected.
+- **Tools.** The dense-tray bootstrap was a one-off with no code; `tools/dense_tray_bootstrap.py` now reproduces all four saved intervals exactly. `choose_demo_threshold.py` had its own inference loop without the photo guard, and now uses the one in `calibrate_scores.py`. A calibration fit with no real or no false detections now stops instead of writing NaN.
+- **D-FINE-L.** Its validation figures were measured on Kaggle version 3. On version 4, which the app uses, the count accuracy was checked again (0.822 on both), but the calibration was not run again.
+
+## Detection metrics beyond AP50 (2026-11-14): validation only
+
+`tools/validation_detection_report.py` adds the stricter COCO measures and the operating-point figures that AP50 and count accuracy leave out. Inputs are fresh validation caches from `tools/calibrate_scores.py --cache` (all 253 validation photos, score floor 0.01) for the ONNX files the app uses: r50-v5 `dc3927ae…`, RF-DETR-M `07161f11…`, D-FINE-L version 4 `3cf578df…`. The test split was not read.
+
+**Checks against published figures.** Species AP50 from these caches is 0.937, 0.934 and 0.940, against the recorded PyTorch validation mAP50 of 0.937, 0.933 and 0.940. Raw calibration error is 0.046, 0.035 and 0.048, and the counting threshold 0.48, 0.48 and 0.50, as published. For D-FINE-L this is the first calibration run on version 4 (see Calibration audit); it agrees with version 3.
+
+| Validation, 253 photos | r50-v5 | RF-DETR-M | D-FINE-L |
+| :-- | :-- | :-- | :-- |
+| Species AP50:95 / AP50 / AP75 | 0.658 / 0.937 / 0.768 | 0.638 / 0.934 / 0.736 | 0.669 / 0.940 / 0.766 |
+| Rice black bug AP50:95 / AP75 | 0.755 / 0.912 | 0.737 / 0.891 | 0.771 / 0.916 |
+| White stemborer AP50:95 / AP75 | 0.561 / 0.624 | 0.538 / 0.581 | 0.567 / 0.616 |
+| Four-class AP50:95 / AP50 | 0.609 / 0.861 | 0.576 / 0.836 | 0.607 / 0.848 |
+| At the counting threshold: precision / recall | 0.899 / 0.919 | 0.911 / 0.900 | 0.897 / 0.919 |
+| False positives per photo, RBB / WSB | 0.23 / 0.96 | 0.26 / 0.75 | 0.28 / 0.93 |
+| White stemborer recall on photos with 1–9 / 10–29 / 30+ of them | 0.906 / 0.920 / 0.834 | 0.863 / 0.896 / 0.800 | 0.893 / 0.917 / 0.834 |
+| Rice black bug recall, same bins | 0.976 / 0.968 / 0.991 | 0.959 / 0.978 / 0.987 | 0.969 / 0.978 / 0.993 |
+
+Truth boxes: 1,206 rice black bug and 1,707 white stemborer. Precision and recall use the same labels as calibration: a detection is real when it claims an unclaimed same-species truth box at IoU ≥ 0.5.
+
+**What this shows.**
+
+- **Localisation is the weak part for white stemborer.** Its AP drops from about 0.90 at IoU 0.50 to about 0.60 at 0.75, while rice black bug keeps about 0.90. White-stemborer boxes are found but drawn loosely, which fits the elongated, often overlapping moths.
+- **Counting errors on crowded trays are mostly missed white stemborers.** On photos with 30 or more of them, 17 to 20% are not found at the counting threshold; rice black bug recall stays near 0.99 at every density.
+- **Spurious detections are mostly white stemborer too:** about one false white stemborer per photo, against a quarter of one for rice black bug.
+- **The three models remain within a few hundredths of each other.** One training run each is not enough to rank them; that needs repeated seeds.
+
+Reproduce: `python -m tools.calibrate_scores --onnx <model.onnx> --dataset-root <dataset> --out <calibration.json> --cache <val-dets.json>`, then `python -m tools.validation_detection_report --cache <val-dets.json> --threshold <0.48 or 0.50> --out <report.json>`.
+
+## Repeated-seed runs (from 2026-11-14): validation only
+
+Each published Kaggle edition is run again with training seeds 20261114 and 20261115, fixed before any run (the published runs used 20261013). The seed notebooks (`notebooks/kaggle/seed-runs/`) carry the editions' code unchanged plus a wrapper that sets the seed and turns on PyTorch's deterministic CUDA settings in warn-only mode. They are private on Kaggle and have no test-look cell. Each run is checked for integrity (executed source and lock match the declaration, no errors, artifact hashes, recomputed metrics) but not against the reference figures, since a different seed is expected to land elsewhere. Verification records: `docs/kaggle-runs/seed-runs/`.
+
+**Not bit-reproducible.** Two operations these models use have no deterministic CUDA version and only warned: the backward pass of `grid_sampler_2d` (deformable attention) and memory-efficient attention. The runs are seeded, not exactly repeatable. **Run time** (corrected 2026-11-15; an earlier note here and in a commit message said 5.7%, comparing one run's training time with another's whole-run time): whole runs took 7–17% longer than the published Kaggle runs (r50-v5: 27,358 s and 26,308 s against 24,520 s; RF-DETR-M: 23,497 s and 23,594 s against 20,644 s; D-FINE-L: 27,339 s and 29,092 s against 24,845 s). The published runs recorded only whole-run times, and the data download alone varied from 104 s to 1,173 s, so the cost of the deterministic settings is not separated out.
+
+| r50-v5, validation | Colab, seed 20261013 | Kaggle, seed 20261013 | Kaggle, seed 20261114 | Kaggle, seed 20261115 |
+| :-- | :-- | :-- | :-- | :-- |
+| Best epoch | 1 | 3 | 4 | 6 |
+| Species mAP50 | 0.937 | 0.935 | 0.936 | 0.935 |
+| Four-class mAP50 | 0.861 | 0.859 | 0.851 | 0.846 |
+| Count accuracy at 0.48 | 0.834 (out-of-fold) | 0.810 | 0.846 | 0.814 |
+| White stemborer MAE, 30+ trays (18 photos) | 8.67 | 8.61 | 8.44 | 8.39 |
+
+The Kaggle count accuracies use the fixed 0.48 threshold on all 253 photos; the Colab figure re-chose the threshold inside each of five folds, so it is not directly comparable. Seed 20261115 trained in 25,806 s.
+
+**r50-v5 across its three Kaggle seeds** (20261013 without the deterministic settings, 20261114 and 20261115 with them):
+
+| Validation | Mean | Standard deviation | Range |
+| :-- | :-- | :-- | :-- |
+| Species mAP50 | 0.935 | 0.0006 | 0.001 |
+| Four-class mAP50 | 0.852 | 0.007 | 0.014 |
+| Count accuracy at 0.48 | 0.824 | 0.020 | 0.036 (0.810–0.846) |
+| White stemborer MAE, 30+ trays | 8.48 | 0.12 | 0.22 |
+
+- **mAP50 hardly moves with the seed; count accuracy does.** Three seeds of one recipe spread count accuracy over 3.6 points, more than the 2.4-point spread between the three architectures' validation figures (0.822–0.846). On this evidence the differences in count accuracy between r50-v5, RF-DETR-M and D-FINE-L cannot be attributed to the architecture.
+- **The best epoch moves too** (1, 3, 4, 6 across the four runs), so the checkpoint picked by validation mAP50 is itself a source of variation in counts.
+- Three seeds give a rough spread, not a confidence interval.
+
+| RF-DETR-M, validation | Colab, seed 20261013 | Kaggle, seed 20261013 | Kaggle, seed 20261114 | Kaggle, seed 20261115 |
+| :-- | :-- | :-- | :-- | :-- |
+| Best epoch | 3 | 8 | 6 | 4 |
+| Species mAP50 | 0.933 | 0.933 | 0.935 | 0.935 |
+| Four-class mAP50 | 0.837 | 0.841 | 0.833 | 0.839 |
+| Count accuracy at 0.48 | 0.846 (out-of-fold) | 0.834 | 0.830 | 0.822 |
+| White stemborer MAE, 30+ trays (18 photos) | 9.56 | 8.67 | 9.56 | 9.44 |
+
+**Two models, three Kaggle seeds each** (validation):
+
+| | r50-v5 mean (SD, range) | RF-DETR-M mean (SD, range) |
+| :-- | :-- | :-- |
+| Species mAP50 | 0.935 (0.0006, 0.001) | 0.935 (0.0011, 0.002) |
+| Four-class mAP50 | 0.852 (0.007, 0.014) | 0.838 (0.004, 0.008) |
+| Count accuracy at 0.48 | 0.824 (0.020, 0.036) | 0.829 (0.006, 0.012) |
+| White stemborer MAE, 30+ trays | 8.48 (0.12, 0.22) | 9.22 (0.48, 0.89) |
+
+- **Count accuracy does not separate the two models.** Their means differ by half a point (0.829 against 0.824), well inside r50-v5's own seed range of 3.6 points.
+- **Species mAP50 is the same to three places.** Four-class mAP50 is the one measure where r50-v5 is ahead (0.852 against 0.838) with ranges that do not overlap, and white stemborer error on crowded trays is lower for r50-v5 (8.48 against 9.22), with three seeds each.
+- **RF-DETR-M varies less from seed to seed** on count accuracy (range 1.2 points against 3.6).
+
+| D-FINE-L, validation | Colab, seed 20261013 | Kaggle, seed 20261013 | Kaggle, seed 20261114 | Kaggle, seed 20261115 |
+| :-- | :-- | :-- | :-- | :-- |
+| Best epoch | 3 | 6 | 7 | 3 |
+| Species mAP50 | 0.940 | 0.933 | 0.936 | 0.932 |
+| Four-class mAP50 | 0.848 | 0.851 | 0.847 | 0.855 |
+| Count accuracy at 0.50 | 0.822 (out-of-fold) | 0.814 | 0.814 | 0.814 |
+| White stemborer MAE, 30+ trays (18 photos) | 8.56 | 8.28 | 7.00 | 8.22 |
+
+D-FINE-L counts at its own threshold, 0.50. Its three Kaggle runs each counted 206 of the 253 photos within tolerance. This is a coincidence of totals, not a repeated result: the two new seeds have different detection files and disagree on 22 photos (each passes 11 the other fails).
+
+**Three models, three Kaggle seeds each** (validation; mean, then sample standard deviation and range):
+
+| | r50-v5 | RF-DETR-M | D-FINE-L |
+| :-- | :-- | :-- | :-- |
+| Species mAP50 | 0.935 (0.0006, 0.001) | 0.935 (0.0011, 0.002) | 0.934 (0.0021, 0.004) |
+| Four-class mAP50 | 0.852 (0.007, 0.014) | 0.838 (0.004, 0.008) | 0.851 (0.004, 0.008) |
+| Count accuracy (0.48, 0.48, 0.50) | 0.824 (0.020, 0.036) | 0.829 (0.006, 0.012) | 0.814 (0.000, 0.000) |
+| White stemborer MAE, 30+ trays | 8.48 (0.12, 0.22) | 9.22 (0.48, 0.89) | 7.83 (0.72, 1.28) |
+
+- **Count accuracy does not separate the three models.** The means span 1.5 points (0.814 to 0.829), less than r50-v5's own seed range of 3.6 points. RF-DETR-M's three runs are all above D-FINE-L's, by 0.8 to 2.0 points, but r50-v5's seeds alone cover that gap. D-FINE-L's threshold sits at the top of the prospectively documented grid, so its count accuracy may be understated (see D-FINE-L, 2026-10-18).
+- **Species mAP50 is level** (0.934 to 0.935).
+- **Four-class mAP50:** r50-v5 and D-FINE-L are level (0.852 and 0.851); both are above RF-DETR-M (0.838). D-FINE-L's range (0.847–0.855) does not overlap RF-DETR-M's (0.833–0.841).
+- **White stemborer error on crowded trays orders the models** D-FINE-L (7.00–8.28), r50-v5 (8.39–8.61), RF-DETR-M (8.67–9.56), with ranges that do not overlap. It rests on 18 photos and three seeds; D-FINE-L also varies most from seed to seed (1.28). The earlier paired comparison of single runs (D-FINE-L against r50-v5, 95% interval [−0.89, +0.72]) found a tie.
+- **No model leads on every measure.** These are validation reruns; they do not reopen the wave-2 choice of r50-v5 as the demo model, which was made under rules A and B before the test look. Three seeds give a rough spread, not a confidence interval.
 
 
 ## Split v2 (2026-12-02): capture sessions kept in one split

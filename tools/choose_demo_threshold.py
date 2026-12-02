@@ -2,8 +2,9 @@
 
 Run r18-1 never scores a detection >= 0.5, so the shipping threshold counts nothing. This tool
 runs the ONNX model on validation images, sweeps thresholds, and picks the one with the lowest
-total per-image count error (rice black bug + white stemborer), preferring the higher threshold
-on ties. The test split is never read. The result is a demo setting, not a shipping decision.
+summed per-image count error (rice black bug + white stemborer MAE), preferring the higher
+threshold on ties: the MAE-optimal threshold, not the one with the highest count accuracy. The
+test split is never read. The result is a demo setting, not a shipping decision.
 
 Run: python -m tools.choose_demo_threshold --onnx models/rice-pest-r18-1.onnx
          --dataset-root <riceprotek-insects-v28> --out runs/run-r18/demo_threshold.json
@@ -18,6 +19,10 @@ import numpy as np
 
 from rice_pest_detector import SPECIES_OF_CLASS
 from rice_pest_detector.metrics import count_accuracy, count_errors, species_counts
+
+# The published models were trained on split v1; data/ now holds split v2, whose validation set
+# includes photos v1 trained on. See "Split v2" in docs/evaluation-record.md.
+V1_MANIFEST = Path("notebooks/split-v1/data/split_manifest.json")
 
 GRID = [round(t, 2) for t in np.arange(0.02, 0.51, 0.02)] + [0.5]
 GRID = sorted(set(GRID))
@@ -49,31 +54,14 @@ def onnx_input_size(sess) -> int:
     return side if isinstance(side, int) else 640
 
 
-def _run_onnx(onnx_path: Path, records: list[dict], root: Path) -> list[dict]:
-    import onnxruntime as ort
-    from PIL import Image
-
-    from rice_pest_detector.infer import postprocess, preprocess
-
-    sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
-    size = onnx_input_size(sess)
-    images = []
-    for i, rec in enumerate(records, 1):
-        with Image.open(root / rec["archive_member"]) as img:
-            logits, boxes = sess.run(["logits", "pred_boxes"], {"pixel_values": preprocess(img, size)})
-        found = postprocess(logits, boxes, rec["width"], rec["height"], threshold=FLOOR)
-        images.append({"file": rec["file"], "refs": species_counts([b[0] for b in rec["boxes"]]),
-                       "dets": [{"class_id": d.class_id, "score": d.score} for d in found]})
-        if i % 50 == 0:
-            print(f"{i}/{len(records)} images", flush=True)
-    return images
-
-
 def main(argv: list[str] | None = None) -> int:
+    from tools.calibrate_scores import _run_onnx  # one guarded inference loop; it imports GRID from here
+
     ap = argparse.ArgumentParser()
     ap.add_argument("--onnx", type=Path, required=True)
     ap.add_argument("--dataset-root", type=Path, required=True, help="folder holding datasets/...")
-    ap.add_argument("--manifest", type=Path, default=Path("data/split_manifest.json"))
+    ap.add_argument("--manifest", type=Path, default=V1_MANIFEST,
+                    help="default: split v1, which every published model was trained on")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
     records = [r for r in json.loads(args.manifest.read_text())["images"] if r["split"] == "val"]

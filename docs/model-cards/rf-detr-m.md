@@ -47,7 +47,7 @@ The application domains envisioned during development are these:
 - learning to build software that runs more than one model behind one inference contract, including models with different input sizes;
 - research and comparison of detectors on this repository's family-grouped split of the Deleña et al. light-trap dataset.
 
-The model's role is a challenger. It was trained with the same split and recipe as the default model, r50-v5, and judged against it under pre-registered rules. It did not replace r50-v5. In the demo app it is an optional model, which the app's compare screen can run beside the default on one photo.
+The model's role is a challenger. It was trained with the same split and recipe as the default model, r50-v5, and judged against it under prospectively documented rules. It did not replace r50-v5. In the demo app it is an optional model, which the app's compare screen can run beside the default on one photo.
 
 ###### Primary Intended Users
 
@@ -136,7 +136,7 @@ The repository reports these measures. Names are the keys the code writes.
 
 Each measure covers a gap in the others. mAP alone would hide a threshold that counts nothing, because it ignores the threshold. Count accuracy alone overstates skill, because about 46% of validation and test photos hold exactly one insect and pass at ±1 when nothing is detected; the baseline exposes that. MAE and bias give the size and direction of the error, and the density bins show where counting fails. ECE matters because the app's review flag reads a raw score as a probability.
 
-Results, measured by this repository. Validation counts are out-of-fold (see Approaches to uncertainty and variability). The test column is a post-hoc evaluation at the project owner's request, made after the demo model had been chosen and after r50-v5's pre-registered test evaluation. It is for comparison only and was **not** used to select any model.
+Results, measured by this repository. Validation counts are out-of-fold (see Approaches to uncertainty and variability). The test column is a post-hoc evaluation at the project owner's request, made after the demo model had been chosen and after r50-v5's prospectively documented test evaluation. It is for comparison only and was **not** used to select any model.
 
 | Measure | Test, 252 photos, post-hoc, threshold 0.48 | Validation, 253 photos |
 | :-- | --: | --: |
@@ -151,6 +151,7 @@ Results, measured by this repository. Validation counts are out-of-fold (see App
 | WSB `mae_by_density` `30+` | 4.57 (23 photos) | 9.56 (18 photos) |
 | RBB `mae_by_density` `30+` | 5.00 (17 photos) | not recorded |
 | `ece`, raw scores | not measured | 0.035 |
+| `ece`, counted detections only | not measured | 0.096 |
 | Highest top score on any photo | not recorded | 0.9485 |
 
 Presence recall, the other density bins and the confusion counts are not recorded in `docs/evaluation-record.md` for this model. It counted best of three models on validation and worst on test; see Approaches to uncertainty and variability.
@@ -161,7 +162,7 @@ Presence recall, the other density bins and the confusion counts are not recorde
 
 **The counting threshold, 0.48.** `models/rice-pest-rfdetr-m.manifest.json` sets `threshold` to 0.48. `tools/choose_demo_threshold.py` chooses the value with the lowest total count error on validation, on a grid from 0.02 to 0.50 in steps of 0.02, preferring the higher threshold on ties. Inside 5 family-grouped folds the chosen values ranged from 0.44 to 0.48, so none lay at the top of the grid.
 
-**The review flags.** The app flags a photo when any counted detection scores below `review_below`, 0.63 for this model. That is the raw score whose Platt-calibrated probability on validation is about 0.74, the same meaning as the default model's flag. The Platt parameters for this model are not recorded in `docs/evaluation-record.md`. The app also flags any photo with more than 30 counted insects (`crowdedAbove` in `app/lib/counting/counting.dart`); this limit is the same for every model.
+**The review flags.** The app flags a photo when any counted detection scores below `review_below`, 0.63 for this model. That is the raw score whose Platt-calibrated probability on validation is about 0.74, the same meaning as the default model's flag. The Platt parameters for this model are not recorded in `docs/evaluation-record.md`. The 0.74 is pooled over both species: within 0.04 of `review_below` on validation, detections were real 95% of the time for rice black bug and 62% for white stemborer, so the flag is weaker for white stemborer, the species on crowded trays. The app also flags any photo with more than 30 counted insects (`crowdedAbove` in `app/lib/counting/counting.dart`); this limit is the same for every model.
 
 **Acceptance thresholds set during development.** The model's specification (`specs/001-model-training/spec.md`, success criteria SC-002 to SC-006) records the quality gates, which were set before training: `map50_species` ≥ 0.80, `count_accuracy` ≥ 0.80, and each sex class ≥ 0.70 before sex classes may be shown. It also records the ship gates: ONNX ≤ 200 MB, CPU time ≤ 5 s per photo and parity with PyTorch (same kept detections, box IoU ≥ 0.99, score difference ≤ 1e-3). These are quality bars for a teaching demo, chosen before any result. They are not agronomic action thresholds, and no target domain imposed them. This model meets the ship gates and, on validation and on the post-hoc test, the quality gates.
 
@@ -173,17 +174,17 @@ Presence recall, the other density bins and the confusion counts are not recorde
 
 **Estimation procedures.** Every figure comes from one training run of one model, with one seed (`20261013`). No run was repeated, so no seed-to-seed variance has been measured. The checkpoint was chosen as the epoch with the highest validation `map50_species` over 40 epochs (epoch 3, counting from 0). That selection makes the validation mAP slightly optimistic.
 
-Validation counts are out-of-fold. The 253 validation photos were split into 5 folds grouped by family (fold seed `20261016`). For each fold, the threshold and the Platt fit were chosen on the other four folds and applied to the held-out fold.
+Validation counts are out-of-fold. The 253 validation photos were split into 5 folds grouped by family (fold seed `20261016`). For each fold, the threshold and the Platt fit were chosen on the other four folds and applied to the held-out fold. Two caveats apply (2026-11-01). The folds group photos by family, not by the near-duplicate group the split uses: two such groups, holding 16 of the 253 families, have families in more than one fold, so some held-out photos have near-duplicates in the folds the threshold was chosen on; how much this flatters the out-of-fold figures has not been estimated. And the detector itself, through its checkpoint, was chosen on these same validation photos, so the out-of-fold figures measure the threshold and calibration choice for this fixed detector, not the whole selection procedure. The test figures are the separate estimate.
 
-The test figures come from one post-hoc evaluation of 252 photos at threshold 0.48. It went beyond the pre-registered rule, which allowed one test evaluation for one model, and that evaluation went to r50-v5. This test split had already been evaluated twice for other models.
+The test figures come from one post-hoc evaluation of 252 photos at threshold 0.48. It went beyond the prospectively documented rule, which allowed one test evaluation for one model, and that evaluation went to r50-v5. This test split had already been evaluated twice for other models.
 
 **Dispersion.** No confidence interval is reported for mAP, count accuracy or MAE. The only interval is from a paired bootstrap on the 18 validation photos with 30 or more white stemborers: 10,000 resamples of photos, seed `20261017`. Against r50-v5, the mean paired difference in white stemborer absolute error (this model minus r50-v5) was +0.89, with a 95% interval of [−0.72, +3.11]. This model was better on 6 of those photos and worse on 7.
 
-Differences of a few points between the three fine-tuned models are within run-to-run and split-to-split variation. This model counted best on validation (0.846) and worst of the three on test (0.806).
+Differences of a few points between the three fine-tuned models may be sensitive to the training run and the split; that variance has not been measured, because each model was trained once on one split. This model counted best on validation (0.846) and worst of the three on test (0.806).
 
 **Sources of variability.** The seed fixes Python, NumPy and PyTorch random state, and the data-loader shuffle uses seed plus epoch. Random state is restored on resume. Not controlled: non-deterministic CUDA kernels, float16 autocast and the GPU type. The new class head is randomly initialised from the seed. ONNX and PyTorch differ slightly in numerics: up to 5.1e-6 in score at the operating threshold.
 
-**Confidence outputs.** The score is a sigmoid output, not a calibrated probability. On validation its expected calibration error was 0.035, so raw scores are close to calibrated on these photos. The app uses raw scores and does not apply a calibration. To obtain calibrated probabilities on other photos, label a sample and fit Platt scaling with `tools/calibrate_scores.py`.
+**Confidence outputs.** The score is a sigmoid output, not a calibrated probability. On validation its expected calibration error was 0.035 across all detections down to the 0.01 score floor, but 83% of those score below 0.1, which flatters the figure. Over the detections the app counts (score 0.48 or above) the error is 0.096, and scores run low: above 0.6 a score understates how often a detection is real (scores of 0.7 to 0.8 were real 86% of the time). The app's review level pools both species: near it, rice black bug detections were real 95% of the time and white stemborer 62%. The app uses raw scores and does not apply a calibration. To obtain calibrated probabilities on other photos, label a sample and fit Platt scaling with `tools/calibrate_scores.py`.
 
 #### Ethical considerations and biases
 
@@ -258,7 +259,7 @@ Each mitigation below is implemented in this repository and can be inspected.
 - **Overconfidence.** The calibration holds for validation photos only. On other photos, a score of 0.63 may not mean a 74% chance of a real insect, so the review flag can miss doubtful counts.
 - **Automation bias.** A clean-looking count invites trust. Users may accept counts without checking, especially on photos without a flag. Unflagged photos are not guaranteed correct.
 - **Misuse as an official or advisory tool.** Presenting counts as surveillance data or as a basis for spraying could lead to needless or missed pesticide use. Farmers, consumers and the environment would bear that harm.
-- **Undetected leakage.** Deduplication stops at Hamming distance 1. 42 test families lie within distance 2 of a training family, and three close test pairs have not been inspected by eye. Remaining near-duplicates would make the test figures optimistic.
+- **Undetected leakage.** Deduplication stops at Hamming distance 1. 42 test families lie within distance 2 of a training family, and the three closest test pairs were inspected by eye on 2026-11-14 and are different insects. Remaining near-duplicates would make the test figures optimistic.
 - **Reused test split.** The test split had been evaluated twice before this model's post-hoc evaluation. Its test figures are comparison evidence, not an unbiased estimate.
 - **Bias from the data.** The dataset's regions, seasons and trap types are undocumented. Any skew in them passes into the model unmeasured. Users in places unlike the source bear the resulting error.
 
@@ -337,7 +338,7 @@ Each record below is one execution, as recorded in [`docs/evaluation-record.md`]
 **Training run**
 
 - **Date:** 2026-10-17
-- **Subject:** `notebooks/train_colab_rfdetr-m.ipynb`, the committed notebook run unchanged. The evaluation record does not name the exact git revision executed.
+- **Subject:** `notebooks/train_colab_rfdetr-m.ipynb`, the committed notebook run unchanged. **Executed and committed build:** commit `820c298`, the only commit that has touched this notebook (evaluation record, "Notebook audit (2026-11-07)").
 - **Runtime:** Google Colab, NVIDIA T4 GPU, `transformers==5.20.1` as pinned in the notebook. Python and PyTorch versions are not recorded in the evaluation record.
 - **Procedure:** all cells run through the Colab command-line interface; batch 4, 40 epochs at 576×576; the last cell stopped at the locked test cell, as designed.
 - **Observed result:** 21,108 s wall clock (5.9 h); best validation `map50_species` 0.933 at epoch 3, four-class 0.837; 0.891 at epoch 39; highest validation score on any photo 0.9485; `best.pt` SHA-256 beginning `5122c68a`.

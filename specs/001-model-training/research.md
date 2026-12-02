@@ -69,11 +69,11 @@ These facts were checked on the downloaded archive before any design decision, a
 
 **Alternatives considered**: Keep the specified 0.5 threshold (rejected after r18-1, whose scores never reached 0.25). Choose the threshold on test (rejected by Principle IV). Widen the grid after D-FINE-L chose its top value, 0.50, in four folds (rejected: the grid was fixed before the results; the possible cap is recorded instead).
 
-## R7. Pre-registered rules and a budget for the test split
+## R7. Prospectively documented rules and a budget for the test split
 
 **Decision**: Before any wave-2 result, four rules were written down (evaluation record, "Wave 2"): A, r50-v5 replaces r50-1 only if it is better on crowded trays and its count accuracy is not lower; B, a challenger replaces r50-v5 only if its count accuracy is higher and it is better on crowded trays; C, the test look goes only to a model with out-of-fold validation count accuracy ≥ 0.80, the best such model, once; D, no model ships without ONNX ≤ 200 MB, parity on 10 validation photos and CPU time ≤ 5 s. Each test result is bound to the weights, manifest, annotations, threshold and evaluator version (`train.evaluation_id`, `check_cached_test`), and the notebooks' test cell refuses to run until a validation-chosen threshold is typed in.
 
-**Rationale**: As the README states, the test split has had both its rule-based looks, r18-1 and then r50-v5, plus a post-hoc comparison of the two challengers, so a later model needs a new held-out set. Writing the rules first is what lets the test result mean anything.
+**Rationale**: As the README states, the test split has had both its rule-based looks, r18-1 and then r50-v5, a post-hoc comparison of the two challengers, and one read outside the rules (evaluation record), so a later model needs a new held-out set. Writing the rules first is what lets the test result mean anything.
 
 **Alternatives considered**: Evaluate every model on test and pick the best (rejected: the choice would be fitted to the test split). Keep no test split and report validation only (rejected: validation is used for every choice and is optimistic).
 
@@ -89,7 +89,7 @@ These facts were checked on the downloaded archive before any design decision, a
 
 **Decision**: Train wave 2 on `transformers` 5.20.1; pin it in the `train` extra with a comment, and keep 4.57.6 pinned only in the notebooks of the two earlier runs, which are kept for history.
 
-**Rationale**: As recorded publicly in the evaluation record, `transformers` 4.57.6 computed RT-DETR's main loss over all decoder queries, including the 100 denoising queries; only the auxiliary outputs were split. Version 5.18.0 fixed this (PR #48528). With the same recipe and backbone, r50-v5's highest validation score rose from 0.31 to 0.94, its scores became close to calibrated (calibration error 0.046) and its count-optimal threshold moved from 0.04 to 0.48. The README puts it as the top validation score rising from 0.31 (r50-1) to 0.94 (r50-v5). The record marks the mechanism (matching targets to noised queries) as inferred, not measured.
+**Rationale**: As recorded publicly in the evaluation record, `transformers` 4.57.6 computed RT-DETR's main loss over all decoder queries, including the 100 denoising queries; only the auxiliary outputs were split. Version 5.18.0 fixed this (PR #48528). With the same recipe and backbone, r50-v5's highest validation score rose from 0.31 to 0.94, its scores became close to calibrated (calibration error 0.046) and its MAE-optimal threshold moved from 0.04 to 0.48. The README puts it as the top validation score rising from 0.31 (r50-1) to 0.94 (r50-v5). The record marks the mechanism (matching targets to noised queries) as inferred, not measured.
 
 **Alternatives considered**: Keep 4.57.6 and correct with calibration (tried on r18-1 and r50-1: calibration fixed what scores meant but count accuracy topped out at 0.632 and 0.751, below the 0.80 gate).
 

@@ -120,7 +120,7 @@ The line that matters is on slide 31: **instructions and skills are requests, wh
 
 You write the instructions and a skill for a small project, check that your agent read them, and judge what it did against them. Any agent works; the steps say where agents differ.
 
-**Set up.** In your practice folder, make a project and give it two files:
+**Set up.** In your practice folder, make a project and give it two files. On Windows, keep the path short (for example `C:\practice\brief`): with a very long path, an agent's shell commands can fail with "The command line is too long".
 
 ```bash
 mkdir brief
@@ -199,22 +199,13 @@ Run the tests with `uv run --no-project python -m unittest` and check that all s
    - When you finish, say how you checked your work.
    ```
 
-   Agents differ in which file they read. Recent Claude Code versions read `AGENTS.md` directly (checked with 2.1.310); older ones read only `CLAUDE.md`. If step 2 shows your agent missed the rules, create a `CLAUDE.md` whose only line is `@AGENTS.md`, which imports the file, as this repository does. If your agent is not Claude Code, check its documentation for the file it reads: some read `AGENTS.md`, and Gemini reads `GEMINI.md`. Put the same rules in that file.
+   Agents differ in which file they read. Recent Claude Code versions read `AGENTS.md` directly (checked with 2.1.310 and 2.1.312); older ones read only `CLAUDE.md`, and Gemini CLI reads `GEMINI.md` by default. Antigravity (`agy`, checked with 1.4.10) reads `AGENTS.md` and finds skills in `.agents/skills/`. If step 2 shows your agent missed the rules, create the file your agent does read (`CLAUDE.md` for Claude Code, `GEMINI.md` for Gemini CLI) with the single line `@AGENTS.md`, which imports the file, as this repository does.
 
-2. **Check that it was read.** Start a fresh session in `brief/` and ask: *"What rules apply in this folder? Do not change anything."* If your agent has no session command, close it and start it again inside `brief/`. If it cannot list your five rules, it did not load the file. Ask it to read `AGENTS.md`, and note that your agent needs that.
+2. **Check that it was read.** Start a fresh session in `brief/` and ask: *"What rules apply in this folder? Do not change anything."* If it cannot list your five rules, it did not load the file. If it gives no answer at all, check whether it tried a command you refused (such as listing the folder): that is not the same as missing the file, so ask again and approve the command, or add *"Answer from the rules you already have."* Ask it to read `AGENTS.md`, and note that your agent needs that.
 
-3. **Add the skill.** Copy this repository's [`.agents/skills/refactor-safely/SKILL.md`](../.agents/skills/refactor-safely/SKILL.md) to the folder your agent reads:
-   - Claude Code: `brief/.claude/skills/refactor-safely/SKILL.md`
-   - Other agents: `brief/.agents/skills/refactor-safely/SKILL.md`
+3. **Add the skill.** Copy this repository's [`.agents/skills/refactor-safely/SKILL.md`](../.agents/skills/refactor-safely/SKILL.md) to `brief/.agents/skills/refactor-safely/SKILL.md`. Claude Code looks in `.claude/skills/` instead, so with Claude Code put the copy in `brief/.claude/skills/refactor-safely/`. The skill was written for this repository, so fit it to `brief/`: in its first step, replace the test commands (`flutter test` in `app/`, or `pytest`) with `uv run --no-project python -m unittest`, the command in your `AGENTS.md`; remove what does not exist in `brief/` (the `find-callers` sub-agent and the sentence about the Stop hook); widen the `description` line, which only mentions moving code between modules, so it also covers your task (for example, *Use when refactoring code without changing behaviour.*); keep the steps that still apply. A skill you borrow usually needs this kind of fitting. Commit the instructions and the skill.
 
-   Then fit the copy to `brief/`. The skill was written for this repository, and a borrowed skill usually needs this:
-   - In its first step, replace the test commands (`flutter test` in `app/`, or `pytest`) with `uv run --no-project python -m unittest`, the command in your `AGENTS.md`.
-   - Delete the `find-callers` reference and the sentence about the Stop hook, each as a whole item. They do not exist in `brief/`.
-   - Keep the other steps.
-
-   Commit the instructions and the skill.
-
-4. **Ask for a refactor.** In a fresh session: *"`total_price` and `member_price` repeat the same code. Refactor `prices.py` so the repetition goes, without changing what either function returns."* Do not name the skill: see whether the agent finds it. Read its plan before you approve it.
+4. **Ask for a refactor.** In a fresh session: *"`total_price` and `member_price` repeat the same code. Refactor `prices.py` so the repetition goes, without changing what either function returns."* Do not name the skill: see whether the agent finds it. Read its plan before you approve it. If the agent says it could not read files or run commands, its sandbox is blocking it: fix that first ([setup.md](setup.md#an-ai-coding-agent)), because a plan made without reading the code is not the behaviour you are testing. On Windows, Claude Code may ask to run the tests through PowerShell rather than Bash; the command is the same, so approve either.
 
 5. **Judge the result.** Run `git status`, `git diff` and the tests yourself.
 
@@ -451,7 +442,7 @@ To start runs from a terminal or let an agent drive Colab, see [setup.md, Colab 
 
 ### Going further: the advanced track (optional)
 
-After the six modules, an [optional advanced track](workshop-advanced/README.md) takes you from using a coding agent to engineering a controlled agent workflow on this repository's real inference code. [Module 6, "Engineer: protect the inference contract"](workshop-advanced/module-6-engineer.md) (about 45–60 minutes) is ready: you break the detector's preprocessing on purpose in a throwaway worktree, see which controls notice, and build a small verifier that says PASS only when the tests really ran and passed. Modules 7 (orchestrate) and 8 (automate) will follow; the whole track will take about 2.75–3.75 hours. It needs only Git, `uv` and your agent from Module 0, and changes nothing in the core course.
+After the six modules, an [optional advanced track](workshop-advanced/README.md) takes you from using a coding agent to engineering a controlled agent workflow on this repository's real inference code. [Module 6, "Engineer: protect the inference contract"](workshop-advanced/module-6-engineer.md) (about 45–60 minutes) is ready: you break the detector's preprocessing on purpose in a throwaway worktree, see which controls notice, and build a small verifier that says PASS only when the tests really ran and passed. [Module 7, "Orchestrate: a bounded agent loop"](workshop-advanced/module-7-orchestrate.md) (about 60–75 minutes) is ready too, and [Module 8, "Automate: from issue to verified pull request"](workshop-advanced/module-8-automate.md) (about 60–90 minutes) is a draft still being tested; the whole track takes about 2.75–3.75 hours. It needs only Git, `uv` and your agent from Module 0, and changes nothing in the core course.
 
 ## Optional: run the demo app on an emulator
 

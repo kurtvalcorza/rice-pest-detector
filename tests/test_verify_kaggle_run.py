@@ -25,6 +25,17 @@ def _declaration() -> dict:
     return json.loads((bn.committed_path(VARIANT).parent / "declaration.json").read_text(encoding="utf-8"))
 
 
+def _reload_report(decl: dict) -> dict:
+    """A passing fresh-process reload report on the first validation photos, as kaggle_driver writes it."""
+    edition = bn.kaggle_edition(VARIANT, decl["model"]["revision"])
+    manifest = json.loads((bn.DATA_DIR / "split_manifest.json").read_text(encoding="utf-8"))
+    files = [r["file"] for r in manifest["images"] if r["split"] == "val"][:vk.kd.RELOAD_PHOTOS]
+    return {"photos": len(files), "detections_compared": 412, "max_score_diff": 2e-4, "min_iou": 0.9991,
+            **vk.RELOAD_TOLERANCES, "score_tolerance_enforced": edition["score_tolerance_enforced"],
+            "per_photo": [], "failures": [], "verdict": "PASS", "threshold": edition["threshold"],
+            "files": files, "waiver": edition["score_waiver"]}
+
+
 @pytest.fixture(scope="module")
 def perfect():
     """Detections equal to the ground truth, and the numbers the repository's metric code gives for them."""
@@ -47,9 +58,11 @@ def run(tmp_path, perfect, monkeypatch):
     run_dir.mkdir()
     shutil.copy(bn.committed_path(VARIANT), run_dir / "executed.ipynb")
     (run_dir / "val_detections.json").write_text(json.dumps(dets))
-    for name in ("val_metrics.json", "best.json", "history.jsonl", "export_record.json", "reload_check.json",
+    for name in ("val_metrics.json", "best.json", "history.jsonl", "export_record.json",
                  "reload_onnx_detections.json", "predictions_val_sample.csv"):
         (run_dir / name).write_text("{}")
+    reload_check = _reload_report(decl)
+    (run_dir / "reload_check.json").write_text(json.dumps(reload_check))
     (run_dir / "best.pt").write_bytes(b"weights")
     (run_dir / "model.onnx").write_bytes(b"onnx")
     summary = {"schema": 1, "status": "PASS", "variant": VARIANT,
@@ -58,7 +71,9 @@ def run(tmp_path, perfect, monkeypatch):
                "training": {"best_epoch": 2, "best_val_map50_species": numbers["map50_species"]},
                "validation": numbers,
                "artifacts": {"best.pt": {"bytes": 7, "sha256": hashlib.sha256(b"weights").hexdigest()},
-                             "model.onnx": {"bytes": 4, "sha256": hashlib.sha256(b"onnx").hexdigest()}}}
+                             "model.onnx": {"bytes": 4, "sha256": hashlib.sha256(b"onnx").hexdigest()}},
+               "reload_check": {k: reload_check[k] for k in ("photos", "detections_compared", "max_score_diff",
+                                                              "min_iou", "score_tolerance_enforced", "verdict")}}
     (run_dir / "run_summary.json").write_text(json.dumps(summary))
     recorded = {"best_val_map50_species": numbers["map50_species"], "map50_four_class": numbers["map50_four_class"],
                 "count_accuracy": numbers["count_accuracy"], "wsb30_mae": numbers["wsb30_mae"], "onnx_bytes": 4,
@@ -82,7 +97,7 @@ def test_matching_run_is_verified(run):
     assert result["artifacts"] == {"best.pt": "match", "model.onnx": "match"}
     assert result["errors_in_executed_notebook"] == 0 and result["gpu"] == "Tesla T4"
     assert result["local_onnx_check"] == "SKIPPED (no images)"
-    assert result["verdict"] == "VERIFIED", result["findings"]
+    assert result["verdict"] == "VERIFIED-REMOTE", result["findings"]  # no --images: no local ONNX check
     assert {c["verdict"] for c in result["comparisons"]} == {"WITHIN", "RECORDED"}
 
 
@@ -101,7 +116,13 @@ def test_kaggle_metadata_rewrites_do_not_change_the_source_hash(run):
     nb["metadata"]["kaggle"]["isGpuEnabled"] = True
     nb["cells"][2]["outputs"] = [{"output_type": "stream", "name": "stdout", "text": ["ok\n"]}]
     (run_dir / "executed.ipynb").write_text(json.dumps(nb), encoding="utf-8")
-    assert vk.verify(run_dir, decl)["verdict"] == "VERIFIED"
+    assert vk.verify(run_dir, decl)["verdict"] == "VERIFIED-REMOTE"
+
+
+def test_a_run_whose_local_onnx_check_passed_is_verified_without_qualification(run, monkeypatch):
+    run_dir, decl, _ = run
+    monkeypatch.setattr(vk, "local_onnx_check", lambda *a: "PASS")
+    assert vk.verify(run_dir, decl, images=run_dir)["verdict"] == "VERIFIED"
 
 
 @pytest.mark.parametrize("change, finding", [
@@ -115,6 +136,54 @@ def test_hard_failures(run, change, finding):
     _rewrite(run_dir, change)
     result = vk.verify(run_dir, decl)
     assert result["verdict"] == "FAILED" and any(finding in f for f in result["findings"]), result["findings"]
+
+
+def _rewrite_reload(run_dir: Path, change, summary_too: bool = True):
+    path = run_dir / "reload_check.json"
+    report = json.loads(path.read_text())
+    change(report)
+    path.write_text(json.dumps(report))
+    if summary_too:  # a forger keeps run_summary.json consistent with the edited report
+        _rewrite(run_dir, lambda s: s["reload_check"].update(
+            {k: report.get(k) for k in ("photos", "detections_compared", "verdict")}))
+
+
+@pytest.mark.parametrize("change, finding", [
+    (lambda r: r.update(verdict="FAIL", failures=[{"photo": 0, "check": "box overlap", "detail": "x"}]),
+     "verdict 'FAIL'"),
+    (lambda r: r.update(verdict="FAIL", photos=0, files=[], detections_compared=0), "0 detections compared"),
+    (lambda r: r.update(detections_compared=0), "0 detections compared"),
+    (lambda r: r.update(files=r["files"][1:] + ["other.jpg"]), "first 10 validation records"),
+    (lambda r: r.update(threshold=0.3), "threshold 0.3"),
+    (lambda r: r.update(score_tolerance_enforced=not r["score_tolerance_enforced"]), "enforcement differs"),
+    (lambda r: r.update(iou_min=0.5), "tolerances differ"),
+    (lambda r: r.update(min_iou=0.98), "min IoU 0.98"),
+    (lambda r: r.pop("files"), "lacks files"),
+])
+def test_failed_vacuous_or_mismatched_reload_report_fails(run, change, finding):
+    run_dir, decl, _ = run
+    _rewrite_reload(run_dir, change)
+    result = vk.verify(run_dir, decl)
+    assert result["verdict"] == "FAILED" and any(finding in f for f in result["findings"]), result["findings"]
+
+
+def test_reload_report_inconsistent_with_the_summary_or_unreadable_fails(run):
+    run_dir, decl, _ = run
+    _rewrite_reload(run_dir, lambda r: r.update(detections_compared=7), summary_too=False)
+    result = vk.verify(run_dir, decl)
+    assert result["verdict"] == "FAILED" and any("differs from reload_check.json" in f for f in result["findings"])
+    (run_dir / "reload_check.json").write_text("not json")
+    result = vk.verify(run_dir, decl)
+    assert result["verdict"] == "FAILED" and any("unreadable" in f for f in result["findings"])
+
+
+@pytest.mark.torch
+def test_reload_tolerances_match_the_exporter():
+    pytest.importorskip("torch")
+    pytest.importorskip("onnxruntime")
+    from tools import export_onnx
+
+    assert vk.RELOAD_TOLERANCES == {"iou_min": export_onnx.IOU_MIN, "score_diff_max": export_onnx.SCORE_DIFF_MAX}
 
 
 def test_error_output_and_missing_output_fail(run):
@@ -161,11 +230,11 @@ def test_cli_writes_verification_and_appends_one_ledger_row(run, tmp_path):
     decl_path = bn.committed_path(VARIANT).parent / "declaration.json"
     code = vk.main([str(run_dir), "--declaration", str(decl_path), "--ledger", str(ledger), "--out", str(out),
                     "--kernel-version", "3", "--code-commit", "abc1234def"])
-    assert code == 0 and json.loads(out.read_text())["verdict"] == "VERIFIED"
+    assert code == 0 and json.loads(out.read_text())["verdict"] == "VERIFIED-REMOTE"
     after = ledger.read_text(encoding="utf-8")
     assert after.startswith(before) and len(after.splitlines()) == len(before.splitlines()) + 1
     row = vk.ledger_rows(after)[-1]
-    assert row["verdict"] == "VERIFIED" and row["version"] == "3" and row["commit"] == "abc1234"
+    assert row["verdict"] == "VERIFIED-REMOTE" and row["version"] == "3" and row["commit"] == "abc1234"
     assert row["source"] == decl["cell_sources_sha256"][:12] + "…" and row["time"] == "6.4 h"
 
 
@@ -190,6 +259,13 @@ def test_status_follows_the_source_hash():
     assert vk.edition_status(LEDGER + rows, decl)["state"] == "verified"
     rows += f"| 2026-10-23 | {VARIANT} | 2 | b | {current} | - | - | PUBLIC | r50v5/receipt.json |\n"
     assert vk.edition_status(LEDGER + rows, decl)["state"] == "public"  # the receipt row carries its run's source
+
+
+def test_a_remote_only_verification_still_counts_as_verified():
+    decl = _declaration()
+    current = decl["cell_sources_sha256"][:12] + "…"
+    rows = f"| 2026-11-03 | {VARIANT} | 2 | b | {current} | Tesla T4 | 6.4 h | VERIFIED-REMOTE | r50v5/v.json |\n"
+    assert vk.edition_status(LEDGER + rows, decl)["state"] == "verified"
 
 
 def test_metadata_only_change_keeps_the_edition_verified(tmp_path, monkeypatch):
@@ -252,3 +328,15 @@ def test_no_receipt_without_a_verified_run(tmp_path, monkeypatch):
     ledger.write_text(LEDGER + f"| 2026-10-22 | {VARIANT} | 2 | b | abc… | Tesla T4 | 6.4 h | DIFFERS | r50v5/v.json |\n", encoding="utf-8")
     with pytest.raises(RuntimeError, match="no VERIFIED run"):
         vk.receipt("kurtvalcorza/rice-pest-detector-train-rt-detr-r50", ledger, "2026-10-25", 2)
+
+
+def test_a_seed_run_is_recorded_not_compared_with_the_reference():
+    from tools import verify_kaggle_run as vk
+
+    summary = {"training": {"best_val_map50_species": 0.5},
+               "validation": {"map50_four_class": 0.4, "count_accuracy": 0.3, "wsb30_mae": 20.0},
+               "artifacts": {"model.onnx": {"bytes": 1}}}
+    rows = vk.compare("r50v5-seed20261114", summary)
+    assert {r["verdict"] for r in rows} == {"RECORDED"} and len(rows) == 5
+    assert rows[0] == {"metric": "best_val_map50_species", "kaggle": 0.5, "recorded": None,
+                       "tolerance": "seed run, not compared", "verdict": "RECORDED"}

@@ -7,6 +7,7 @@ What you install depends on what you want to do. Find your row, install what it 
 | Read the slides and the docs | A web browser | none |
 | Use a coding agent | An editor, an agent you are allowed to use and its command-line tool. See [An AI coding agent](#an-ai-coding-agent) | about 10 min |
 | Take part in the 2-hour session, or do its exercises on your own | Git, a coding agent, `uv` and Spec Kit. The course path is in [workshop-setup.md](workshop-setup.md) | about 15 min |
+| Do the optional advanced track | Git, `uv` and a coding agent; for Module 8, a GitHub account and the GitHub CLI (row in the table below). The track is in [workshop-advanced/](workshop-advanced/README.md) | about 15 min |
 | Run the Python tests and tools | Git, Python 3.12, the packages in `requirements.txt` | about 15 min |
 | Train a model | A Google account and a browser; training runs on Google Colab | none locally |
 | Export a model to ONNX, check parity, calibrate | Everything in the row "Run the Python tests and tools" | as above |
@@ -107,7 +108,7 @@ If `specify --help` prints its commands, you are ready. This repository's Spec K
 specify init setup-check --integration <your-agent>
 ```
 
-Replace `<your-agent>` with your agent's key, for example `agy`, `claude`, `codex`, `copilot`, `cursor-agent`, `gemini` or `opencode` (the [full list](https://github.github.io/spec-kit/reference/integrations.html)). Open your agent in the new `setup-check` folder and type `/speckit-` in its chat: the Spec Kit commands should appear. Codex uses `$speckit-…` instead. Then delete the `setup-check` folder.
+Replace `<your-agent>` with your agent's key, for example `agy`, `claude`, `codex`, `copilot`, `cursor-agent` or `opencode` (the [full list](https://github.github.io/spec-kit/reference/integrations.html)). Open your agent in the new `setup-check` folder and type `/speckit-` in its chat: the Spec Kit commands should appear. Codex uses `$speckit-…` instead. Then delete the `setup-check` folder.
 
 ## Python tools and tests
 
@@ -138,7 +139,7 @@ The `torch` line installs the CPU build of PyTorch, which is much smaller than t
 | numpy, pillow | Everything: image loading, preprocessing, metrics |
 | torch, transformers 5.20.1, scipy, pycocotools | Loading checkpoints, evaluation (COCO mAP), ONNX export. transformers must be 5.18 or later: earlier versions have a training-loss bug for RT-DETR and D-FINE (see the evaluation record) |
 | onnx, onnxruntime | ONNX export, PyTorch–ONNX parity, calibration and threshold tools |
-| pytest, ruff, nbformat | Tests, lint, the notebook generator |
+| pytest, ruff, nbformat, hypothesis | Tests (hypothesis for the property-based tests), lint, the notebook generator |
 
 `pyproject.toml` is the source of truth; `requirements.txt` mirrors it, and a test fails if they drift apart. If you use [uv](https://docs.astral.sh/uv/), `uv pip install -r requirements.txt` works the same way.
 
@@ -183,7 +184,7 @@ The sign-in token is saved in `~/.config/colab-cli/token.json`; keep it private,
 
 Two MCP servers let a coding agent on your computer work with the notebooks and the published models. Both are optional; training works without them. The commands are shown for Claude Code, one of the agents the demos used; other clients are covered on each server's own page.
 
-**Colab MCP** ([googlecolab/colab-mcp](https://github.com/googlecolab/colab-mcp)) connects a local agent to a Colab session open in your browser, so the agent can add and run notebook cells there. It needs `uv` (see [uv and Spec Kit](#uv-and-spec-kit)) and a client that runs on your computer and supports tool-list change notifications: Claude Code, Gemini CLI and Windsurf are the ones its page names.
+**Colab MCP** ([googlecolab/colab-mcp](https://github.com/googlecolab/colab-mcp)) connects a local agent to a Colab session open in your browser, so the agent can add and run notebook cells there. It needs `uv` (see [uv and Spec Kit](#uv-and-spec-kit)) and a client that runs on your computer and supports tool-list change notifications: Claude Code, Gemini CLI and Windsurf are the ones its page names. Gemini CLI no longer signs in with a personal Google account (checked with 0.62.0, 31 October 2026); it sends those users to Antigravity.
 
 1. Add the server, for your user only (not to the repository):
 

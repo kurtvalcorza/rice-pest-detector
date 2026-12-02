@@ -76,7 +76,7 @@ description: "Task list for the rice-pest model training pipeline"
 - [x] T023 [US1] Add tests that read the committed split: no family, group or file hash in two splits, sizes and seed, one image per family in val and test, annotation files equal to the manifest → `tests/test_committed_split.py`
 - [x] T024 [P] [US1] Implement `tools/nn_leakage_check.py` and record the distances for validation and test → `tools/nn_leakage_check.py`, `docs/evaluation-record.md` ("Cross-split nearest-neighbour check")
 - [x] T025 [P] [US1] Credit the dataset and list every change made to it → `data/README.md`, `NOTICE`, README ("Dataset")
-- [ ] T026 [US1] Inspect by eye the three test pairs with pixel correlation above 0.95 (`img_2657` / `img_1918`, `img_2427` / `img_2267`, `img_2569` / `img_2308`) and record the outcome in `docs/evaluation-record.md`
+- [x] T026 [US1] Inspect by eye the three test pairs with pixel correlation above 0.95 (`img_2657` / `img_1918`, `img_2427` / `img_2267`, `img_2569` / `img_2308`) and record the outcome in `docs/evaluation-record.md` — done 2026-11-14: all three are different single insects; no test figure changes
 
 **Checkpoint**: The split exists, is tested and can be rebuilt: the MVP every later number depends on.
 
@@ -129,9 +129,9 @@ description: "Task list for the rice-pest model training pipeline"
 - [x] T044 [P] [US3] Implement `tools/compare_base_vs_finetuned.py` and record base against fine-tuned on validation → `tools/compare_base_vs_finetuned.py`, `docs/evaluation-record.md` ("Base vs fine-tuned")
 - [x] T045 [P] [US3] Implement `tools/choose_demo_threshold.py` (validation only, grid 0.02–0.50) → `tools/choose_demo_threshold.py`
 - [x] T046 [US3] Implement `tools/calibrate_scores.py` (Platt scaling, 5 family-grouped folds, out-of-fold counts, detection cache) and record r18-1's calibration → `tools/calibrate_scores.py`, `docs/evaluation-record.md` ("Score calibration")
-- [x] T047 [US3] Write the r50-1 decision rules before its calibrated results, then apply them (no test look; r50-1 replaces r18-1 by the dense-tray bootstrap) → `docs/evaluation-record.md` ("Run r50-1: pre-registered decision rules", "Run r50-1")
-- [x] T048 [US3] Write rules A–D before any wave-2 result → `docs/evaluation-record.md` ("Wave 2", "Pre-registered rules")
-- [x] T049 [US3] Run the dense-tray paired bootstraps (18 validation photos, 10,000 resamples, seed 20261017) and apply rules A and B: r50-v5 replaces r50-1; neither RF-DETR-M nor D-FINE-L replaces r50-v5 → `docs/evaluation-record.md` ("Pre-registered rules, applied", "D-FINE-L"), README ("How r50-v5 was chosen")
+- [x] T047 [US3] Write the r50-1 decision rules before its calibrated results, then apply them (no test look; r50-1 replaces r18-1 by the dense-tray bootstrap) → `docs/evaluation-record.md` ("Run r50-1: prospectively documented decision rules", "Run r50-1")
+- [x] T048 [US3] Write rules A–D before any wave-2 result → `docs/evaluation-record.md` ("Wave 2", "Prospectively documented rules")
+- [x] T049 [US3] Run the dense-tray paired bootstraps (18 validation photos, 10,000 resamples, seed 20261017) and apply rules A and B: r50-v5 replaces r50-1; neither RF-DETR-M nor D-FINE-L replaces r50-v5 → `docs/evaluation-record.md` ("Prospectively documented rules, applied", "D-FINE-L"), README ("How r50-v5 was chosen")
 - [x] T050 [US3] Choose r50-v5's threshold (0.48) and review level (0.64) on validation → `models/rice-pest-r50-v5.manifest.json`, `docs/evaluation-record.md` ("Demo swap to r50-v5"), README ("Choosing a demo threshold")
 - [x] T051 [US3] Spend the rule-C test look on r50-v5 at 0.48 and record it (species mAP50 0.943, count accuracy 0.849 against a baseline of 0.456, each sex class ≥ 0.798) → `docs/evaluation-record.md` ("Test look (rule C)"), README ("Status and release gates")
 - [x] T052 [US3] Record the post-hoc test evaluation of the two challengers, by owner exception, as comparison only → `docs/evaluation-record.md` ("Post-hoc test evaluation of the two challengers")

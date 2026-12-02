@@ -255,9 +255,21 @@ def device():
 # ---------------------------------------------------------------- fit
 
 
+def require_fingerprint(checkpoint: Path) -> None:
+    """A resumed run must prove it is the same experiment; `train.fit` only warns when last.pt has no fingerprint."""
+    if not checkpoint.exists():
+        return
+    import torch
+
+    if torch.load(checkpoint, map_location="cpu", weights_only=True).get("experiment") is None:
+        raise SystemExit(f"resume: {checkpoint.name} has no experiment fingerprint, so nothing shows it belongs to "
+                         "this run; leave RESUME_FROM empty to start from the base model")
+
+
 def stage_fit(ctx: Context) -> None:
     from rice_pest_detector.train import fit
 
+    require_fingerprint(ctx.run_dir / "last.pt")
     cfg = train_config(ctx.edition)
     print("recipe:", json.dumps({k: getattr(cfg, k) for k in ("base_model", "revision", "epochs", "batch_size",
                                                                "lr", "backbone_lr", "input_size", "seed", "fp16")}))
@@ -405,6 +417,10 @@ def compare_detections(onnx_dets: list, torch_dets: list, score_tolerance_enforc
         if score > SCORE_DIFF_MAX:
             entry = {"photo": i, "check": "score difference", "detail": f"{score:.2e} > {SCORE_DIFF_MAX}"}
             (failures if score_tolerance_enforced else photos[-1].setdefault("waived", [])).append(entry)
+    if not compared and not failures:
+        # A check that compared nothing has not shown the exported model behaves like the trained one.
+        failures.append({"photo": None, "check": "detections compared",
+                         "detail": f"no detections were compared on {len(photos)} photo(s)"})
     return {"photos": len(photos), "detections_compared": compared, "max_score_diff": max_score,
             "min_iou": min_iou, "iou_min": IOU_MIN, "score_diff_max": SCORE_DIFF_MAX,
             "score_tolerance_enforced": score_tolerance_enforced, "per_photo": photos, "failures": failures,
@@ -414,8 +430,12 @@ def compare_detections(onnx_dets: list, torch_dets: list, score_tolerance_enforc
 def judge_reload(report: dict) -> None:
     if report["failures"]:
         first = report["failures"][0]
-        raise RuntimeError(f"fresh-process ONNX reload check failed: {first['check']} on photo {first['photo']} "
+        where = "" if first["photo"] is None else f" on photo {first['photo']}"
+        raise RuntimeError(f"fresh-process ONNX reload check failed: {first['check']}{where} "
                            f"({first['detail']}); {len(report['failures'])} failure(s) in reload_check.json")
+    if report["verdict"] != "PASS" or not report["detections_compared"]:
+        raise RuntimeError(f"fresh-process ONNX reload check failed: verdict {report['verdict']}, "
+                           f"{report['detections_compared']} detections compared")
 
 
 def stage_reload(ctx: Context) -> None:
@@ -574,10 +594,11 @@ def build_summary(ctx: Context, runtime: dict) -> dict:
     val = read_json(run / "val_metrics.json")["headline"]
     reload_check = read_json(run / "reload_check.json")
     lock = ctx.work / LOCK_NAME
+    reload_passed = reload_check.get("verdict") == "PASS" and bool(reload_check.get("detections_compared"))
     durations = {k: times.get(k) for k in ("environment", "fetch", "fit", "evaluate", "export", "reload")}
     durations["total"] = round(sum(v for v in times.values() if isinstance(v, (int, float))), 1)
     return {
-        "schema": 1, "status": "PASS", "variant": ctx.edition["variant"],
+        "schema": 1, "status": "PASS" if reload_passed else "FAIL", "variant": ctx.edition["variant"],
         "model": {k: ctx.edition[k] for k in ("base_model", "revision", "threshold", "input_size")},
         "environment": {"uv": UV_VERSION, "lock_sha256": sha256_file(lock) if lock.exists() else None,
                         "build_seconds": times.get("environment")},
@@ -601,6 +622,8 @@ def build_summary(ctx: Context, runtime: dict) -> dict:
 def stage_summary(ctx: Context) -> None:
     summary = build_summary(ctx, versions())
     write_json(ctx.run_dir / "run_summary.json", summary)
+    if summary["status"] != "PASS":
+        raise SystemExit("run summary: status FAIL: the fresh-process reload check did not pass")
     v, t, r = summary["validation"], summary["training"], summary["reload_check"]
     onnx = summary["artifacts"]["model.onnx"]
     print(f"Run summary: {summary['variant']} ({summary['model']['base_model']}), status {summary['status']}")

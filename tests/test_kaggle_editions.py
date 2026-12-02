@@ -367,6 +367,24 @@ def test_reload_judgement_enforces_the_score_tolerance_only_when_the_variant_say
     assert boxes["verdict"] == "FAIL" and boxes["failures"][0]["check"] == "box overlap"
 
 
+@pytest.mark.torch
+@pytest.mark.onnx
+def test_reload_that_compared_no_detections_fails():
+    pytest.importorskip("onnxruntime")
+    pytest.importorskip("torch")
+    empty = kd.compare_detections([[], []], [[], []], score_tolerance_enforced=True)
+    assert empty["verdict"] == "FAIL" and empty["detections_compared"] == 0
+    assert empty["failures"] == [{"photo": None, "check": "detections compared",
+                                  "detail": "no detections were compared on 2 photo(s)"}]
+    with pytest.raises(RuntimeError, match="detections compared .no detections"):
+        kd.judge_reload(empty)
+    with pytest.raises(RuntimeError, match="verdict FAIL, 0 detections compared"):
+        kd.judge_reload({"failures": [], "verdict": "FAIL", "detections_compared": 0})
+    one = kd.compare_detections([[], [_det()]], [[], [_det()]], score_tolerance_enforced=True)
+    assert one["verdict"] == "PASS" and one["detections_compared"] == 1
+    kd.judge_reload(one)
+
+
 @pytest.fixture
 def tiny_run(tmp_path, monkeypatch):
     torch = pytest.importorskip("torch")
@@ -471,6 +489,35 @@ def test_run_summary_has_the_contract_keys(tmp_path):
     assert summary["training"]["best_epoch"] == 1 and summary["training"]["skipped_updates_total"] == 3
     assert summary["artifacts"]["model.onnx"]["sha256"] == hashlib.sha256(b"onnx").hexdigest()
     assert summary["durations_s"]["total"] == 21500
+
+
+@pytest.mark.parametrize("change", [{"verdict": "FAIL"}, {"detections_compared": 0}])
+def test_summary_is_not_pass_after_a_failed_reload(tmp_path, monkeypatch, change):
+    ctx = _fake_run(tmp_path)
+    path = ctx.run_dir / "reload_check.json"
+    path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), **change}), encoding="utf-8")
+    assert kd.build_summary(ctx, {"python": "3.12.12", "gpu": "Tesla T4", "gpu_count": 2})["status"] == "FAIL"
+    monkeypatch.setattr(kd, "versions", lambda: {"python": "3.12.12", "gpu": "Tesla T4", "gpu_count": 2, "torch": "t",
+                                                 "transformers": "x"})
+    with pytest.raises(SystemExit, match="status FAIL"):
+        kd.stage_summary(ctx)
+    assert json.loads((ctx.run_dir / "run_summary.json").read_text(encoding="utf-8"))["status"] == "FAIL"
+
+
+@pytest.mark.parametrize("experiment, refused", [(None, True), ({"config": {}}, False)])
+def test_resuming_needs_a_checkpoint_with_a_fingerprint(tmp_path, experiment, refused):
+    torch = pytest.importorskip("torch")
+    last = tmp_path / "last.pt"
+    torch.save({"epoch": 1, "experiment": experiment}, last)
+    if refused:
+        with pytest.raises(SystemExit, match="fingerprint"):
+            kd.require_fingerprint(last)
+    else:
+        kd.require_fingerprint(last)
+
+
+def test_a_fresh_run_needs_no_fingerprint(tmp_path):
+    kd.require_fingerprint(tmp_path / "last.pt")
 
 
 def test_summary_fails_on_images_archives_or_the_budget(tmp_path, monkeypatch):
@@ -589,3 +636,53 @@ def test_editions_name_a_kernel_for_papermill(built):
     # Kaggle executes with papermill, which fails at once without a kernelspec (2026-10-20, version 1).
     for variant, (_, nb) in built.items():
         assert nb.metadata["kernelspec"]["name"] == "python3", variant
+
+
+# ------------------------------------------------------------------ repeated-seed runs (2026-11-14)
+
+
+def test_seed_runs_are_private_validation_only_and_change_only_the_seed():
+    assert set(bn.SEEDS) == {20261114, 20261115} and len(bn.SEED_VARIANTS) == 6
+    for name, v in bn.SEED_VARIANTS.items():
+        base = bn.VARIANTS[f"{v['source']}-kaggle"]
+        assert v["public"] is False and bn.kernel_metadata(name)["is_private"] is True
+        assert len(v["title"]) < 40 and v["run"] != base["run"]
+        edition = bn.kaggle_edition(name)
+        assert edition.pop("seed") == v["seed"]
+        assert {k: x for k, x in edition.items() if k != "variant"} == \
+            {k: x for k, x in bn.kaggle_edition(f"{v['source']}-kaggle").items() if k != "variant"}
+
+
+def test_seed_notebooks_carry_the_published_sources_and_no_test_look(tmp_path):
+    for name in ("r50v5-seed20261114", "dfine-l-seed20261115"):
+        seed_nb = json.loads(bn.build(tmp_path / name / "nb.ipynb", variant=name).read_bytes())
+        base = bn.VARIANTS[name.split("-seed")[0] + "-kaggle"]
+        pub_nb = json.loads(bn.committed_path(f"{base['source']}-kaggle").read_bytes())
+        ids = [c["id"] for c in seed_nb["cells"]]
+        assert "test-look" not in ids and {"seed-run", "seed-driver", "seed-stage"} <= set(ids)
+        pub = {c["id"]: c["source"] for c in pub_nb["cells"]}
+        for c in seed_nb["cells"]:  # every carried module and the lock are the published bytes
+            if c["id"].startswith("module-") or c["id"] in ("lock", "carried", "carrier", "fit", "export"):
+                assert c["source"] == pub[c["id"]], c["id"]
+
+
+def test_the_seed_wrapper_replaces_only_the_seed_and_hands_over_to_the_driver(tmp_path):
+    import subprocess
+    import sys
+
+    from tools import kaggle_cells as kc
+
+    (tmp_path / "edition.json").write_text(json.dumps({"seed": 20261114}))
+    (tmp_path / "kaggle_driver.py").write_text(
+        "import dataclasses, sys\n"
+        "@dataclasses.dataclass\nclass Cfg:\n    seed: int = 20261013\n    lr: float = 1e-4\n"
+        "def train_config(edition):\n    return Cfg()\n"
+        "def main():\n    c = train_config({})\n    print('cfg', c.seed, c.lr, sys.argv[1:])\n    return 0\n")
+    body = kc.SEED_DRIVER_SOURCE.split("\n", 1)[1]  # drop the %%writefile line
+    (tmp_path / "seed_driver.py").write_text(body)
+    out = subprocess.run([sys.executable, str(tmp_path / "seed_driver.py"), "--stage", "fit"],
+                         check=False, capture_output=True, text=True, timeout=300)
+    assert out.returncode == 0, out.stderr
+    assert "cfg 20261114 0.0001 ['--stage', 'fit']" in out.stdout
+    assert "deterministic CUDA settings on" in out.stdout
+    assert kc.seed_stage_source().count("'seed_driver.py'") == 1 and "'kaggle_driver.py'" not in kc.seed_stage_source()

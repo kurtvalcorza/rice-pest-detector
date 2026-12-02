@@ -5,22 +5,21 @@
 
 A CPU-friendly object detector, in development, for counting **rice black bug** (*Scotinophara coarctata*) and **white stemborer** (*Scirpophaga innotata*) in light-trap photos. It is trained on an open light-trap image dataset (Deleña et al.), and it comes with a demonstration Android app that runs the model on the phone. The trained weights are published on [Kaggle](https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector) as ONNX files, for teaching and demonstration only.
 
-> **⚠️ Notice.** For research, training and evaluation only. Not validated for production,
+> [!WARNING]
+> For research, training and evaluation only. Not validated for production,
 > clinical, diagnostic or safety-critical use, and not a field pest-surveillance or pest-alert system.
 > Running the training notebook downloads third-party model weights and datasets under their own
 > licences (see [docs/model-card.md](docs/model-card.md) and [data/README.md](data/README.md)) and uses compute on your own Colab or Kaggle account.
 > The Android app's counts are experimental estimates: they are not agronomic advice, must not be the
 > basis for any pest-management or spraying decision, and should be reviewed by an agricultural
-> technician. Installing the app or a model on a device is at your own risk.
+> technician. The app is **not made for farmers** and has not been validated in the field.
+> Installing the app or a model on a device is at your own risk.
+> This is not an official tool, product or service of any organisation or government agency, and
+> no organisation endorses it.
 > Results here are tutorial evidence, not benchmarks. Everything is provided "as is", without
 > warranty of any kind. To the maximum extent permitted by law, the maintainers accept no liability for its use.
->
-> This is a teaching and demonstration project, made for the *Coding with AI Agents* workshop. It is
-> not an official tool, product or service of any organisation or government agency, and no
-> organisation endorses it. The Android app demonstrates running a model on a phone: it is **not made
-> for farmers** and has not been validated in the field.
 
-**Who it is for.** Participants in the *Coding with AI Agents* workshop, and anyone learning to build software with AI coding agents. The repository is a worked example of the whole path, from a written spec to a tested, documented result:
+**Who it is for.** Participants in the *Coding with AI Agents* workshop, and anyone learning to build software with AI coding agents. This is a teaching and demonstration project, and its Android app demonstrates running a model on a phone. The repository is a worked example of the whole path, from a written spec to a tested, documented result:
 
 - **Specs.** [Spec Kit](https://github.com/github/spec-kit) specs for the project: a [constitution](.specify/memory/constitution.md) and one folder per feature in [specs/](specs/): the model (001), the phone app (002) and a planned desktop app (003), each with its spec, plan and task list. A self-paced exercise walks you through Spec Kit's [quickstart](https://github.github.io/spec-kit/quickstart.html) on the desktop app ([docs/workshop-setup.md](docs/workshop-setup.md), Module 3, "Going further").
 - **Agent configuration.** The `AGENTS.md` briefing, a skill, a read-only sub-agent and a Stop hook that sends the agent back once when the app's tests fail (`.claude/`).
@@ -28,15 +27,13 @@ A CPU-friendly object detector, in development, for counting **rice black bug** 
 - **A demonstration app.** A Flutter Android app (`app/`) built milestone by milestone, test-first, that counts both species on a trap photo and can switch between and compare models. It shows how to put a model behind an app; it is not a tool for farmers and is not validated for any pest-management decision.
 - **The story in slides.** The session deck and case studies on how the model was trained and the app was built ([docs/presentations/](docs/presentations/)).
 
-> **Status (2026-10-18): teaching demo.** The current model, r50-v5, meets the three model quality gates on held-out test photos (count accuracy 0.849). Its ONNX weights are published on [Kaggle](https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector) as a teaching demo; it has not been validated in the field and is not for farmers.
-> See [Models](#models) and [Status and release gates](#status-and-release-gates).
-
 ---
 
 ## Setup
 
 - **What to install, by task**, with the commands for Windows (winget), macOS (Homebrew) and Linux (Ubuntu): [docs/setup.md](docs/setup.md).
 - **Coding with AI Agents**, the 2-hour session or its exercises on your own: [docs/workshop-setup.md](docs/workshop-setup.md). It needs Git and this repository, an AI coding agent you are allowed to use (set up safely), an empty practice folder, and `uv` with Spec Kit, and it has a prompt that lets your agent check and install them, asking before each command.
+- **The optional advanced track** goes from using an agent to controlling one, on this repository's real inference code: a fail-closed verifier, a bounded agent loop with a mutation check, and an issue taken to a reviewed pull request in your own fork: [docs/workshop-advanced/](docs/workshop-advanced/README.md). Module 8 is still a draft. Its runnable material is in [workshop/advanced/](workshop/advanced/README.md).
 
 On a work or school laptop, installs may be blocked: ask your IT team first, or pair with someone for the exercises.
 
@@ -69,7 +66,7 @@ On a work or school laptop, installs may be blocked: ask your IT team first, or 
 
 ## Models
 
-Three models were trained in the second round ("wave 2"), all on Colab T4s for 40 epochs with the same split and recipe. r50-v5 is the demo model; the other two are kept for comparison.
+Three models were trained in the second round ("wave 2"), all on Colab T4s for 40 epochs with the same split and recipe. r50-v5 is the demo model; the other two are kept for comparison. The comparison is descriptive, not a controlled test of the architectures: RF-DETR-M runs at its native 576 px, and on three training seeds per model the differences in count accuracy stay inside one model's seed-to-seed spread ([evaluation record](docs/evaluation-record.md), "Repeated-seed runs").
 
 Each was fine-tuned from a COCO-pretrained base model on Hugging Face (Apache-2.0). Each model has two badges: Hugging Face opens the base model it was fine-tuned from, at the exact revision used; Kaggle opens the fine-tuned ONNX weights published from this project.
 
@@ -87,14 +84,14 @@ Each was fine-tuned from a COCO-pretrained base model on Hugging Face (Apache-2.
 | Architecture, base model | RT-DETR (ResNet-50), `PekingU/rtdetr_r50vd` | RF-DETR (medium), `Roboflow/rf-detr-medium` | D-FINE (large), `ustc-community/dfine-large-coco` |
 | Input size | 640×640 | 576×576 | 640×640 |
 | Counting threshold | 0.48 | 0.48 | 0.50 |
-| Count accuracy, validation (out-of-fold) | 0.834 | 0.846 | 0.822 |
-| Count accuracy, test | **0.849** (the pre-registered test look) | 0.806 (post-hoc) | 0.833 (post-hoc) |
+| Within-tolerance count accuracy, validation (out-of-fold threshold) | 0.834 | 0.846 | 0.822 |
+| Within-tolerance count accuracy, test | **0.849** (the prospectively documented test look) | 0.806 (post-hoc) | 0.833 (post-hoc) |
 | Species mAP50, test | 0.943 | 0.944 | 0.946 |
 | White stemborer error, trays with 30+ insects, test (23 images) | 4.87 | 4.57 | 5.26 |
 | ONNX size | 171.7 MB | 122.0 MB | 125.2 MB |
 | CPU time per photo (median of 10) | 1.14 s | 0.33 s | 0.14 s |
 
-**How r50-v5 was chosen.** Four rules (A–D, see [Evaluation](#evaluation)) were fixed before any wave-2 result. They compared the models on validation only: out-of-fold count accuracy, plus a paired bootstrap on the 18 crowded white-stemborer trays. r50-v5 met rule A against the previous demo model; neither challenger met rule B against r50-v5. Only then was the test split used, once, for r50-v5. The two challengers' test results were computed afterwards at the owner's request and are for comparison only: they played no part in the choice.
+**How r50-v5 was chosen.** Four rules (A–D, see [Evaluation](#evaluation)) were fixed before any wave-2 result. They compared the models on validation only: out-of-fold count accuracy, plus a paired bootstrap on the 18 crowded white-stemborer trays. r50-v5 met rule A against the previous demo model; neither challenger met rule B against r50-v5. Only then was the test split used, once, for r50-v5. (Earlier, run r18-1 had used the specification's single test evaluation, and on 2026-10-16 the test photos were also run once outside the rules to pick workshop samples; neither chose a model, threshold or calibration. The evaluation record lists every read.) The two challengers' test results were computed afterwards at the owner's request and are for comparison only: they played no part in the choice.
 
 **Why the earlier runs scored low.** Runs r18-1 and r50-1 were trained on transformers 4.57.6, whose RT-DETR main loss included the 100 denoising queries; transformers 5.18 fixed it. With the same recipe on 5.20.1, the top validation score rose from 0.31 (r50-1) to 0.94 (r50-v5).
 
@@ -134,8 +131,8 @@ The published models were trained and evaluated on **split version 1** (4,948 / 
 **Changes made to the published dataset** (full list in [data/README.md](data/README.md)):
 
 - Re-split 70/15/15 by family, with a fixed seed (`20261013`), instead of the published train/valid/test split.
-- Near-duplicate families, and families from one capture session, merged into one group before splitting, so that close copies and consecutive shots cannot sit on both sides.
-- 652 label files with polygon rows converted to bounding boxes.
+- Near-duplicate families (perceptual-hash distance 1 or less), and families from one capture session, merged into one group before splitting, so that close copies and consecutive shots cannot sit on both sides. Looser near-duplicates remain possible: under split v2, 27 validation and 34 test families lie within distance 2 of a training family (51 and 42 under split v1, where the three test/train pairs above 0.95 pixel correlation were inspected by eye and are different insects; see the [evaluation record](docs/evaluation-record.md)).
+- 652 source label files with polygon rows converted to axis-aligned bounding boxes (the polygon's minimum and maximum). In the split v1 manifest, 516 of the 5,453 images carry such boxes (12,149 rows).
 - Families with bad labels excluded and listed in `data/exclusions.json` (one family, for a missing label).
 - YOLO labels converted to COCO JSON.
 
@@ -180,7 +177,7 @@ flowchart TB
 
 ### System overview
 
-The open dataset becomes a leakage-free split, the split trains a model on Colab, and the trained checkpoint is exported once to ONNX. The app runs that ONNX file under one inference contract.
+The open dataset becomes a family-grouped, deduplicated split, the split trains a model on Colab, and the trained checkpoint is exported once to ONNX. The app runs that ONNX file under one inference contract.
 
 ```mermaid
 flowchart LR
@@ -287,7 +284,7 @@ Run r50-v5: RT-DETR-r50vd on transformers 5.20.1, 40 epochs on a Colab T4, best 
 | ONNX ↔ PyTorch parity | same kept detections, IoU ≥ 0.99, score Δ ≤ 1e-3 | 145 detections on 10 validation photos at 0.48, IoU ≥ 0.99999, Δ ≤ 4.9e-6 | Yes (validation sample) |
 | CPU latency | ≤ 5 s per image on the reference laptop | 1.14 s (median of 10) | Yes |
 
-Crowded trays remain the weakest case: on test, white stemborer counts on trays with 30 or more insects are off by 4.9 per photo on average. The app shows species counts only, as designed, although the sex classes now pass. The test split has had both its rule-based looks (r18-1, then r50-v5), plus a post-hoc comparison of the two challengers, so a later model needs a new held-out set.
+Crowded trays remain the weakest case: on test, white stemborer counts on trays with 30 or more insects are off by 4.9 per photo on average. The app shows species counts only, as designed, although the sex classes now pass. The test split has had both its rule-based looks (r18-1, then r50-v5), a post-hoc comparison of the two challengers, and one read outside the rules (see the evaluation record), so a later model needs a new held-out set.
 
 ### Release gates
 
@@ -316,7 +313,7 @@ Optional dependency groups (`pyproject.toml`):
 
 | Extra | Adds | Needed for |
 | :-- | :-- | :-- |
-| `dev` | pytest, ruff, pycocotools, nbformat | tests, notebook build |
+| `dev` | pytest, ruff, pycocotools, nbformat, hypothesis | tests (including the property-based tests), notebook build |
 | `train` | torch, transformers 5.20.1, pycocotools, scipy | training code, export. Must be 5.18 or later (see [Models](#models)) |
 | `export` | onnx, onnxruntime | ONNX export, parity, calibration |
 
@@ -413,22 +410,22 @@ Every result, with the command and file it came from, is in [docs/evaluation-rec
 **Metrics** (`src/rice_pest_detector/metrics.py`):
 
 - **Species mAP50** (`map50`, female and male merged) and **four-class mAP50**, via pycocotools with `maxDets = [1, 10, 300]` because trays hold up to 106 insects. mAP uses every detection, so it measures ranking, not the threshold.
-- **Count accuracy** (`count_accuracy`): an image passes when each species' count is within ±10% of the truth, or within ±1 when the true count is below 10. It is always reported beside the **no-detection baseline** (0.456 on test, 0.474 on validation), because the ±1 tolerance lets an image with one insect pass when nothing is detected.
+- **Within-tolerance count accuracy** (`count_accuracy`, "count accuracy" in the tables): an image passes when each species' count is within ±10% of the truth, or within ±1 when the true count is below 10. It is always reported beside the **no-detection baseline** (0.456 on test, 0.474 on validation), because the ±1 tolerance lets an image with one insect pass when nothing is detected.
 - **Count errors** (`count_errors`): per-species mean absolute error, signed bias, exact-count rate, presence recall and mean absolute error by density (1–9, 10–29, 30+ insects).
 - **Confusion** (`confusion`): missed insects, spurious detections and class mix-ups at the counting threshold.
-- **Review flags** (in the app, `counting.dart`): a photo is flagged when any counted detection scores below the model's `review_below` (the raw score that is about 74% likely to be a real insect after calibration), or when more than 30 insects are counted.
+- **Review flags** (in the app, `counting.dart`): a photo is flagged when any counted detection scores below the model's `review_below` (the raw score that is about 74% likely to be a real insect after calibration, pooled across species: on validation, 91% for rice black bug and 67% for white stemborer), or when more than 30 insects are counted.
 
 **Checkpoint selection** (`src/rice_pest_detector/train.py`): validation species mAP50 after each epoch; the test split is never read during training.
 
 **Calibration and threshold, on validation only:**
 
 - `tools/calibrate_scores.py` runs the ONNX model on the 253 validation photos, labels each detection true or false (greedy same-species match at IoU ≥ 0.5) and fits Platt scaling, with the expected calibration error before and after.
-- Every count result is **out-of-fold**: 5 folds with photos grouped by family, and the count threshold re-chosen inside each fold.
+- Every count result is **out-of-fold for the threshold**: 5 folds with photos grouped by family, and the count threshold re-chosen inside each fold. The checkpoint itself was chosen earlier, on species mAP50 over the whole validation split, and is not retrained per fold. These are cross-fitted threshold estimates for a validation-selected checkpoint, not a held-out estimate of the whole selection process.
 - `tools/choose_demo_threshold.py` sweeps thresholds from 0.02 to 0.50 in steps of 0.02 and picks the one with the lowest total count error, preferring the higher threshold on ties.
 
-**Dense-tray paired bootstrap.** On the 18 validation photos with 30 or more white stemborers (one per family), the per-photo white-stemborer count errors of two models are paired and resampled 10,000 times (seed 20261017). A model counts as better on crowded trays only when the 95% interval of the mean difference lies entirely below 0. This comparison was run as a one-off analysis; there is no tool for it in this repository, and its method and results are in the evaluation record.
+**Dense-tray paired bootstrap.** On the 18 validation photos with 30 or more white stemborers (one per family), the per-photo white-stemborer count errors of two models are paired and resampled 10,000 times (seed 20261017). A model counts as better on crowded trays only when the 95% interval of the mean difference lies entirely below 0. `tools/dense_tray_bootstrap.py` recomputes a saved comparison, and the method and results are in the evaluation record.
 
-**Pre-registered rules** (fixed before any wave-2 result):
+**Prospectively documented rules** (fixed in this repository's history before any wave-2 result; not lodged with an external registry):
 
 - **A.** r50-v5 replaces r50-1 only if it is better on crowded trays (bootstrap) and its count accuracy is not lower. Met.
 - **B.** A challenger (RF-DETR-M or D-FINE-L) replaces r50-v5 only if its count accuracy is higher and it is better on crowded trays. Neither met it.
@@ -466,7 +463,7 @@ r50-v5 export: 171,744,970 bytes, SHA-256 `dc3927ae0967f6553721e18eec826305cca66
 
 The tool runs the ONNX model on the **validation** split only, sweeps thresholds from 0.02 to 0.50, and picks the one with the lowest total per-image count error, preferring the higher threshold on ties. The test split is never read.
 
-For r50-v5, whose scores are close to calibrated, it chooses **0.48** (0.48 in four of five held-out folds, 0.50 in one): out-of-fold count accuracy 0.834, mean count error 0.23 per image for rice black bug and 1.40 for white stemborer.
+For r50-v5 it chooses **0.48** (0.48 in four of five held-out folds, 0.50 in one): out-of-fold count accuracy 0.834, mean count error 0.23 per image for rice black bug and 1.40 for white stemborer.
 
 For the earlier run r18-1, whose scores never exceeded 0.25, the same tool chose 0.04 (validation count accuracy 0.632). That was a demo setting to make the app show counts, not a fix for the model's calibration.
 
@@ -560,6 +557,7 @@ The debug APK is about 184 MB, mostly ONNX Runtime's native libraries for every 
 ### Privacy and wording
 
 - Photos and history stay in app-private storage. The app makes no network call except the explicit model download, and it has no analytics.
+- Android backup is off: nothing of the app's data goes into Google cloud backup or a device-to-device transfer (`allowBackup="false"` and `res/xml/data_extraction_rules.xml`). Moving to a new phone therefore starts with an empty history; models can be downloaded again. A photo whose count fails is deleted at once, so only photos with a history entry are kept.
 - Sharing happens only through the Android share sheet, when the user taps "Share the counts".
 - Languages are English and Filipino (`lib/l10n/*.arb`). The **Filipino text is a draft**, including the pest names *atangya* and *puting aksip*. It needs review by a native speaker before it is used outside the workshop.
 
@@ -569,9 +567,10 @@ The debug APK is about 184 MB, mostly ONNX Runtime's native libraries for every 
 
 | Suite | Command | Count | Covers |
 | :-- | :-- | --: | :-- |
-| Python | `.\.venv\Scripts\python -m pytest` | 202 | data pipeline, splits (synthetic and the committed split), metrics, training loop, notebook build, fixtures, export, parity, threshold choice, calibration, the agent examples and Stop hook |
-| Dart (PC) | `flutter test` in `app/` | 140 | contract parity, decoding, counting, history, model store and registry, model import and download checks, localisation, screens (including the no-model state, settings and compare) |
+| Python | `.\.venv\Scripts\python -m pytest` | 635 | data pipeline, splits (synthetic and the committed split), metrics, property-based checks (Hypothesis, `tests/test_properties.py`) of the family grouping, split, count tolerance and post-processing, the Lean specification fixtures, training loop, notebook build, fixtures, export, parity, threshold choice, calibration, the agent examples and Stop hook |
+| Dart (PC) | `flutter test` in `app/` | 169 | contract parity, the Lean specification fixtures, decoding, counting, history, model store and registry, model import and download checks, localisation, screens (including the no-model state, settings and compare) |
 | Dart (device) | `flutter drive … --no-enable-impeller` | 1 | the real app starting with no model installed (note: `flutter drive` uninstalls the app afterwards, which also removes a demo model) |
+| Lean | `lake build` and `lake exe fixtures --check` in `formal/` | 32 theorems | proofs about count tolerance, post-processing and leak-free family grouping, an axiom audit, and fixtures that the Python and Dart tests check the code against ([formal/README.md](formal/README.md)) |
 
 Golden and generated files have `--check` modes (`build_notebook.py`, `export_app_fixtures.py`). `.gitattributes` forces LF line endings on them so the checks pass on Windows checkouts.
 
@@ -598,10 +597,13 @@ rice-pest-detector/
 │   ├── export_app_fixtures.py    # golden fixtures for the app
 │   ├── compare_base_vs_finetuned.py  # base vs fine-tuned, validation only
 │   ├── calibrate_scores.py       # Platt calibration, validation only
+│   ├── dense_tray_bootstrap.py   # paired bootstrap of crowded-tray count errors
 │   └── run_emulator.ps1 / .sh    # start an emulator and run the demo app
 ├── tests/                    # pytest suite
+├── formal/                   # Lean 4 proofs and the fixtures the tests check the code against (formal/README.md)
 ├── .specify/                 # Spec Kit: constitution (memory/), templates, scripts
-├── specs/                    # Spec Kit features: 001 model, 002 phone app, 003 desktop app (planned)
+├── specs/                    # Spec Kit features: 001 model, 002 phone app, 003 desktop app (planned), 004 advanced workshop
+├── workshop/advanced/        # advanced track: verifier, workflow, mutation check, starters, patches, tests
 ├── docs/
 │   ├── inference-contract.md
 │   ├── evaluation-record.md  # every result, with provenance
@@ -609,6 +611,7 @@ rice-pest-detector/
 │   ├── model-card.md         # index of the model cards
 │   ├── model-cards/          # one card per model (r50-v5, rf-detr-m, d-fine-l)
 │   ├── setup.md  workshop-setup.md
+│   ├── workshop-advanced/    # advanced track pages (Modules 6 to 8)
 │   └── presentations/        # session deck and case-study decks (HTML)
 ├── app/                      # Flutter demo app
 │   ├── lib/{inference,counting,model,storage,app,ui,l10n}/
@@ -676,6 +679,7 @@ This repository was built with substantial help from an AI coding assistant (Cla
 | `specs/003-desktop-app/` | Spec, plan and tasks for a desktop version of the app (planned, not built) |
 | `docs/setup.md` | What to install, by task |
 | `docs/workshop-setup.md` | Setup for the 2-hour session |
+| `docs/workshop-advanced/` | The optional advanced track (Modules 6 to 8) |
 | `docs/model-card.md` | Index of the model cards |
 | `docs/model-cards/` | One model card per model (r50-v5, RF-DETR-M, D-FINE-L) |
 | `docs/presentations/` | Session deck and case-study decks (HTML) |
