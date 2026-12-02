@@ -33,6 +33,29 @@ List<int> centre(RgbImage im, int qx, int qy) {
 }
 
 void main() {
+
+  group('preparePhoto runs on a background isolate', () {
+    test('gives the same tensor and upright size as decoding here', () async {
+      final bytes = Uint8List.fromList(jpegWithOrientation(quadrantRgb(), 6)); // 64x40 stored, 40x64 upright
+      final p = await preparePhoto(bytes, 64);
+      final upright = decodePhoto(bytes).image;
+      expect([p.width, p.height], [upright.width, upright.height]);
+      expect([p.width, p.height], [40, 64]);
+      expect(p.tensor, preprocess(upright, size: 64));
+    });
+
+    test('rethrows the photo errors as the types the screens catch', () async {
+      await expectLater(preparePhoto(Uint8List.fromList([1, 2, 3]), 64), throwsA(isA<PhotoUnreadable>()));
+      final tiny = Uint8List.fromList(img.encodePng(img.Image(width: 8, height: 8)));
+      await expectLater(preparePhoto(tiny, 64),
+          throwsA(isA<PhotoTooSmall>().having((e) => [e.width, e.height], 'size', [8, 8])));
+      final png = Uint8List.fromList(img.encodePng(img.Image(width: 1, height: 1)));
+      ByteData.sublistView(png, 16, 24)..setUint32(0, 8000)..setUint32(4, 8000);
+      ByteData.sublistView(png, 29, 33).setUint32(0, _crc32(png.sublist(12, 29)));
+      await expectLater(preparePhoto(png, 64), throwsA(isA<PhotoTooLarge>()));
+    });
+  });
+
   test('decodePhoto returns the photo upright, matching Pillow exif_transpose for tags 1-8', () {
     final src = quadrantRgb();
     for (var k = 1; k <= 8; k++) {

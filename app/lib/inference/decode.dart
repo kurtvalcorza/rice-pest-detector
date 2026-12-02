@@ -6,6 +6,7 @@
 //
 // JPEG decoders differ by a level or two per pixel (IDCT and colour conversion), so real-photo
 // parity with Python is detection-level (the export parity tolerance), not byte-level.
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
@@ -61,3 +62,17 @@ DecodedPhoto decodePhoto(List<int> bytes) {
   final tag = residual ?? img.decodeJpgExif(data)?.imageIfd.orientation ?? 1;
   return DecodedPhoto(upright, tag >= 1 && tag <= 8 ? tag : 1);
 }
+
+/// The model input for one photo, and the upright size its boxes are scaled back to.
+typedef PreparedPhoto = ({Float32List tensor, int width, int height});
+
+/// Decode [bytes], turn the photo upright and build the [size] x [size] input tensor.
+PreparedPhoto preparePhotoSync(Uint8List bytes, int size) {
+  final upright = decodePhoto(bytes).image;
+  return (tensor: preprocess(upright, size: size), width: upright.width, height: upright.height);
+}
+
+/// [preparePhotoSync] on a background isolate. Decoding and resizing a 12-50 MP photo takes seconds of
+/// pure Dart work, which on the UI isolate would freeze the screen and its progress spinner.
+/// PhotoUnreadable, PhotoTooLarge and PhotoTooSmall are rethrown here as the same types.
+Future<PreparedPhoto> preparePhoto(Uint8List bytes, int size) => Isolate.run(() => preparePhotoSync(bytes, size));

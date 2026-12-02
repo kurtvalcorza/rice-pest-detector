@@ -24,6 +24,12 @@ RgbImage pattern(int w, int h) {
 }
 
 void main() {
+  test('each model output is checked against its own length', () {
+    expect(expectedOutputLength(logitsName), numQueries * classNames.length);
+    expect(expectedOutputLength(boxesName), numQueries * 4);
+    expect(() => expectedOutputLength('other'), throwsArgumentError);
+  });
+
   final fx = jsonDecode(File('test/fixtures/contract_fixtures.json').readAsStringSync())
       as Map<String, dynamic>;
 
