@@ -223,7 +223,7 @@ A signed-in Kaggle connection can create and change things on your account (mode
 
 | | You need |
 | :-- | :-- |
-| Flutter | Stable channel, Dart 3.13.5 or later (tested with Flutter 3.47.7). On Windows, install it to a path **without spaces**, for example `C:\src\flutter`. [docs.flutter.dev/get-started/install](https://docs.flutter.dev/get-started/install) |
+| Flutter | Stable channel, Dart 3.13.5 or later (tested with Flutter 3.50.1). On Windows, install it to a path **without spaces**, for example `C:\src\flutter`. [docs.flutter.dev/get-started/install](https://docs.flutter.dev/get-started/install) |
 | Android Studio | With the Android SDK, Platform-Tools, the Emulator and a system image (tested on Android 36, Google APIs, x86_64). [developer.android.com/studio](https://developer.android.com/studio) |
 | Your computer | Virtualisation turned on in the BIOS/UEFI (may need admin rights), about 15 GB free disk and 8 GB of RAM or more |
 
