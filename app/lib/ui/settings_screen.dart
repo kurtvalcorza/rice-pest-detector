@@ -1,6 +1,9 @@
 // Settings → Model: every installed model with its facts, tap to use it; import a model from files on
 // the phone or download a published one (both verified before they are enabled, never made active
 // automatically); delete imported models; open the compare screen.
+// Flutter 3.50 moves Material to package:material_ui, but `flutter gen-l10n` still registers the framework's
+// MaterialLocalizations, so switching now leaves Filipino without them (see analysis_options.yaml).
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../app/services.dart';
