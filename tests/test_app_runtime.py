@@ -46,9 +46,16 @@ def test_fold_removes_float64_and_keeps_outputs(tmp_path):
     dst = tmp_path / "b.onnx"
     assert fold_float64(src, dst)
     assert problems(onnx.load(str(dst))) == []
+    shape_part = np.cos(np.array([1, 3, 8, 8], dtype=np.float64)).astype(np.float32)
     for seed in range(3):
         x = np.random.default_rng(seed).random((1, 3, 8, 8), dtype=np.float32)
-        np.testing.assert_array_equal(_run(src, x), _run(dst, x))
+        np.testing.assert_allclose(_run(dst, x), x.mean() + shape_part, rtol=0, atol=1e-6)
+
+
+def test_the_pinned_runtime_refuses_what_the_fold_removes(tmp_path):
+    """The repository runs the app's ONNX Runtime, so the unfolded model fails here as it does on the phone."""
+    with pytest.raises(Exception, match="Cos"):
+        _run(_model(tmp_path / "a.onnx"), np.zeros((1, 3, 8, 8), np.float32))
 
 
 def test_fold_leaves_a_float32_model_unchanged(tmp_path):
@@ -79,3 +86,11 @@ def test_app_runtime_table_covers_the_locked_plugin():
     assert m, "flutter_onnxruntime not found in app/pubspec.lock"
     assert m.group(1) in PLUGIN_ORT, f"add flutter_onnxruntime {m.group(1)} to tools/app_runtime.PLUGIN_ORT"
     assert PLUGIN_ORT[m.group(1)] == APP_ORT
+
+
+def test_the_repository_pins_the_app_runtime():
+    """Models are checked here on the runtime the phone runs, so the pinned onnxruntime must be APP_ORT."""
+    import tomllib
+
+    export = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["optional-dependencies"]["export"]
+    assert f"onnxruntime=={APP_ORT}" in export, f"pin onnxruntime=={APP_ORT} in pyproject.toml (the app's runtime)"

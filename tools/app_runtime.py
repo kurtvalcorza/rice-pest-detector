@@ -6,7 +6,9 @@ graph that computes anything in float64 fails to open on the phone even though i
 did exactly that: its encoder position embedding is computed in float64 (2026-10-25).
 
 At the app's fixed input size such float64 parts depend on the input only through its shape, so they are
-constants. fold_float64 computes them once and stores the results as initializers; nothing else changes.
+constants. fold_float64 computes them once and stores the results as initializers; nothing else changes. It
+computes them with ONNX's reference evaluator (numpy), not ONNX Runtime: the repository pins the app's runtime,
+which cannot run the float64 parts it is removing.
 
 Run: python -m tools.app_runtime check models/x.onnx
      python -m tools.app_runtime fold models/x.onnx models/x-app.onnx
@@ -79,7 +81,8 @@ def _check_constant(model: onnx.ModelProto, names: list[str]) -> None:
 
 def fold_float64(src: Path, dst: Path) -> list[str]:
     """Replace the model's float64 parts by their constant results. Returns the folded tensor names."""
-    import onnxruntime as ort
+    from onnx.reference import ReferenceEvaluator
+    from onnx.utils import Extractor
 
     model = onnx.load(str(src))
     names = _boundary(model)
@@ -88,15 +91,16 @@ def fold_float64(src: Path, dst: Path) -> list[str]:
         return []
     _check_constant(model, names)
 
-    types = _dtypes(model)
-    probe = onnx.load(str(src))
-    probe.graph.output.extend(helper.make_tensor_value_info(n, types[n], None) for n in names)
-    sess = ort.InferenceSession(probe.SerializeToString(), providers=["CPUExecutionProvider"])
+    # Only the subgraph behind the boundary tensors is evaluated; _check_constant has shown it reads the inputs
+    # through Shape alone, so zero-filled inputs of the fixed shape give the constants.
+    inputs = [i.name for i in model.graph.input]
+    sub = Extractor(onnx.shape_inference.infer_shapes(model)).extract_model(inputs, names)
     feeds = {}
     for i in model.graph.input:
         shape = [d.dim_value for d in i.type.tensor_type.shape.dim]
         feeds[i.name] = np.zeros(shape, helper.tensor_dtype_to_np_dtype(i.type.tensor_type.elem_type))
-    values = dict(zip(names, sess.run(names, feeds)))
+    feeds = {k: v for k, v in feeds.items() if k in {i.name for i in sub.graph.input}}
+    values = dict(zip(names, ReferenceEvaluator(sub).run(names, feeds)))
 
     g = model.graph
     kept = [n for n in g.node if not set(n.output) & set(names)]
