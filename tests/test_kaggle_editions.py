@@ -154,9 +154,13 @@ def test_declaration_hashes_are_recomputable(built):
                                 "uv": "0.12.15", "python": "3.12.12", "platform": "x86_64-manylinux_2_28"}
         for rel, digest in decl["embedded"].items():
             p = ROOT / rel
-            data = p.read_bytes() if rel.startswith("data/") else p.read_text(encoding="utf-8").encode()
+            data = p.read_bytes() if p.parent.name == "data" else p.read_text(encoding="utf-8").encode()
             assert hashlib.sha256(data).hexdigest() == digest, rel
-        assert "src/rice_pest_detector/train.py" in decl["embedded"] and "tools/kaggle_driver.py" in decl["embedded"]
+        # The editions carry the package and data frozen for split v1, never the live src/ and data/.
+        assert "notebooks/split-v1/rice_pest_detector/train.py" in decl["embedded"]
+        assert "notebooks/split-v1/data/split_manifest.json" in decl["embedded"]
+        assert "tools/kaggle_driver.py" in decl["embedded"]
+        assert not any(rel.startswith(("src/", "data/")) for rel in decl["embedded"])
         assert set(decl["generator"]) == {"tools/build_notebook.py", "tools/kaggle_cells.py"}
         assert decl["kaggle"]["accelerator"] == "NvidiaTeslaT4"
         assert decl["kaggle"]["is_private"] is not bn.VARIANTS[variant]["public"]
@@ -314,7 +318,7 @@ def test_validation_checks_split_names_classes_and_query_ceiling():
     assert any("duplicate file names" in p for p in kd.validation_problems(_manifest(dup=True))[1])
     assert any("class ids" in p for p in kd.validation_problems(_manifest(cls=5))[1])
     assert any("queries" in p for p in kd.validation_problems(_manifest(boxes=301))[1])
-    real = json.loads((ROOT / "data" / "split_manifest.json").read_text(encoding="utf-8"))
+    real = json.loads((bn.DATA_DIR / "split_manifest.json").read_text(encoding="utf-8"))  # the editions run on v1
     table, problems = kd.validation_problems(real)
     assert problems == [] and table["max_insects_per_image"] <= 300
     sizes = {r["file"]: (r["width"], r["height"]) for r in real["images"]}
@@ -571,7 +575,7 @@ def test_editions_fit_kaggle_source_limit(built):
 def test_data_cell_downloads_pinned_files_with_matching_hashes(built):
     import hashlib
     expected = {p.name: (p.stat().st_size, hashlib.sha256(p.read_bytes()).hexdigest())
-                for p in sorted((ROOT / "data").glob("*.json"))}
+                for p in sorted(bn.DATA_DIR.glob("*.json"))}
     for variant, (_, nb) in built.items():
         src = _cell(nb, "data")
         assert bn.DATA_COMMIT in src and re.fullmatch(r"[0-9a-f]{40}", bn.DATA_COMMIT), variant

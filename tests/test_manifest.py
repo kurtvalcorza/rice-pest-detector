@@ -92,3 +92,19 @@ def test_prepare_hashes_only_family_representatives(dataset: Path, tmp_path: Pat
     manifest = json.loads((tmp_path / "out" / "split_manifest.json").read_text())
     group_of = {r["family"]: r["group"] for r in manifest["images"]}
     assert group_of["gxa"] != group_of["gxb"]
+
+
+def test_prepare_keeps_each_capture_session_in_one_split(tmp_path: Path):
+    root = tmp_path / "datasets"
+    for i in range(60):  # 20 sessions of three consecutive shots, then a gap
+        n = 100 + (i // 3) * 10 + i % 3
+        _write(root, "train", f"img_{n:04d}_jpg.rf.{i:032x}.jpg", ["0 0.5 0.5 0.1 0.1"], seed=i)
+    summary = prepare(root, tmp_path / "out")
+    manifest = json.loads((tmp_path / "out" / "split_manifest.json").read_text())
+    assert manifest["split_version"] == 2
+    assert summary["sessions"] == 20
+    by_session: dict[str, set[str]] = {}
+    for rec in manifest["images"]:
+        by_session.setdefault(rec["session"], set()).add(rec["split"])
+    assert all(len(s) == 1 for s in by_session.values())
+    assert {s for v in by_session.values() for s in v} == {"train", "val", "test"}

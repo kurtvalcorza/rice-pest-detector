@@ -459,3 +459,41 @@ read. The numbers are in [`kaggle-runs/dfine-l/onnx-v4-app-runtime.json`](kaggle
 a plugin upgrade has to restate it. `tools/export_onnx.py` itself is unchanged, because the verified Kaggle notebooks
 carry a byte copy of it; the fold is a separate step between export and publication.
 
+
+## Split v2 (2026-12-02): capture sessions kept in one split
+
+**Why.** Split v1 grouped families by dHash only, and the review of 2026-12-02 found it leaking across capture sessions. The dataset's metadata is blank, but its filenames carry capture order: camera sequence numbers (`img_0725`), 19-digit sequential IDs, and timestamps (`img_20260110_145527`, `20251107_142740`). In v1, burst frames `img_20260110_145527_burst001_cover` (test) and `_burst002` (train) were split apart, and 568 pairs of consecutive shots (`img_N` / `img_N+1`, or consecutive 19-digit IDs) straddled splits. Consecutive shots show the same tray, so every v1 validation and test figure is a within-session result and probably optimistic.
+
+**Rule** (`src/rice_pest_detector/sessions.py`). A session is a run of families whose capture positions are within a gap of each other: `MAX_SEQUENCE_GAP = 1` for `img_N` and 19-digit IDs, `MAX_SECONDS_GAP = 60` for timestamps; burst frames take their timestamp. Families whose names carry no order stand alone. Sessions are merged with the dHash groups (d=1, unchanged), and the merged groups are split 70 / 15 / 15 per stratum **by families**, not by groups (`split_groups_by_size`), because the groups now range from 1 to hundreds of families. Same seed, 20261013. The manifest gains `split_version: 2` and a `session` field per image.
+
+Gap measurements on the 1,684 families (sessions, largest session in families):
+
+| Series | Families | Gap 1 | Gap 2 | Gap 3 | Gap 5 |
+| :-- | --: | --: | --: | --: | --: |
+| `img_N` | 1,331 | 140, 54 | 49, 208 | 32, 607 | 24, 714 |
+| 19-digit ID | 244 | 25, 30 | 18, 53 | | 15, 60 |
+
+| Series | Families | 10 s | 60 s | 300 s | 900 s |
+| :-- | --: | --: | --: | --: | --: |
+| timestamps | 106 | 28, 9 | 18, 9 | 8, 31 | 4, 53 |
+
+Gap 1 and 60 s are the tightest rules that join consecutive shots; wider gaps start chaining sessions into groups that hold a third of the data.
+
+**Consequence: one 608-family group.** The dHash groups of v1 already linked photos far apart in capture order (one d=1 group spans 13 sessions, for example `img_1782` with `img_1942`). Merged with the sessions, these links chain 49 sessions into one group of 608 families (36% of the data), which the split puts in train. Keeping it whole is the conservative reading of the dHash links; the cost is that those trays are never evaluated. Validation and test still reach 15% of families each, with both species.
+
+**Result** (`python -m rice_pest_detector.manifest --dataset-root <riceprotek-insects-v28/datasets> --out data`, Pillow 13.0.0, numpy 2.5.4; the same command on the v1 code rebuilds v1's `split_manifest.json` byte for byte, SHA-256 `87e8536e…`):
+
+```json
+{"images": {"train": 4932, "val": 253, "test": 252}, "families": 1684, "sessions": 187, "groups": 138, "excluded_families": 1}
+```
+
+- Families per split: train 1,179 / val 253 / test 252. Groups 49 / 45 / 44; sessions 97 / 45 / 45.
+- Leakage: 0 families, 0 sessions, 0 groups, 0 bursts and 0 consecutive-shot pairs in more than one split (`tests/test_committed_split.py`; the consecutive-shot check reads the filenames directly, independently of `sessions.py`).
+- Eval selection rule: val 40 published-original + 213 first-colour; test 50 + 202. Single-insect images: val 70 of 253, test 90 of 252.
+- Cross-split nearest neighbour (`tools/nn_leakage_check.py`, d=1 representatives): within d<=2 of a train family, val 51 → 27 and test 42 → 34; within d<=4, val 106 → 61 and test 103 → 80. Minimum distance stays 2.
+- Class balance: strata are by species, and a session often holds mostly one sex, so the sex classes move more than in v1. Boxes (train / val / test): RBB female 8,675 / 1,232 / 2,007; RBB male 12,784 / 399 / 232; WSB female 19,773 / 1,723 / 959; WSB male 14,810 / 438 / 986 (v1 test: 840 / 580 / 1,145 / 755). Per-class mAP50 on RBB male will be noisier on v2's validation and test; if that matters for a gate, stratify by the dominant sex class as well.
+- `split_manifest.json` SHA-256 `c890737e260ad22f2ad96d6050273a7708e2c55b315a567d0650f391b1947cb3` (9,040,175 bytes). Exclusions unchanged.
+
+**What this changes.** Every model recorded above (r18-1, r50-1, r50-v5, RF-DETR-M, D-FINE-L and the Kaggle editions) was trained and judged on split v1. Their v1 figures stay as recorded, read as within-session results. None of them can be scored on the v2 validation or test split, because each trained on images v2 holds out; a v2 result needs a retrained model. The v2 test split is unseen by any model; how many looks it allows is for the next pre-registration to fix.
+
+**Notebooks stay on split v1 (owner, 2026-12-02).** The committed Colab notebooks and Kaggle editions record v1 runs, so `tools/build_notebook.py` now builds them from a frozen copy of the package and v1 data in `notebooks/split-v1/` (commit `7b96426`), not from the live `src/` and `data/`. All 8 notebooks are byte-identical to before. The three Kaggle `declaration.json` files changed only in the paths they list for the carried files (same SHA-256 each) and in the generator's hash, so their `cell_sources_sha256`, and the ledger's verified status, are unchanged. `tools/verify_kaggle_run.py` and `tools/check_lock_coverage.py` read the frozen files too. A model trained on split v2 needs a new notebook variant built from the live files.

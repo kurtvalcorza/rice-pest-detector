@@ -57,7 +57,7 @@ def recompute(detections: dict, manifest: dict) -> dict:
     from rice_pest_detector.metrics import count_accuracy, count_errors, map50, species_counts
 
     records = [r for r in manifest["images"] if r["split"] == "val"]
-    coco = json.loads((ROOT / "data" / "annotations_val.json").read_text(encoding="utf-8"))
+    coco = json.loads((bn.DATA_DIR / "annotations_val.json").read_text(encoding="utf-8"))  # the editions ran on v1
     threshold = detections["threshold"]
     by_file = {img["file"]: img for img in detections["images"]}
     dets, preds, refs = [], [], []
@@ -159,7 +159,7 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
         result["artifacts"][name] = "match" if ok else "MISMATCH"
         if not ok:
             failed.append(f"{name} hash differs from run_summary.json")
-    manifest = json.loads((ROOT / "data" / "split_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((bn.DATA_DIR / "split_manifest.json").read_text(encoding="utf-8"))
     recomputed = recompute(json.loads((run_dir / "val_detections.json").read_text(encoding="utf-8")), manifest)
     printed = {k: summary["validation"].get(k) for k in recomputed}
     result["recomputed_equal"] = _equal(recomputed, printed)

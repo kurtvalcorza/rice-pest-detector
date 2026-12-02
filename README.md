@@ -115,24 +115,26 @@ Full figures and provenance: [docs/evaluation-record.md](docs/evaluation-record.
 
 **What it contains.** Photos of light-trap trays with box labels for rice black bug and white stemborer, each split into female and male: four classes, `RBB_FEMALE`, `RBB_MALE`, `WSB_FEMALE` and `WSB_MALE`. Trays hold up to 106 insects.
 
-**Our split** (`data/split_manifest.json` and `data/annotations_*.json`):
+**Our split**, version 2 (`data/split_manifest.json` and `data/annotations_*.json`):
 
 | | Train | Validation | Test | Total |
 | :-- | --: | --: | --: | --: |
-| Images | 4,948 | 253 | 252 | 5,453 |
+| Images | 4,932 | 253 | 252 | 5,437 |
 | Families | 1,179 | 253 | 252 | 1,684 |
-| Boxes | 64,814 | 2,913 | 3,320 | 71,047 |
-| RBB female | 15,886 | 739 | 840 | 17,465 |
-| RBB male | 11,176 | 467 | 580 | 12,223 |
-| WSB female | 22,830 | 957 | 1,145 | 24,932 |
-| WSB male | 14,922 | 750 | 755 | 16,427 |
+| Boxes | 56,042 | 3,792 | 4,184 | 64,018 |
+| RBB female | 8,675 | 1,232 | 2,007 | 11,914 |
+| RBB male | 12,784 | 399 | 232 | 13,415 |
+| WSB female | 19,773 | 1,723 | 959 | 22,455 |
+| WSB male | 14,810 | 438 | 986 | 16,234 |
 
-A family is an original photo and its augmented variants. Families stay together in one split. Train keeps every variant; validation and test keep one image per family.
+A family is an original photo and its augmented variants. Families stay together in one split, and so do photos taken one after another in a capture session (read from the filenames). Train keeps every variant; validation and test keep one image per family.
+
+The published models were trained and evaluated on **split version 1** (4,948 / 253 / 252 images), which did not group capture sessions and let consecutive shots of the same tray sit on both sides. Their validation and test figures are therefore within-session results; see "Split v2" in [docs/evaluation-record.md](docs/evaluation-record.md). The committed notebooks still build from split v1, frozen in `notebooks/split-v1/`.
 
 **Changes made to the published dataset** (full list in [data/README.md](data/README.md)):
 
 - Re-split 70/15/15 by family, with a fixed seed (`20261013`), instead of the published train/valid/test split.
-- Near-duplicate families merged into one group before splitting, so that close copies cannot sit on both sides.
+- Near-duplicate families, and families from one capture session, merged into one group before splitting, so that close copies and consecutive shots cannot sit on both sides.
 - 652 label files with polygon rows converted to bounding boxes.
 - Families with bad labels excluded and listed in `data/exclusions.json` (one family, for a missing label).
 - YOLO labels converted to COCO JSON.
