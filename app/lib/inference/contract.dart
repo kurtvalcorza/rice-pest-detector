@@ -16,3 +16,11 @@ const Map<int, String> speciesOfClass = {0: 'RBB', 1: 'RBB', 2: 'WSB', 3: 'WSB'}
 const String inputName = 'pixel_values';
 const String logitsName = 'logits';
 const String boxesName = 'pred_boxes';
+
+/// Values in one model output: [numQueries] x [classNames.length] class logits, or [numQueries] x 4 boxes.
+/// The two match only while there happen to be 4 classes, so each output is checked against its own.
+int expectedOutputLength(String output) => switch (output) {
+      logitsName => numQueries * classNames.length,
+      boxesName => numQueries * 4,
+      _ => throw ArgumentError.value(output, 'output', 'not a model output'),
+    };
