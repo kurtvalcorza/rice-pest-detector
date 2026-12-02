@@ -1,5 +1,8 @@
 import 'dart:io';
 
+// Flutter 3.50 moves Material to package:material_ui, but `flutter gen-l10n` still registers the framework's
+// MaterialLocalizations, so switching now leaves Filipino without them (see analysis_options.yaml).
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';

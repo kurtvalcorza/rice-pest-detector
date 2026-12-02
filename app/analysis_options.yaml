@@ -13,6 +13,11 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    # Written by `flutter gen-l10n` on every build (pubspec `generate: true`). Flutter 3.50's generator still uses
+    # GlobalMaterialLocalizations from flutter_localizations, which 3.50 deprecates; hand edits would be overwritten.
+    # Until the generator moves to package:material_ui the app must stay on package:flutter/material.dart too:
+    # material_ui has its own MaterialLocalizations type, which these delegates do not provide.
+    - lib/l10n/app_localizations*.dart
 
 linter:
   # The lint rules applied to this project can be customized in the
