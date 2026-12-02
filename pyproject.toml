@@ -10,9 +10,9 @@ license = { text = "Apache-2.0" }
 dependencies = ["numpy==2.5.4", "pillow==13.0.0"]  # pinned: data/ and the app fixtures are checked against these; Pillow 13 resizes vertically first when height shrinks much more than width (the app follows the same rule)
 
 [project.optional-dependencies]
-train = ["torch", "transformers==5.20.1", "pycocotools>=2.0.8", "scipy>=1.11"]  # >= 5.18 fixes the RT-DETR denoising-loss bug
-export = ["onnx>=1.16", "onnxruntime>=1.18"]
-dev = ["pytest>=8", "ruff>=0.5", "pycocotools>=2.0.8", "nbformat>=5.10", "hypothesis>=6.100"]
+train = ["torch", "transformers==5.20.1", "pycocotools==2.0.11", "scipy==1.18.1"]  # >= 5.18 fixes the RT-DETR denoising-loss bug; pycocotools computes the reported mAP
+export = ["onnx==1.23.2", "onnxruntime==1.28.0"]  # onnxruntime = the app's runtime (tools/app_runtime.APP_ORT), so checks here are checks on the phone
+dev = ["pytest>=8", "ruff==0.17.1", "pycocotools==2.0.11", "nbformat>=5.10", "hypothesis>=6.100"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

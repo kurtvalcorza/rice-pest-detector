@@ -621,3 +621,25 @@ Gap 1 and 60 s are the tightest rules that join consecutive shots; wider gaps st
 **What this changes.** Every model recorded above (r18-1, r50-1, r50-v5, RF-DETR-M, D-FINE-L and the Kaggle editions) was trained and judged on split v1. Their v1 figures stay as recorded, read as within-session results. None of them can be scored on the v2 validation or test split, because each trained on images v2 holds out; a v2 result needs a retrained model. The v2 test split is unseen by any model; how many looks it allows is for the next pre-registration to fix.
 
 **Notebooks stay on split v1 (owner, 2026-12-02).** The committed Colab notebooks and Kaggle editions record v1 runs, so `tools/build_notebook.py` now builds them from a frozen copy of the package and v1 data in `notebooks/split-v1/` (commit `7b96426`), not from the live `src/` and `data/`. All 8 notebooks are byte-identical to before. The three Kaggle `declaration.json` files changed only in the paths they list for the carried files (same SHA-256 each) and in the generator's hash, so their `cell_sources_sha256`, and the ledger's verified status, are unchanged. `tools/verify_kaggle_run.py` and `tools/check_lock_coverage.py` read the frozen files too. A model trained on split v2 needs a new notebook variant built from the live files.
+
+## Pinned dependencies and the app's ONNX Runtime (2026-12-02)
+
+**Problem.** `pyproject.toml` asked for `onnxruntime>=1.18`, so the repository's checks ran on whatever was newest
+(1.31.0 when recorded, 1.32.0 on a fresh install by 2026-12-02), while the app runs 1.28.0. Newer plugin versions do
+not close the gap: `flutter_onnxruntime` 1.10.0 still bundles ONNX Runtime 1.28.0 on Android and iOS. The D-FINE-L
+float64 failure (2026-10-25) was this gap: every check here passed on a runtime the phone does not have. `onnx`,
+`pycocotools`, `scipy` and `ruff` were also floating, and each changes exported models, reported mAP or lint results.
+
+**Change.**
+
+- `onnxruntime==1.28.0`, the app's runtime. `tests/test_app_runtime.py` now also requires the pin to equal
+  `tools/app_runtime.APP_ORT`, so a plugin upgrade has to move both.
+- `onnx==1.23.2`, `pycocotools==2.0.11`, `scipy==1.18.1` and `ruff==0.17.1`: the tested versions. torch stays
+  unpinned (CPU or CUDA build), and the Kaggle notebooks keep their own lock files.
+- `tools/app_runtime.py fold` computes the float64 constants with ONNX's reference evaluator (numpy) on the
+  subgraph behind them, instead of ONNX Runtime. 1.28 cannot run that float64 subgraph, which is the reason for the
+  fold. A new test shows the pinned runtime refuses the unfolded model.
+
+**What does not change.** No published model, number or notebook. The published D-FINE-L version 4 was folded on
+1.31.0 and was checked on 1.28.0 then (section above). The fold change has been tested on the synthetic graphs in
+`tests/test_app_runtime.py` only, not re-run on D-FINE-L, whose weights are not in this repository.

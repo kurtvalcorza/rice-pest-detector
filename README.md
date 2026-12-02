@@ -160,7 +160,7 @@ flowchart TB
         T3["Base models<br/>PekingU/rtdetr_r18vd · PekingU/rtdetr_r50vd<br/>Roboflow/rf-detr-medium · ustc-community/dfine-large-coco"]
     end
     subgraph EXPORT["Export"]
-        E1["ONNX opset 17<br/>onnx · onnxruntime (tested 1.31.0)"]
+        E1["ONNX opset 17<br/>onnx 1.23.2 · onnxruntime 1.28.0<br/>(pinned to the app's runtime)"]
     end
     subgraph APP["Demo app"]
         A1["Flutter · Dart SDK ^3.13.5"]
