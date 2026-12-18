@@ -2,7 +2,22 @@
 __pycache__/
 .hypothesis/
 *.egg-info/
-runs/
+# Run folders: only the small records are tracked (an allowlist, so a new weight or cache file
+# stays ignored unless named here). Weights (*.pt) stay out; see runs/README.md.
+runs/*
+!runs/README.md
+!runs/run-*/
+runs/run-*/*
+!runs/run-*/config.json
+!runs/run-*/best.json
+!runs/run-*/history.jsonl
+!runs/run-*/test_metrics.json
+!runs/run-*/env-*.txt
+!runs/run-*/parity*.json
+!runs/run-*/calibration*.json
+!runs/run-*/dense_wsb_bootstrap*.json
+!runs/run-*/demo_threshold.json
+!runs/run-*/base_vs_finetuned*.json
 data/images/
 *.zip
 *.onnx
