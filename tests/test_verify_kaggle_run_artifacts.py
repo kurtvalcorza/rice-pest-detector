@@ -36,11 +36,8 @@ def _edit_summary(run_dir, change) -> None:
 
 
 def _is_verified(run_dir, decl) -> bool:
-    """A crash is not a verdict of verified: the CLI exits without writing a ledger row."""
-    try:
-        return vk.verify(run_dir, decl)["verdict"] in vk.VERIFIED_VERDICTS
-    except (KeyError, TypeError):
-        return False
+    """No crash is caught here: a verify() that raises fails the test instead of counting as "not verified"."""
+    return vk.verify(run_dir, decl)["verdict"] in vk.VERIFIED_VERDICTS
 
 
 def test_the_fixture_run_verifies(run):  # noqa: F811  (fixture imported above)
@@ -74,6 +71,17 @@ def test_summary_without_the_onnx_entry_does_not_verify(run):  # noqa: F811  (fi
     run_dir, decl, _ = run
     _edit_summary(run_dir, lambda s: s["artifacts"].pop("model.onnx"))
     assert not _is_verified(run_dir, decl)
+
+
+@pytest.mark.parametrize("change", [lambda a: a.update({"model.onnx": None}), lambda a: a.pop("model.onnx")],
+                         ids=["null", "missing"])
+def test_unrecorded_onnx_is_reported_failed_not_raised(run, change):  # noqa: F811  (fixture imported above)
+    """F5 and its null form: verify() returns FAILED and names the entry, instead of raising."""
+    run_dir, decl, _ = run
+    _edit_summary(run_dir, lambda s: change(s["artifacts"]))
+    result = vk.verify(run_dir, decl)
+    assert result["verdict"] == "FAILED"
+    assert any("model.onnx" in f and "run_summary.json" in f for f in result["findings"]), result["findings"]
 
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="R18 weak spot: verify() checks hashes only for the entries run_summary.json "
