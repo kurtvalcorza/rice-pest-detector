@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show compute;
 // Flutter 3.50 moves Material to package:material_ui, but `flutter gen-l10n` still registers the framework's
 // MaterialLocalizations, so switching now leaves Filipino without them (see analysis_options.yaml).
 // ignore: deprecated_member_use
@@ -25,10 +26,33 @@ import 'not_validated_banner.dart';
   }
 }
 
-class ResultScreen extends StatelessWidget {
+class ResultScreen extends StatefulWidget {
   const ResultScreen({super.key, required this.entry, required this.services});
   final HistoryEntry entry;
   final AppServices services;
+
+  @override
+  State<ResultScreen> createState() => _ResultScreenState();
+}
+
+class _ResultScreenState extends State<ResultScreen> {
+  HistoryEntry get entry => widget.entry;
+  AppServices get services => widget.services;
+
+  /// True while the share check runs; the share button is disabled so one tap shares once.
+  bool _sharing = false;
+
+  /// Reads the kept photo and compares it with its stripped copy on a background isolate (a large photo
+  /// would stall the UI thread), then opens the share sheet.
+  Future<void> _share(String text, String leftOutText) async {
+    setState(() => _sharing = true);
+    try {
+      final photo = await compute(sharedPhoto, entry.photoPath);
+      await services.sharer.share(photo.leftOut ? '$text\n$leftOutText' : text, photoPath: photo.attach);
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
 
   /// Deletes this count and its photo after a confirmation, then returns to the list.
   Future<void> _delete(BuildContext context) async {
@@ -86,14 +110,15 @@ class ResultScreen extends StatelessWidget {
         FilledButton.icon(
           icon: const Icon(Icons.share),
           label: Text(l.shareCounts),
-          onPressed: () {
-            final summary = l.shareSummary(formatTakenAt(entry.takenAt), entry.counts['RBB']!,
-                entry.counts['WSB']!, entry.modelDisplay, threshold);
-            // A count from a non-default model carries the banner wherever it goes.
-            final text = entry.notValidated ? '${l.notValidatedBanner} $summary' : summary;
-            final photo = sharedPhoto(entry.photoPath);
-            services.sharer.share(photo.leftOut ? '$text\n${l.sharePhotoLeftOut}' : text, photoPath: photo.attach);
-          },
+          onPressed: _sharing
+              ? null
+              : () {
+                  final summary = l.shareSummary(formatTakenAt(entry.takenAt), entry.counts['RBB']!,
+                      entry.counts['WSB']!, entry.modelDisplay, threshold);
+                  // A count from a non-default model carries the banner wherever it goes.
+                  final text = entry.notValidated ? '${l.notValidatedBanner} $summary' : summary;
+                  _share(text, l.sharePhotoLeftOut);
+                },
         ),
       ]),
     );

@@ -57,8 +57,10 @@ class FakePhotos implements PhotoSource {
 class RecordingSharer implements Sharer {
   String? text;
   String? photoPath;
+  int calls = 0;
   @override
   Future<void> share(String text, {String? photoPath}) async {
+    calls++;
     this.text = text;
     this.photoPath = photoPath;
   }
@@ -208,7 +210,7 @@ void main() {
     await tester.tap(find.text('Take a photo of the trap'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Share the counts'));
-    await tester.pumpAndSettle();
+    await settleShare(tester, sharer);
     expect(sharer.text, 'Trap photo 2026-10-16 09:30: rice black bug 2, white stemborer 1. '
         'Model fake:abc123, threshold 0.04. Counts are estimates; please review.');
     expect(sharer.photoPath, isNull, reason: '/photos/trap-1.jpg does not exist: the text goes alone');
@@ -429,9 +431,22 @@ Future<RecordingSharer> countAndShare(WidgetTester tester, File photo) async {
   await tester.tap(find.text('Take a photo of the trap'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Share the counts'));
-  await tester.pumpAndSettle();
+  await settleShare(tester, sharer);
   return sharer;
 }
+
+/// The share check runs on a background isolate, which only advances in real time: wait for it (up to
+/// 10 s), then let the screen settle.
+Future<void> settleShare(WidgetTester tester, RecordingSharer sharer) async {
+  for (var i = 0; i < 500 && sharer.calls == 0; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
+FilledButton shareButton(WidgetTester tester) =>
+    tester.widget<FilledButton>(find.ancestor(of: find.text('Share the counts'), matching: find.byWidgetPredicate((w) => w is FilledButton)));
 
 void shareTests() {
   const summary = 'Trap photo 2026-10-16 09:30: rice black bug 2, white stemborer 1. '
@@ -454,6 +469,33 @@ void shareTests() {
       expect(sharer.text, '$summary\nThe photo was left out because its metadata could not be removed.');
     });
   }
+
+  testWidgets('the share check runs off the UI thread, and a second tap while it runs does nothing',
+      (tester) async {
+    final photo = keptPhoto(stripPhotoMetadata(cameraJpeg(6).dirty).bytes, 'trap-1.jpg');
+    final sharer = RecordingSharer();
+    await tester.pumpWidget(RicePestApp(
+        services: services(sharer: sharer, photos: FakePhotos(PhotoRef('trap-1.jpg', photo.path)))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take a photo of the trap'));
+    await tester.pumpAndSettle();
+    expect(shareButton(tester).onPressed, isNotNull);
+    await tester.tap(find.text('Share the counts'));
+    await tester.pump();
+    // The tap returned before the photo was read and compared: nothing is shared yet, and the button is off.
+    expect(sharer.calls, 0, reason: 'the check did not run on the UI thread during the tap');
+    expect(shareButton(tester).onPressed, isNull, reason: 'disabled while the check runs');
+    await tester.tap(find.text('Share the counts'), warnIfMissed: false);
+    await tester.pump();
+    await settleShare(tester, sharer);
+    for (var i = 0; i < 25; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(); // time for a second share, if the second tap had started one
+    }
+    expect(sharer.calls, 1, reason: 'two taps, one share');
+    expect(sharer.photoPath, photo.path);
+    expect(shareButton(tester).onPressed, isNotNull, reason: 'enabled again once shared');
+  });
 }
 
 /// Two saved counts, each with its photo in a temporary folder.
