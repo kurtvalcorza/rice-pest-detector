@@ -54,32 +54,34 @@ def grouped_strata(draw):
 @seed(SEED)
 @settings(max_examples=300, deadline=None)
 @given(grouped_strata(), st.integers(0, 2**32 - 1))
-def test_every_group_gets_one_split_and_its_families_follow(case, split_seed):
+def test_every_group_gets_one_split(case, split_seed):
+    # That a group's families follow it is prepare()'s job, tested below on real manifests.
     strata, sizes = case
     assignment = split_groups_by_size(strata, sizes, seed=split_seed)
     assert set(assignment) == set(strata)
     assert set(assignment.values()) <= set(RATIOS)
-    # Families: g003 with size 3 is families g003/0..2; each family's split is its group's split.
-    family_split = {f"{g}/{k}": assignment[g] for g in strata for k in range(sizes[g])}
-    for fam, split in family_split.items():
-        assert split == assignment[fam.split("/")[0]]
 
 
 @seed(SEED)
 @settings(max_examples=300, deadline=None)
 @given(grouped_strata(), st.integers(0, 2**32 - 1))
-def test_family_shares_stay_within_two_largest_groups_of_target(case, split_seed):
-    """Taking groups whole can miss a share by at most about two of the largest group, never more."""
+def test_no_split_overshoots_its_family_share_by_its_smallest_group(case, split_seed):
+    """Groups go largest first, each to a split still below its share of the stratum's families, so a split
+    passes its share by less than the last (smallest) group it took. Counting groups instead of families, or
+    dropping the largest-first order, breaks this."""
     strata, sizes = case
     assignment = split_groups_by_size(strata, sizes, seed=split_seed)
     for name in set(strata.values()):
         groups = [g for g in strata if strata[g] == name]
-        total, largest = sum(sizes[g] for g in groups), max(sizes[g] for g in groups)
-        filled = Counter()
+        total = sum(sizes[g] for g in groups)
+        filled, smallest = Counter(), {}
         for g in groups:
-            filled[assignment[g]] += sizes[g]
+            split = assignment[g]
+            filled[split] += sizes[g]
+            smallest[split] = min(smallest.get(split, sizes[g]), sizes[g])
         for split, ratio in RATIOS.items():
-            assert abs(filled[split] - ratio * total) <= 2 * largest + 1e-9, (name, split, filled, total)
+            if split in smallest:
+                assert filled[split] - ratio * total < smallest[split] + 1e-9, (name, split, filled, total)
 
 
 @pytest.mark.parametrize("n", [20, 100, 1000])
