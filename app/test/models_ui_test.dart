@@ -18,7 +18,7 @@ import 'package:rice_pest_app/model/model_store.dart';
 import 'package:rice_pest_app/model/published_models.dart';
 
 import 'l10n_test.dart' show treatmentWords;
-import 'ui_test.dart' show FakePhotos, MemoryHistory, RecordingSharer;
+import 'ui_test.dart' show FakePhotos, MemoryHistory, RecordingSharer, settleShare;
 
 const banner = 'Demo model, not validated. Use its counts only for comparison with the default model.';
 
@@ -265,7 +265,7 @@ void main() {
     expect(history.entries.single.notValidated, isTrue);
     expect(history.entries.single.modelId, 'RF-DETR-M');
     await tester.tap(find.text('Share the counts'));
-    await tester.pumpAndSettle();
+    await settleShare(tester, sharer);
     expect(sharer.text, startsWith(banner));
     for (final w in treatmentWords) {
       expect(sharer.text!.toLowerCase().contains(w), isFalse, reason: w);
@@ -288,7 +288,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Model RF-DETR-M (${m.sha256.substring(0, 12)})'), findsOneWidget);
       await tester.tap(find.text('Share the counts'));
-      await tester.pumpAndSettle();
+      await settleShare(tester, sharer);
       histories.add(history);
       shares.add(sharer.text!);
     }
@@ -311,7 +311,7 @@ void main() {
     expect(find.text(banner), findsNothing);
     expect(find.text('Please check this count against the photo'), findsOneWidget, reason: 'r50-v5 flags below 0.64');
     await tester.tap(find.text('Share the counts'));
-    await tester.pumpAndSettle();
+    await settleShare(tester, sharer);
     expect(sharer.text, startsWith('Trap photo'));
     expect(history.entries.single.notValidated, isFalse);
   });
