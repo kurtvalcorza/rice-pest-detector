@@ -5,7 +5,7 @@ description: Checks whether a project's code does what it claims, by stating its
 
 # Verifier pass
 
-Copied from the verifier-pass skill at agent-workspace 9b53a6b, cleaned for this public repository.
+Copied from the verifier-pass skill at agent-workspace 05f8c66, cleaned for this public repository.
 
 A verifier proves the code follows a rule. It cannot say the rule is the right one, so step 1 matters most. Worked example: this repository's `docs/verifier-pass/README.md`, with its rule list `docs/verifier-pass/rules-2026-12-18.md`.
 
@@ -62,7 +62,7 @@ Passing counts show the tests still pass, not that the output is unchanged. When
 - In Lean, a proof that builds can still prove nothing. `sorry`, a new `axiom` and `native_decide` all pass `lake build`:
   - Set `warningAsError` in the lakefile, and build an axiom audit as a default target that CI runs with a plain `lake build`. Pattern: this repository's `formal/AxiomAudit.lean`, `formal/lakefile.toml` and the Lean job in `.github/workflows/tests.yml`.
   - Make the audit an allowlist: it fails on any axiom beyond `propext`, `Classical.choice` and `Quot.sound`. Never name the bad ones instead: `native_decide` adds a new axiom for each use, and its name changed between Lean versions (4.37 has no `Lean.ofReduceBool`).
-  - Have the audit check that every module is imported and that the theorems the rules need exist by name. Check imports inside the audit, not with a CI grep: `public import` lines defeat a grep.
+  - Have the audit check that every module is imported and that the theorems the rules need exist by name. Check imports inside the audit, not with a CI grep: `public import` lines defeat a grep. The audit sees only the modules it imports, so walk the source folder and fail on any module missing from its imports, or a proof file nothing imports escapes it. Lake runs that check only when the audit compiles: always in CI from a fresh checkout, not after a cached local build.
   - The audit reads axioms, not what a theorem says. So commit the statements and every definition they use before an agent writes the proofs, then check that the later diff touches proof bodies only. An agent stuck on a proof tends to weaken the statement, or a definition under it.
   - If the project runs Lean code (fixtures, an executable), keep `partial`, `@[implemented_by]` and `@[extern]` out of the definitions the theorems cover: the code that runs would not be the code that was proved.
 - For code that guesses (classifiers, matchers, discovery), passing tests on the fixtures it was built from proves little. Measure it on held-out cases under a protocol written before collecting them; see [INTEGRITY.md](INTEGRITY.md).
