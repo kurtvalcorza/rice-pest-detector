@@ -6,20 +6,18 @@ Only those small files are tracked. `.gitignore` names them one by one, so a che
 
 | Run | Model | Records here |
 | :-- | :-- | :-- |
-| `run-r18` | r18-1 | config, history, best, 2 env, test_metrics |
-| `run-r50` | r50-1 | config, history, best, env |
-| `run-r50v5` | r50-v5 (the app's demo model) | config, history, best, 2 env |
-| `run-dfine-l` | D-FINE-L | config, history, best, 2 env |
-| `run-rfdetr-m` | RF-DETR-M | config, history, best, env |
+| `run-r18` | r18-1 | config, history, best, 2 env, test_metrics, calibration, parity, demo threshold, base vs fine-tuned |
+| `run-r50` | r50-1 | config, history, best, env, calibration, parity |
+| `run-r50v5` | r50-v5 (the app's demo model) | config, history, best, 2 env, test_metrics, calibration, 3 parity |
+| `run-dfine-l` | D-FINE-L | config, history, best, 2 env, test_metrics, calibration, 4 parity |
+| `run-rfdetr-m` | RF-DETR-M | config, history, best, env, test_metrics, calibration, 2 parity |
+
+The calibration, parity and test records were added on 2026-12-18 from the project's working copy, each checked byte for byte against its source. The test records are the results of test looks already taken and reported in the evaluation record; adding them reads nothing new from the test split.
 
 **Not here.** The weights (`best.pt`, `last.pt`, 80 to 514 MB each) are not published; the exported ONNX files are on [Kaggle](https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector), with their SHA-256 in `models/*.manifest.json`. Each run folder also held `annotations_val.json`, which is byte-identical to `notebooks/split-v1/data/annotations_val.json`, so it is not repeated.
 
-**Cited but missing (2026-12-18).** The evaluation record and model cards cite 22 files under `runs/`. These records were kept only in the local, untracked `runs/` folder and are no longer available, so the figures they back cannot be recomputed from a record:
+**Cited but not published.** Of the 22 files under `runs/` that the evaluation record and model cards cite, these stay out on purpose:
 
-- `run-r50v5`: `test_metrics.json` (the single test look), `parity_query_val10.json`, `demo_threshold.json`, `dense_wsb_bootstrap_vs_r50-1.json`, `val_dets_onnx.json`
-- `run-dfine-l`: `test_metrics.json`, `parity_query_val10.json`, `parity_val10_t048.json`, `parity_val10_t048_rerun.json`, `parity_val10_t050_rerun.json`, `dense_wsb_bootstrap_vs_r50-v5.json`
-- `run-rfdetr-m`: `test_metrics.json`, `dense_wsb_bootstrap_vs_r50-v5.json`
-- `run-r50`: `parity_val10.json`, `dense_wsb_bootstrap.json`, `val_dets_onnx.json`
-- `run-r18`: `parity_val10.json`, `calibration_val.json`, `base_vs_finetuned_val.json`, `val_dets_onnx.json`
-
-The `val_dets_onnx.json` files are detection caches, not records, and stay untracked by design; they can be rebuilt with `tools/calibrate_scores.py --cache`. The rest are small records: if one is found or regenerated, put it in its run folder and it will be tracked.
+- `val_dets_onnx.json` (`run-r50v5`, `run-r50`, `run-r18`): detection caches of every detection on every validation photo, not records. Rebuild them with `tools/calibrate_scores.py --cache`.
+- `dense_wsb_bootstrap*.json` (`run-r50v5`, `run-dfine-l`, `run-rfdetr-m`, `run-r50`): per-photo errors on the 18 crowded validation photos, kept with the working copy. The bootstrap results they back are in the evaluation record and were recomputed for the evidence register (J4).
+- `run-r50v5/demo_threshold.json` was not found in any copy; the threshold it recorded (0.48) is in `models/rice-pest-r50-v5.manifest.json`.
