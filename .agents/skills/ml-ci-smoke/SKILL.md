@@ -1,0 +1,76 @@
+---
+name: ml-ci-smoke
+description: Gives an ML repo a cheap CPU-only CI job that proves the pipeline still runs end to end on synthetic data (build a tiny dataset, train one short epoch, export, check export parity, validate the manifest), so a broken pipeline is caught before a GPU hour is spent and no real data ever enters CI. Use when the owner asks for "CI for the model", to "smoke test the pipeline", "does training still run", "ML CI", or when an ML repo has no CPU job that runs training and export.
+---
+
+# ML CI smoke test
+
+Copied from the ml-ci-smoke skill at agent-workspace 9b53a6b, cleaned for this public repository.
+
+A rented GPU session is the expensive place to find out that a refactor broke the data loader. This skill moves that discovery to a free CPU runner: on every push the job builds a synthetic dataset, runs the project's own manifest builder, trains for one or two tiny epochs, exports, and checks that the export matches the PyTorch model. It proves the pipeline runs. It says nothing about accuracy.
+
+Files:
+
+- [templates/ml-smoke.yml](templates/ml-smoke.yml): the GitHub Actions job. Lines marked `# PROJECT:` are the only ones to change.
+- [scripts/make_synthetic.py](scripts/make_synthetic.py): standard-library generator of tiny PNG datasets, byte-identical for a seed, with a `SYNTHETIC` marker file in the root.
+- The worked project-side smoke test is this repository's own `tests/test_pipeline_smoke.py`, with its detection-data generator `tests/synthetic_detection.py`; CI runs it in its own step of `.github/workflows/tests.yml`.
+
+## The hard rule: CI only ever sees synthetic data
+
+Data stays under its terms (see the project's data rules and its dataset card, DC2). CI runners are someone else's machines and their logs are kept, so no real image, label file or manifest built from real data goes near them. The smoke test builds its dataset with the generator, refuses any dataset root without the `SYNTHETIC` marker, and the workflow fails if the project's raw-data folder exists on the runner. No secrets are needed, and none are given to the job.
+
+## Steps
+
+### 1. Check what the project exposes
+
+The smoke test drives four entry points the project already uses for real runs, plus a fifth when the project calibrates thresholds. If one is missing, adding it is project work and comes first:
+
+- a manifest builder that reads a folder tree (this repository: `prepare()` in `src/rice_pest_detector/manifest.py`);
+- a train entry point whose epochs, input size and batch size can be overridden, and that can skip the pretrained-weight download (this repository: `train.fit` with the tiny `__tiny__` model, as `tests/test_pipeline_smoke.py` calls it);
+- an export (this repository: `tools/export_onnx.py`);
+- a parity check between the trained model and the export, with a pass/fail verdict (this repository: the parity step at the end of `tests/test_pipeline_smoke.py`);
+- optional: a threshold calibration step, when the project ships one.
+
+The smoke test also asserts that the manifest it built records the dataset content hash (dataset-card DC1), so the link the other stages rely on is checked on every push.
+
+Done when each entry point is named with its file, or listed as missing and reported to the owner.
+
+### 2. Generate the synthetic dataset in the project's layout
+
+Copy `scripts/make_synthetic.py` into the project (for example `tools/ci/make_synthetic.py`). Choose arguments that satisfy the project's split rules: for example, a split that needs at least 3 groups per class for train, val and test, and 2 negative sources so `neg_val` and `neg_test` each get one. A detection project whose labels are boxes needs its own generator; this repository's is `tests/synthetic_detection.py`. `--layout` sets the path template; `--capture-devices` writes a `capture.csv`; `--negative-sources` and `--negative-images` write grey non-class images. Each class has a distinct colour, so one short epoch can separate them, and each image has its own pattern, so perceptual-hash dedup keeps every group.
+
+Done when the project's manifest builder accepts the generated tree with every split it needs non-empty.
+
+### 3. Write the project's smoke test
+
+Start from this repository's `tests/test_pipeline_smoke.py`. Keep its order: generate, build manifest, train tiny, export, check parity and the export's manifest. Assert on facts the pipeline writes (history epochs, a parity verdict, class names in the sidecar), not on accuracy.
+
+Done when the test passes locally on CPU, and fails when one of the four entry points is broken on purpose (plant the fault, see it fail, restore).
+
+### 4. Wire the workflow
+
+Copy `templates/ml-smoke.yml` to the project's `.github/workflows/`. Change only the `# PROJECT:` lines. The template expects a `uv.lock`; a project that installs from pip requirement or lock files (this repository does, in `.github/workflows/tests.yml`) either adds a uv lock or swaps the install step for its pip lock, keeping the CPU-only torch index. Actions stay pinned by full commit SHA with the version in a comment.
+
+Done when the workflow file passes this skill's template checks (every `uses:` pinned to a 40-hex SHA, `permissions: contents: read`) and the owner has said yes to pushing it.
+
+### 5. Keep it under about 5 minutes
+
+The budget is a target, not a measured figure: measure the first real run and record it. Levers: the smallest model in the roster, input size 64, two images per group, one or two epochs, `num_workers=0`, two threads, no pretrained weights, the uv cache. The workflow's `timeout-minutes: 15` stops a hung loop.
+
+Done when the first run's duration is recorded in the project and is under the target, or the overrun is reported with its slowest step.
+
+### 6. Pick the pilot with the owner
+
+Which repository gets the job first is the owner's call. Check that its CI can run at all (Actions enabled, billing working) before pushing. Ask by multiple choice, with the trade-offs.
+
+Done when the owner has picked the pilot repo.
+
+## How it fits with the other skills
+
+- **verifier-pass** checks that the code does what it claims; this skill checks that the pipeline still runs at all, cheaply, on every push.
+- **dataset-card** documents the real data; the synthetic data here never gets a card, because it never trains a model anyone uses.
+- **evidence-pass** must not cite a smoke run as evidence about a model: a smoke run proves execution only.
+
+## Changing this skill
+
+In this repository the copy is checked by `tests/test_mlops_skills.py`: both copies exist and match byte for byte, the frontmatter names the skill, and every relative link resolves. Run `python -m pytest tests/test_mlops_skills.py` after any edit.

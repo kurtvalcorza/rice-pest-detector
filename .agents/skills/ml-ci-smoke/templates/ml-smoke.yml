@@ -1,0 +1,58 @@
+# ML CI smoke test: proves the pipeline still runs end to end on synthetic data, on a free CPU runner.
+# Template from the `ml-ci-smoke` skill. Copy to `.github/workflows/ml-smoke.yml` in the project.
+#
+# Lines marked `# PROJECT:` are project-specific: change them, keep everything else.
+# The job never reads real data: the smoke test builds its dataset with `make_synthetic.py` and refuses any
+# dataset root without the SYNTHETIC marker.
+# Actions are pinned by full commit SHA with the version in a comment, as GitHub's hardening guide recommends.
+name: ml-smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege: the smoke test only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ml-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    # Target is about 5 minutes; the limit stops a hung training loop from burning the free minutes.
+    timeout-minutes: 15
+    env:
+      # CPU only, offline weights, few threads: the smoke test must not download or need a GPU.
+      CUDA_VISIBLE_DEVICES: ""
+      HF_HUB_OFFLINE: "1"
+      OMP_NUM_THREADS: "2"
+      ML_SMOKE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # PROJECT: a repo that installs from pip lock files instead of uv.lock replaces this step, its cache
+      # setting and the `uv sync` / `uv run` lines below with actions/setup-python plus `pip install -r <lock>`.
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          python-version: "3.12" # PROJECT: the version the project's lockfile was resolved for
+          enable-cache: true
+          cache-dependency-glob: uv.lock # PROJECT: the lockfile
+
+      # Install exactly what uv.lock pins. CPU-only torch comes from the lockfile: the project's
+      # pyproject.toml maps torch to the https://download.pytorch.org/whl/cpu index ([tool.uv.sources]),
+      # so the runner never downloads the CUDA build.
+      - name: Install (locked)
+        run: uv sync --frozen --extra train --extra export # PROJECT: the extras the train + export path needs
+
+      # Real data never reaches CI. The raw-data folder is gitignored; fail loudly if it ever appears.
+      - name: Refuse real data
+        run: test ! -e data/raw # PROJECT: the project's raw-data folder
+
+      # The project's smoke test: synthetic dataset -> manifest -> one short epoch -> export -> parity.
+      - name: Smoke test
+        run: uv run --frozen python -m pytest -q tests/test_smoke.py # PROJECT: the project's smoke test file
