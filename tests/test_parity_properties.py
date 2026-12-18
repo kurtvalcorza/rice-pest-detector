@@ -160,6 +160,8 @@ def _parity(monkeypatch, onnx_dets: list[Detection], torch_dets: list[Detection]
 
 
 BASE = Detection(0, 0.80, 0.0, 0.0, 100.0, 100.0)
+LOW = Detection(0, 0.001, 0.0, 0.0, 100.0, 100.0)  # 0.002 - 0.001 == 1e-3 exactly in binary floating point;
+# near 0.8 no pair of floats differs by exactly 1e-3. parity() is given the detections, so no threshold.
 
 
 @pytest.mark.parametrize(("onnx", "ref", "passes"), [
@@ -168,6 +170,10 @@ BASE = Detection(0, 0.80, 0.0, 0.0, 100.0, 100.0)
     ([BASE], [Detection(0, 0.80 + 2e-3, 0, 0, 100, 100)], False),       # score beyond 1e-3
     ([BASE], [Detection(0, 0.80, 0, 0, 100, 99.5)], True),              # IoU 0.995
     ([BASE], [Detection(0, 0.80, 0, 0, 100, 98.0)], False),             # IoU 0.98: a near miss
+    ([BASE], [Detection(0, 0.80, 0, 0, 100, 99.0)], True),              # IoU exactly 0.99: at the limit
+    ([BASE], [Detection(0, 0.80, 0, 0, 100, 98.9)], False),             # IoU 0.989: just past it
+    ([LOW], [Detection(0, 0.002, 0, 0, 100, 100)], True),               # score diff exactly 1e-3
+    ([LOW], [Detection(0, 0.0021, 0, 0, 100, 100)], False),             # score diff 1.1e-3: just past
     ([BASE], [Detection(1, 0.80, 0, 0, 100, 100)], False),              # class differs
     ([BASE], [], False),                                                # count differs
     ([BASE, Detection(2, 0.80, 200, 200, 300, 300)],
@@ -176,3 +182,9 @@ BASE = Detection(0, 0.80, 0.0, 0.0, 100.0, 100.0)
 def test_parity_verdict(monkeypatch, onnx, ref, passes):
     report = _parity(monkeypatch, onnx, ref)
     assert (report["failures"] == []) is passes, report
+
+
+def test_limit_cases_are_where_the_comments_say():
+    assert 0.002 - 0.001 == ex.SCORE_DIFF_MAX and 0.0021 - 0.001 > ex.SCORE_DIFF_MAX
+    assert ex._iou(BASE, Detection(0, 0.8, 0, 0, 100, 99.0)) == ex.IOU_MIN
+    assert ex._iou(BASE, Detection(0, 0.8, 0, 0, 100, 98.9)) < ex.IOU_MIN
