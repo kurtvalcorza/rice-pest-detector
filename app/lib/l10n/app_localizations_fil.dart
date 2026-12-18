@@ -82,7 +82,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get sharePhotoLeftOut =>
-      'Hindi isinama ang litrato dahil hindi maalis ang metadata nito.';
+      'Hindi isinama ang litrato dahil hindi maalis ang nakatagong impormasyon nito (gaya ng petsa at lugar).';
 
   @override
   String get deleteCount => 'Burahin ang bilang na ito';
@@ -96,14 +96,14 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get clearHistoryConfirm =>
-      'Burahin ang lahat ng nakaraang bilang sa teleponong ito? Mabubura rin ang mga litrato nito. Hindi na ito maibabalik.';
+      'Burahin ang lahat ng nakaraang bilang sa teleponong ito? Mabubura rin ang mga litrato. Hindi na ito maibabalik.';
 
   @override
   String get clearHistoryAction => 'Burahin lahat';
 
   @override
   String get historyCleared =>
-      'Nabura ang lahat ng nakaraang bilang at ang mga litrato nito.';
+      'Nabura ang lahat ng nakaraang bilang at mga litrato.';
 
   @override
   String get photoTooSmall =>
