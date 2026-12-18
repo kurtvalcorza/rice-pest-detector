@@ -11,7 +11,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
-USES = re.compile(r"""^\s*(?:-\s+)?uses:\s*["']?([^\s"'#]+)""")
+# A `uses` key in block style (`- uses:`), a flow mapping (`{ uses: ... }`, `{name: x, uses: ...}`), quoted
+# (`"uses":`) or with space before the colon (`uses :`). No YAML parser: PyYAML is not a declared dependency.
+USES = re.compile(r"""(?:^\s*(?:-\s+)?|[{,]\s*)(["']?)uses\1\s*:\s*["']?([^\s"'#,}]+)""")
 PIN = re.compile(r"@[0-9a-f]{40}$")
 SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1"
 
@@ -20,9 +22,9 @@ def unpinned(text: str) -> list[str]:
     """The `uses:` lines of a workflow that do not name a 40-hex commit."""
     bad = []
     for line in text.splitlines():
-        match = USES.match(line)
-        if match and not match.group(1).startswith("./") and not PIN.search(match.group(1)):
-            bad.append(line.strip())
+        for match in USES.finditer(line):
+            if not match.group(2).startswith("./") and not PIN.search(match.group(2)):
+                bad.append(line.strip())
     return bad
 
 
@@ -35,6 +37,14 @@ def unpinned(text: str) -> list[str]:
     (f'        uses: "actions/setup-python@{SHA}"', 0),
     ("        uses: 'actions/setup-python@main'", 1),
     ("      - run: echo uses: actions/checkout@v4", 0),       # not a uses key
+    ("      - { uses: actions/checkout@v4 }", 1),             # flow mapping
+    (f"      - {{ uses: actions/checkout@{SHA} }}", 0),
+    ("      - {name: co, uses: actions/checkout@v4}", 1),      # flow mapping, not the first key
+    ('        "uses": actions/checkout@v4', 1),               # quoted key
+    ("        'uses': actions/checkout@v4", 1),
+    (f'        "uses": "actions/checkout@{SHA}"', 0),
+    ("        uses : actions/checkout@v4", 1),                # space before the colon
+    ("      - uses   :   actions/checkout@v4 # v4", 1),
     ("", 0),
 ])
 def test_checker_on_known_lines(text: str, expected: int):
