@@ -218,6 +218,48 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get deleteEntry;
 
+  /// No description provided for @sharePhotoLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo was left out because its metadata could not be removed.'**
+  String get sharePhotoLeftOut;
+
+  /// No description provided for @deleteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this count'**
+  String get deleteCount;
+
+  /// No description provided for @deleteCountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this count and its photo from this phone? This cannot be undone.'**
+  String get deleteCountConfirm;
+
+  /// No description provided for @clearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all history'**
+  String get clearHistory;
+
+  /// No description provided for @clearHistoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete every past count from this phone? Their photos are deleted too. This cannot be undone.'**
+  String get clearHistoryConfirm;
+
+  /// No description provided for @clearHistoryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get clearHistoryAction;
+
+  /// No description provided for @historyCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'All past counts and their photos were deleted.'**
+  String get historyCleared;
+
   /// No description provided for @photoTooSmall.
   ///
   /// In en, this message translates to:

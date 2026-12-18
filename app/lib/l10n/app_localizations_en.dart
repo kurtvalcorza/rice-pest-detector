@@ -81,6 +81,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteEntry => 'Delete';
 
   @override
+  String get sharePhotoLeftOut =>
+      'The photo was left out because its metadata could not be removed.';
+
+  @override
+  String get deleteCount => 'Delete this count';
+
+  @override
+  String get deleteCountConfirm =>
+      'Delete this count and its photo from this phone? This cannot be undone.';
+
+  @override
+  String get clearHistory => 'Clear all history';
+
+  @override
+  String get clearHistoryConfirm =>
+      'Delete every past count from this phone? Their photos are deleted too. This cannot be undone.';
+
+  @override
+  String get clearHistoryAction => 'Delete all';
+
+  @override
+  String get historyCleared => 'All past counts and their photos were deleted.';
+
+  @override
   String get photoTooSmall =>
       'This photo is too small. Take a closer photo of the trap.';
 

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 // Flutter 3.50 moves Material to package:material_ui, but `flutter gen-l10n` still registers the framework's
 // MaterialLocalizations, so switching now leaves Filipino without them (see analysis_options.yaml).
 // ignore: deprecated_member_use
@@ -7,7 +9,21 @@ import '../app/services.dart';
 import '../counting/counting.dart';
 import '../l10n/app_localizations.dart';
 import '../storage/history.dart';
+import '../storage/photo_privacy.dart';
 import 'not_validated_banner.dart';
+
+/// The photo to attach to a share: only a kept photo whose metadata has been removed (checked on the file
+/// itself, so a photo that could not be stripped is never sent). Null when there is none to attach.
+({String? attach, bool leftOut}) sharedPhoto(String? path) {
+  if (path == null) return (attach: null, leftOut: false);
+  final file = File(path);
+  try {
+    if (!file.existsSync()) return (attach: null, leftOut: false);
+    return isShareablePhoto(file.readAsBytesSync()) ? (attach: path, leftOut: false) : (attach: null, leftOut: true);
+  } on FileSystemException {
+    return (attach: null, leftOut: true);
+  }
+}
 
 class ResultScreen extends StatelessWidget {
   const ResultScreen({super.key, required this.entry, required this.services});
@@ -53,8 +69,9 @@ class ResultScreen extends StatelessWidget {
             final summary = l.shareSummary(formatTakenAt(entry.takenAt), entry.counts['RBB']!,
                 entry.counts['WSB']!, entry.modelDisplay, threshold);
             // A count from a non-default model carries the banner wherever it goes.
-            services.sharer.share(entry.notValidated ? '${l.notValidatedBanner} $summary' : summary,
-                photoPath: entry.photoPath);
+            final text = entry.notValidated ? '${l.notValidatedBanner} $summary' : summary;
+            final photo = sharedPhoto(entry.photoPath);
+            services.sharer.share(photo.leftOut ? '$text\n${l.sharePhotoLeftOut}' : text, photoPath: photo.attach);
           },
         ),
       ]),

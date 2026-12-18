@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 // Flutter 3.50 moves Material to package:material_ui, but `flutter gen-l10n` still registers the framework's
 // MaterialLocalizations, so switching now leaves Filipino without them (see analysis_options.yaml).
@@ -13,8 +14,10 @@ import 'package:rice_pest_app/inference/detector.dart';
 import 'package:rice_pest_app/inference/preprocess.dart';
 import 'package:rice_pest_app/model/model_store.dart';
 import 'package:rice_pest_app/storage/history.dart';
+import 'package:rice_pest_app/storage/photo_privacy.dart';
 
 import 'l10n_test.dart' show treatmentWords;
+import 'photo_privacy_test.dart' show cameraJpeg;
 
 final fixtures = jsonEncode({
   'onnx_sha256': 'abc123',
@@ -135,6 +138,7 @@ AppServices services({Detector? detector, MemoryHistory? history, RecordingShare
 void main() {
   downloadTests();
   photoLifecycleTests();
+  shareTests();
   testWidgets('home shows the model notice and the photo buttons', (tester) async {
     await tester.pumpWidget(RicePestApp(services: services()));
     await tester.pumpAndSettle();
@@ -178,7 +182,7 @@ void main() {
     expect(history.entries.single.photoPath, '/photos/trap-1.jpg');
   });
 
-  testWidgets('share sends a reviewable summary and the photo, with no treatment advice', (tester) async {
+  testWidgets('share sends a reviewable summary, with no treatment advice', (tester) async {
     final sharer = RecordingSharer();
     await tester.pumpWidget(RicePestApp(services: services(sharer: sharer)));
     await tester.pumpAndSettle();
@@ -188,7 +192,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(sharer.text, 'Trap photo 2026-10-16 09:30: rice black bug 2, white stemborer 1. '
         'Model fake:abc123, threshold 0.04. Counts are estimates; please review.');
-    expect(sharer.photoPath, '/photos/trap-1.jpg');
+    expect(sharer.photoPath, isNull, reason: '/photos/trap-1.jpg does not exist: the text goes alone');
     for (final w in treatmentWords) {
       expect(sharer.text!.toLowerCase().contains(w), isFalse, reason: w);
     }
@@ -389,4 +393,46 @@ void photoLifecycleTests() {
     await tester.pumpAndSettle();
     expect(tester.widget<IconButton>(settingsButton).onPressed, isNotNull);
   });
+}
+
+/// A kept photo with the given bytes in a temporary folder, removed after the test.
+File keptPhoto(List<int> bytes, String name) {
+  final dir = Directory.systemTemp.createTempSync('share-photo');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  return File('${dir.path}${Platform.pathSeparator}$name')..writeAsBytesSync(bytes);
+}
+
+Future<RecordingSharer> countAndShare(WidgetTester tester, File photo) async {
+  final sharer = RecordingSharer();
+  await tester.pumpWidget(RicePestApp(
+      services: services(sharer: sharer, photos: FakePhotos(PhotoRef('trap-1.jpg', photo.path)))));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Take a photo of the trap'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Share the counts'));
+  await tester.pumpAndSettle();
+  return sharer;
+}
+
+void shareTests() {
+  const summary = 'Trap photo 2026-10-16 09:30: rice black bug 2, white stemborer 1. '
+      'Model fake:abc123, threshold 0.04. Counts are estimates; please review.';
+
+  testWidgets('share attaches the photo when its metadata was removed', (tester) async {
+    final photo = keptPhoto(stripPhotoMetadata(cameraJpeg(6).dirty).bytes, 'trap-1.jpg');
+    final sharer = await countAndShare(tester, photo);
+    expect(sharer.photoPath, photo.path);
+    expect(sharer.text, summary);
+  });
+
+  for (final (what, bytes, name) in [
+    ('a JPEG that still has its metadata', cameraJpeg(6).dirty, 'trap-1.jpg'),
+    ('a format the app cannot strip', Uint8List.fromList('GIF89a....'.codeUnits), 'trap-1.gif'),
+  ]) {
+    testWidgets('share leaves out $what, and says why', (tester) async {
+      final sharer = await countAndShare(tester, keptPhoto(bytes, name));
+      expect(sharer.photoPath, isNull);
+      expect(sharer.text, '$summary\nThe photo was left out because its metadata could not be removed.');
+    });
+  }
 }

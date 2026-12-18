@@ -81,6 +81,31 @@ class AppLocalizationsFil extends AppLocalizations {
   String get deleteEntry => 'Burahin';
 
   @override
+  String get sharePhotoLeftOut =>
+      'Hindi isinama ang litrato dahil hindi maalis ang metadata nito.';
+
+  @override
+  String get deleteCount => 'Burahin ang bilang na ito';
+
+  @override
+  String get deleteCountConfirm =>
+      'Burahin ang bilang na ito at ang litrato nito sa teleponong ito? Hindi na ito maibabalik.';
+
+  @override
+  String get clearHistory => 'Burahin ang lahat ng nakaraang bilang';
+
+  @override
+  String get clearHistoryConfirm =>
+      'Burahin ang lahat ng nakaraang bilang sa teleponong ito? Mabubura rin ang mga litrato nito. Hindi na ito maibabalik.';
+
+  @override
+  String get clearHistoryAction => 'Burahin lahat';
+
+  @override
+  String get historyCleared =>
+      'Nabura ang lahat ng nakaraang bilang at ang mga litrato nito.';
+
+  @override
   String get photoTooSmall =>
       'Masyadong maliit ang litrato. Kunan nang mas malapit ang bitag.';
 
