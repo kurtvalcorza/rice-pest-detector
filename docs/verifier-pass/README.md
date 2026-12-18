@@ -1,0 +1,76 @@
+# Verifier pass, December 2026
+
+**Status:** 2026-12-19, on branch `mlops/e2e-2026-12-18`. Two rows below are still running: the full suite at the final commit and the mutation rerun. This file is updated when they finish.
+
+A verifier pass checks whether the code does what the project says it does. It states the rules, tests the ones the owner chose with the cheapest tool that could break them, plants bugs to show the tests catch them, measures the suite with mutation testing, and ends with an independent review. The rule list is [rules-2026-12-18.md](rules-2026-12-18.md): 40 rules (R1–R40) and 9 integrity checks (I1–I9), each with the file and line that enforces it, read at `f54932e`.
+
+## What was checked
+
+| Group | Rules | How |
+| :-- | :-- | :-- |
+| Split and capture sessions | R1, R4, R24 | Hypothesis properties of split v2 and of capture sessions; the calibration folds measured against capture groups |
+| Locked test split | R9, R10, R11 | Hypothesis over each field of the test identity; a committed test-look ledger (`data/test_looks.json`, `tools/test_look.py`); `evaluate`'s alignment check made a `ValueError` so `python -O` cannot strip it |
+| Parity and app contract | R18, R22, R26, R32 | Properties of ONNX parity pairing; the Kaggle-run verifier's artefact checks; one review-flag fixture read by both the Python and the app tests; app tests of the model hash and stamp |
+| Pipeline and integrity | I1, I2, I3, I5 | A CPU pipeline smoke test on synthetic photos; crash tests of the manifest writes; workflow action pins; secret and vulnerability scans |
+
+## Defects found
+
+Each is pinned by a test that fails while the defect is there (a strict xfail, or a skipped app test marked DEFECT), so fixing it turns a test from expected-fail to pass. None is fixed in this pass.
+
+| ID | Rule | Defect | Test |
+| :-- | :-- | :-- | :-- |
+| F1 | R18 | A Kaggle `run_summary.json` without its `best.pt` entry still verifies | `tests/test_verify_kaggle_run_artifacts.py` |
+| F3 | I5 | A crash during writes 2 to 5 of `manifest.prepare` leaves the new split manifest beside the old annotations; a write cut mid-file leaves truncated JSON | `tests/test_manifest_crash.py` |
+| F5 | R18 | A summary without the `model.onnx` entry makes the verifier raise `KeyError` instead of reporting FAILED | `tests/test_verify_kaggle_run_artifacts.py` |
+| F2 | R26 | `_iou` returns 1.0 for two zero-area boxes anywhere (`tools/export_onnx.py:92`) | `tests/test_parity_properties.py` |
+| F4 | I2 | `build-apk.yml` uses `actions/checkout@v7` and `actions/setup-java@v5`, tags not commits (`tests.yml` was pinned in this pass) | `tests/test_action_pins.py` |
+| R32 | R32 | The app loads a model without re-hashing it when its size and modified time match the saved stamp (`app/lib/model/model_registry.dart:131-142`); a file swapped with its time set back loads unverified | `app/test/model_stamp_test.dart` (skipped, DEFECT) |
+
+Measured, decision open: **R24.** On split v1 validation, 33 of the 40 capture sessions that hold two or more validation families fall in more than one calibration fold (201 families), so the out-of-fold thresholds and Platt fits were partly tuned on photos from the sessions they were scored on.
+
+## Planted bugs
+
+Every new check was shown to catch a bug planted in the code it guards, each by the test named in advance (`plant.py` with `expect`): 28 of 28 caught, none flaky or caught by an unexpected test (Python checks 16, test-look ledger 4, app contract 4, ledger tool 2, CI smoke 2). Every file was restored and compared byte for byte.
+
+## Mutation testing
+
+mutmut 3.10.0 over 14 rule-enforcing modules (5,467 mutants), leaving out the tests that compare generated sources with committed files, which fail on any mutated copy.
+
+| Commit | Killed | Timeout | Survived | No test | Score |
+| :-- | --: | --: | --: | --: | --: |
+| `35d27b1`, before this pass's tests | 3,244 | 2 | 1,342 | 879 | 0.594 |
+| final commit | running | | | | |
+
+Both rechecks were clean on the first run (200 of 200 sampled catches real, 2 of 2 timeouts real). `sessions.py` had no survivors and `split.py` seven. The weakest files were `verify_kaggle_run.py` (497 survivors), `train.py` (242), `manifest.py` (135) and `metrics.py` (70); no test reaches `check_lock_coverage.py`, and 459 mutants of `calibrate_scores.py` had no test. Possible gaps for R5, R6, R8, R9, R13, R14 and R31 are being confirmed one mutant at a time in the rerun.
+
+## Integrity baseline
+
+- **Secrets:** gitleaks, files and all 86 commits: none.
+- **Known vulnerabilities (osv-scanner):** `requirements.txt` 12 (httpx and httpcore); the Kaggle lock 30 (filelock 4.2.4); `app/pubspec.lock` 0. Whether any is reachable from the pipeline has not been checked.
+- **Branch coverage:** not run (pytest-cov is not installed in the test environment).
+
+## Runs
+
+| Command | Commit | Result | Exit code | Time |
+| :-- | :-- | :-- | :-- | :-- |
+| `pytest -q` (Linux, WSL) | `35d27b1` | 659 passed, 1 skipped | 0 | 222 s |
+| `pytest -q` (Windows) | `35d27b1` + CI smoke test | 662 passed, 1 skipped | 0 | 815 s |
+| `pytest -q` (Windows) | final | running | | |
+| `flutter test` in `app/` | `35d27b1` | 172 passed | 0 | |
+| `flutter test` in `app/` | final | 199 passed, 1 skipped | 0 | |
+| `tools/build_notebook.py --check-all` (Windows) | final | 8 of 14 match; the 6 seed-run folders differ only by line endings | 1 | |
+| mutmut | `35d27b1` | score 0.594 | 0 | 78 min |
+
+The one skipped Python test needs a GPU. The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
+
+## Not checked
+
+- 30 of the 40 rules and 5 of the 9 integrity checks: the owner chose four groups, and the rest keep the checks they already had.
+- Linux CI on this branch, and any run on a phone (the app tests ran as host tests on Windows).
+- The Kaggle driver and notebook builder do not consult the test-look ledger yet: both are embedded in the committed notebooks, which must stay as they ran. The next notebook edition gets it.
+- Mutation gaps are possible gaps until the rerun confirms each.
+- The independent review of this pass has not run yet.
+
+## Decisions that are the owner's
+
+The R24 fold grouping, whether and when to fix each defect above, and the D-FINE-L parity waiver (see [releases/README.md](../../releases/README.md)).
