@@ -31,14 +31,14 @@
     "checkpoint_sha256": "07161f11d2bfc390510627ddff72a8436045b1f79cccd00682f19359fe5c660f"
   },
   "evidence_pass": {
-    "path": null,
-    "commit": null,
-    "date": null
+    "path": "docs/evidence-register.md",
+    "commit": "b58c33650cf0",
+    "date": "2026-12-18"
   },
   "verifier_pass": {
-    "path": null,
-    "commit": null,
-    "date": null
+    "path": "docs/verifier-pass/README.md",
+    "commit": "292dfd9fbc4d",
+    "date": "2026-12-19"
   },
   "model_card": "docs/model-cards/rf-detr-m.md",
   "licence": "Apache-2.0",

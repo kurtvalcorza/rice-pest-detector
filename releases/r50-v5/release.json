@@ -31,14 +31,14 @@
     "checkpoint_sha256": "dc3927ae0967f6553721e18eec826305cca66c7fb5c8cd1789a8187d74f069c1"
   },
   "evidence_pass": {
-    "path": null,
-    "commit": null,
-    "date": null
+    "path": "docs/evidence-register.md",
+    "commit": "b58c33650cf0",
+    "date": "2026-12-18"
   },
   "verifier_pass": {
-    "path": null,
-    "commit": null,
-    "date": null
+    "path": "docs/verifier-pass/README.md",
+    "commit": "292dfd9fbc4d",
+    "date": "2026-12-19"
   },
   "model_card": "docs/model-cards/r50-v5.md",
   "licence": "Apache-2.0",
