@@ -225,3 +225,51 @@ def test_committed_ledger_is_split_v1_and_cites_its_sources():
         assert set(row) >= {"date", "evaluation_id", "model", "purpose", "source"}
         doc, line = row["source"].rsplit(":", 1)
         assert (ROOT / doc).is_file() and int(line) > 0
+
+
+def test_second_recorder_is_refused_while_the_first_holds_the_lock(tmp_path: Path, monkeypatch):
+    """C1: a recorder that starts while another is between its read and its replace must not lose a look."""
+    from rice_pest_detector import train
+
+    path = _ledger(tmp_path, [{"date": "x", "evaluation_id": None}])
+    real_write = train._atomic_write_text
+    refused = []
+
+    def interleaved(target, text):  # the second recorder runs after the first has read, before it writes
+        if refused:  # without a lock the second recorder reaches this write too: let it through once
+            return real_write(target, text)
+        refused.append("")
+        with pytest.raises(RuntimeError, match="lock") as err:
+            check_test_look(path, _ident(threshold=0.5), new_look=True, purpose="second", source=SRC)
+        refused[0] = str(err.value)
+        real_write(target, text)
+
+    monkeypatch.setattr(train, "_atomic_write_text", interleaved)
+    check_test_look(path, _ident(), new_look=True, purpose="first", source=SRC)
+    monkeypatch.undo()
+    assert refused and str(path) in refused[0]
+    looks = json.loads(path.read_text())["looks"]
+    assert [r.get("purpose") for r in looks] == [None, "first"]
+    assert not list(tmp_path.glob("*.lock"))  # released by the recorder that took it
+    check_test_look(path, _ident(threshold=0.5), new_look=True, purpose="second", source=SRC)  # now free
+    assert [r.get("purpose") for r in json.loads(path.read_text())["looks"]] == [None, "first", "second"]
+
+
+def test_a_held_lock_is_left_to_its_owner(tmp_path: Path):
+    path = _ledger(tmp_path)
+    lock = tmp_path / "test_looks.json.lock"
+    lock.write_text("held")
+    before = path.read_bytes()
+    with pytest.raises(RuntimeError, match="lock"):
+        check_test_look(path, _ident(), new_look=True, purpose="p", source=SRC)
+    assert path.read_bytes() == before and lock.read_text() == "held"
+
+
+def test_a_stale_temp_file_of_another_writer_is_not_reused(tmp_path: Path):
+    """Each write has its own temp name, so one writer never replaces the ledger with another's temp file."""
+    path = _ledger(tmp_path)
+    other = tmp_path / "test_looks.json.tmp"
+    other.write_text("another writer's half-written ledger")
+    check_test_look(path, _ident(), new_look=True, purpose="p", source=SRC)
+    assert other.read_text() == "another writer's half-written ledger"
+    assert len(json.loads(path.read_text())["looks"]) == 1
