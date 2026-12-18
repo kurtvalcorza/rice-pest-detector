@@ -16,9 +16,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -35,9 +35,20 @@ jobs:
         run: python -m pip install -r requirements.txt
 
       # One test reads a local detection cache under runs/, which is not tracked by git,
-      # so it is skipped here.
+      # so it is skipped here. The pipeline smoke test runs in its own step below.
       - name: Run pytest
-        run: python -m pytest -q
+        run: python -m pytest -q --ignore=tests/test_pipeline_smoke.py
+
+      # The whole chain on synthetic data: generate, build the manifest, train the tiny RT-DETR for one
+      # epoch, export to ONNX and check parity. It proves the pipeline still runs, not that a model is any
+      # good, and it runs as its own step so a break shows by name. The dataset is generated in the test,
+      # never downloaded: no real image reaches CI.
+      - name: Pipeline smoke test (synthetic data, CPU)
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+          HF_HUB_OFFLINE: "1"
+          OMP_NUM_THREADS: "2"
+        run: python -m pytest -q --durations=5 tests/test_pipeline_smoke.py
 
       # Every committed notebook (five Colab, three Kaggle editions with their metadata and declaration) must
       # match a fresh build from the generator, each with its variant's own base-model revision.
@@ -59,7 +70,7 @@ jobs:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Installs the toolchain named in formal/lean-toolchain and runs `lake build`, which fails on any
       # proof that does not check, on `sorry` (formal/lakefile.toml sets warningAsError), and on any
@@ -97,7 +108,7 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
