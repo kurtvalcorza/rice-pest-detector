@@ -2,10 +2,12 @@
 // touching the compressed image data: the model must see exactly the same upright pixels.
 //
 // JPEG: the segments a decoder needs are copied as they are (quantisation and Huffman tables, frame
-// header, restart interval, the JFIF header and Adobe colour transform, and every scan through EOI). EXIF
-// is replaced by a minimal block holding only the Orientation tag, which the decoder applies; XMP, IPTC
-// (APP13), ICC and other APPn segments, comments and anything after EOI (maker trailers, embedded videos)
-// are dropped. PNG: eXIf, tEXt, zTXt and iTXt chunks are dropped (the app's PNG decoder does not read eXIf,
+// header, restart interval, the JFIF header and Adobe colour transform, and every scan through EOI), and
+// so are the APP2 ICC_PROFILE chunks, all of them in order, so a shared photo keeps its colours (a profile
+// can name its maker but holds no date, place or serial; the app's decoder does not apply it, so the model
+// sees the same pixels). EXIF is replaced by a minimal block holding only the Orientation tag, which the
+// decoder applies; XMP, IPTC (APP13), other APP2 data (MPF) and other APPn segments, comments and anything
+// after EOI (maker trailers, embedded videos) are dropped. PNG: eXIf, tEXt, zTXt and iTXt chunks are dropped (the app's PNG decoder does not read eXIf,
 // so orientation is unaffected) and everything after IEND. Nothing is re-encoded.
 //
 // Any other format, or a file that does not parse, is returned as given and reported not stripped:
@@ -85,9 +87,10 @@ Uint8List _orientationOnlyApp1(int orientation) {
 }
 
 /// Markers outside the APPn/COM range that carry only what decoding needs; everything else between
-/// segments (APPn, COM) is metadata and dropped, apart from the JFIF and Adobe headers.
+/// segments (APPn, COM) is metadata and dropped, apart from the JFIF and Adobe headers and the ICC profile.
 bool _keepAppSegment(int marker, Uint8List b, int payload) =>
     (marker == 0xE0 && _startsWith(b, payload, 'JFIF\x00')) || // APP0 JFIF (density, colour space)
+    (marker == 0xE2 && _startsWith(b, payload, 'ICC_PROFILE\x00')) || // APP2 ICC profile chunk (colours)
     (marker == 0xEE && _startsWith(b, payload, 'Adobe')); // APP14 Adobe (colour transform)
 
 Uint8List _stripJpeg(Uint8List b) {

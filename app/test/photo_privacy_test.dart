@@ -13,7 +13,7 @@ import 'decode_test.dart' show quadrantRgb;
 
 /// Fake values written into the fixtures; none may survive the strip.
 const fakeText = ['FakeMake', 'FakeModel-X1', 'FAKESERIAL0001', '2026:01:02 03:04:05', 'FAKEDATUM',
-    'FAKEXMP', 'FAKEIPTC', 'FAKECOMMENT', 'FAKEICC', 'FAKETRAILER', 'FAKETEXT', 'FAKEITXT', 'FAKEZTXT'];
+    'FAKEXMP', 'FAKEIPTC', 'FAKECOMMENT', 'FAKEMPF', 'FAKETRAILER', 'FAKETEXT', 'FAKEITXT', 'FAKEZTXT'];
 
 Uint8List ascii(String s) => Uint8List.fromList(latin1.encode(s));
 
@@ -44,8 +44,10 @@ int indexOfBytes(List<int> hay, List<int> needle) {
   return -1;
 }
 
-/// The camera's JPEG as encoded, and the same file with XMP, IPTC, a comment, an ICC profile and a
-/// trailer added, as phone cameras write them.
+/// The camera's JPEG as encoded, and the same file with XMP, IPTC, a comment, an ICC profile, MPF data
+/// and a trailer added, as phone cameras write them. The ICC profile is the one segment that stays.
+final iccChunk = segment(0xE2, ascii('ICC_PROFILE\x00\x01\x01PROFILEDATA'));
+
 ({Uint8List encoded, Uint8List dirty}) cameraJpeg(int orientation) {
   final rgb = quadrantRgb();
   final im = img.Image.fromBytes(width: rgb.width, height: rgb.height, bytes: rgb.pixels.buffer,
@@ -65,7 +67,8 @@ int indexOfBytes(List<int> hay, List<int> needle) {
     ..add(segment(0xE1, ascii('http://ns.adobe.com/xap/1.0/\x00<x:xmpmeta>FAKEXMP</x:xmpmeta>')))
     ..add(segment(0xED, ascii('Photoshop 3.0\x008BIM\x04\x04FAKEIPTC')))
     ..add(segment(0xFE, ascii('FAKECOMMENT')))
-    ..add(segment(0xE2, ascii('ICC_PROFILE\x00\x01\x01FAKEICC')))
+    ..add(iccChunk)
+    ..add(segment(0xE2, ascii('MPF\x00FAKEMPF')))
     ..add(encoded.sublist(2))
     ..add(ascii('FAKETRAILER'));
   return (encoded: encoded, dirty: dirty.toBytes());
@@ -155,6 +158,7 @@ void main() {
         expect(after.imageIfd.keys, [0x0112], reason: 'only the orientation tag is left');
         expect(containsBytes(r.bytes, ascii('http://ns.adobe.com/xap')), isFalse, reason: 'no XMP');
         expect(containsBytes(r.bytes, [0xFF, 0xED]), isFalse, reason: 'no APP13 (IPTC)');
+        expect(containsBytes(r.bytes, iccChunk), isTrue, reason: 'the ICC profile is kept');
 
         // The entropy-coded data, from SOS to EOI, is byte-identical: nothing was re-encoded.
         final sosIn = indexOfBytes(encoded, [0xFF, 0xDA]), sosOut = indexOfBytes(r.bytes, [0xFF, 0xDA]);
@@ -186,6 +190,24 @@ void main() {
       expect(stripPhotoMetadata(once).bytes, once);
       expect(isShareablePhoto(once), isTrue);
       expect(isShareablePhoto(dirty), isFalse);
+    });
+
+    test('a 2-chunk ICC profile is kept byte for byte and in order; image data and pixels unchanged', () {
+      final encoded = cameraJpeg(1).encoded;
+      final c1 = segment(0xE2, [...ascii('ICC_PROFILE\x00'), 1, 2, ...List.generate(300, (i) => i & 0xFF)]);
+      final c2 = segment(0xE2, [...ascii('ICC_PROFILE\x00'), 2, 2, ...List.generate(200, (i) => 255 - (i & 0xFF))]);
+      final withIcc = Uint8List.fromList([...encoded.sublist(0, 2), ...c1,
+          ...segment(0xFE, ascii('FAKECOMMENT')), ...c2, ...encoded.sublist(2)]);
+      final r = stripPhotoMetadata(withIcc);
+      expect(r.stripped, isTrue);
+      final at1 = indexOfBytes(r.bytes, c1), at2 = indexOfBytes(r.bytes, c2);
+      expect([at1 >= 0, at2 >= 0], [true, true], reason: 'both chunks kept byte for byte');
+      expect(at1 < at2, isTrue, reason: 'chunks keep their order');
+      expect(containsBytes(r.bytes, ascii('FAKECOMMENT')), isFalse);
+      final sosIn = indexOfBytes(withIcc, [0xFF, 0xDA]), sosOut = indexOfBytes(r.bytes, [0xFF, 0xDA]);
+      expect(r.bytes.sublist(sosOut), withIcc.sublist(sosIn));
+      expect(decodePhoto(r.bytes).image.pixels, decodePhoto(encoded).image.pixels);
+      expect(isShareablePhoto(r.bytes), isTrue);
     });
 
     test('a truncated JPEG is reported not stripped and returned as given', () {
