@@ -14,6 +14,23 @@ open Lean Elab Command
 
 def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
+-- The audit sees only modules this file imports (through `RicePest`). A module under `RicePest/` that
+-- `RicePest.lean` does not import would be built by the library's glob but never audited, so refuse it.
+-- This check runs only when this file is compiled: CI builds from a fresh checkout, so it always runs
+-- there; locally, a cached build can skip it until `AxiomAudit` or its imports change.
+run_cmd do
+  let env ← getEnv
+  let imported := env.header.moduleNames
+  let files ← liftM (m := CommandElabM) <| (System.FilePath.walkDir "RicePest" : IO _)
+  let mut missing : Array Name := #[]
+  for f in files do
+    unless f.extension == some "lean" do continue
+    let parts := (f.withExtension "").components
+    let mod := parts.foldl (fun acc p => Name.str acc p) Name.anonymous
+    unless imported.contains mod do missing := missing.push mod
+  unless missing.isEmpty do
+    throwError "axiom audit: these modules are not imported by RicePest.lean, so nothing audits them: {missing.toList}"
+
 run_cmd do
   let env ← getEnv
   let mut audited : Nat := 0
