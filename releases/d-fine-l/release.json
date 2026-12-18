@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "model": {
+    "id": "rice-pest-detector/d-fine-l",
+    "version": "kaggle-onnx-v4"
+  },
+  "code_commit": "665e7a411b00f239de1642c3c1bf9957d5b8e14c",
+  "dataset": {
+    "content_sha256": "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061",
+    "card": "docs/dataset-card.md",
+    "terms_checked": null
+  },
+  "weights": [
+    {
+      "path": "releases/d-fine-l/rice-pest-dfine-l.onnx",
+      "sha256": "3cf578df735d12269bde78bc9e7765fdf016f410585c3eb46e939c6e0e46b9cf",
+      "format": "onnx",
+      "bytes": 125611873
+    }
+  ],
+  "export_parity": {
+    "reference": "PyTorch checkpoint best.pt vs the Kaggle v3 ONNX (c823f5d8), 10 validation photos, threshold 0.48 (runs/run-dfine-l/parity_val10_t048.json); not rerun on the shipped v4 file",
+    "max_abs_diff": 0.0029486914912051354,
+    "tolerance": 0.001
+  },
+  "calibration": {
+    "method": "platt",
+    "a": 2.0684154316162124,
+    "b": -0.4897096162014155,
+    "threshold": 0.5,
+    "checkpoint_sha256": "c823f5d8f55b851d139b99f77dcc7b5fc54dc63e84b7516a5abdc59c8ef95e67"
+  },
+  "evidence_pass": {
+    "path": null,
+    "commit": null,
+    "date": null
+  },
+  "verifier_pass": {
+    "path": null,
+    "commit": null,
+    "date": null
+  },
+  "model_card": "docs/model-cards/d-fine-l.md",
+  "licence": "Apache-2.0",
+  "registry": {
+    "target": "kaggle",
+    "handle": "kurtvalcorza/rice-pest-detector/onnx/d-fine-l",
+    "public": true,
+    "revision": "4",
+    "url": "https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector/Onnx/d-fine-l"
+  },
+  "approval": {
+    "approved_by": null,
+    "date": null
+  }
+}
