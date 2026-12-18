@@ -33,7 +33,11 @@ def capture_position(family: str) -> tuple[str, int] | None:
     if m := _ID19.match(stem):
         return "id19", int(m[1])
     if m := _TIMESTAMP.match(stem):
-        return "time", calendar.timegm(datetime.strptime(m[1] + m[2], "%Y%m%d%H%M%S").timetuple())
+        try:
+            when = datetime.strptime(m[1] + m[2], "%Y%m%d%H%M%S")
+        except ValueError:  # timestamp-shaped but not a date (20250230_120000): it carries no order
+            return None
+        return "time", calendar.timegm(when.timetuple())
     return None
 
 

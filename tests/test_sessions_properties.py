@@ -60,6 +60,10 @@ def _expected(series: dict[str, list[tuple[int, str]]], limits: dict[str, int], 
     return sessions
 
 
+# Timestamp-shaped names that are not an instant: no 30 February, no second 60, no hour 24. They carry no order.
+NOT_A_DATE = ["20250230_120000", "img_20251107_235960", "20251107_240000", "img_20251301_000000"]
+
+
 # Gaps drawn around each limit: 0 (same position, a burst), the limit, the limit + 1, and far apart.
 _SEQ_GAPS = st.sampled_from([1, 1, MAX_SEQUENCE_GAP, MAX_SEQUENCE_GAP + 1, 2, 7])
 _TIME_GAPS = st.sampled_from([0, 1, MAX_SECONDS_GAP - 1, MAX_SECONDS_GAP, MAX_SECONDS_GAP + 1, 3600])
@@ -88,8 +92,8 @@ def capture_names(draw):
         else:
             used.add(t)
             series["time"].append((t, _time_name(t, draw(st.booleans()))))
-    loners = draw(st.lists(st.sampled_from(["dsc_0001", "photo", "tray_a", "img_abc", "20251107", "img_123456"]),
-                           unique=True, max_size=3))
+    loners = draw(st.lists(st.sampled_from(["dsc_0001", "photo", "tray_a", "img_abc", "20251107", "img_123456",
+                                            *NOT_A_DATE]), unique=True, max_size=3))
     # Drop names that collide (img_0007 and img_7 are the same position but two families; keep both: legal).
     names = [n for items in series.values() for _, n in items] + loners
     assert len(names) == len(set(names))
@@ -133,3 +137,9 @@ def test_limits_are_the_measured_values():
 @pytest.mark.parametrize("names", [[], ["img_0001"], ["photo"], ["img_0001", "img_0001"]])
 def test_empty_one_and_repeated(names: list[str]):
     assert set(group_sessions(names)) == ({frozenset(names)} if names else set())
+
+
+@pytest.mark.parametrize("name", NOT_A_DATE)
+def test_timestamp_shaped_name_that_is_not_a_date_stands_alone(name: str):
+    neighbour = _time_name(TIME_BASE, True)
+    assert set(group_sessions([name, neighbour])) == {frozenset([name]), frozenset([neighbour])}
