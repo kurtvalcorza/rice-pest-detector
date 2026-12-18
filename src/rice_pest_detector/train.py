@@ -264,9 +264,9 @@ def evaluate(model, dataset: ManifestDataset, coco_gt: dict, threshold: float = 
     device = next(model.parameters()).device
     dets, preds, refs, table, top_scores, kept_total = [], [], [], {}, [], 0
     for image_id, rec in enumerate(dataset.records, start=1):
-        assert coco_gt["images"][image_id - 1]["file_name"] == rec["file"], (
-            f"COCO image {image_id} is {coco_gt['images'][image_id - 1]['file_name']!r} "
-            f"but manifest record is {rec['file']!r}")
+        if coco_gt["images"][image_id - 1]["file_name"] != rec["file"]:  # not an assert: python -O strips those
+            raise ValueError(f"COCO image {image_id} is {coco_gt['images'][image_id - 1]['file_name']!r} "
+                             f"but manifest record is {rec['file']!r}")
         pixels, _ = dataset[image_id - 1]
         out = model(pixel_values=pixels[None].to(device))
         found = postprocess(out.logits.float().cpu().numpy(), out.pred_boxes.float().cpu().numpy(),
@@ -315,6 +315,48 @@ def check_cached_test(prior: dict, current: dict) -> None:
     if changed:
         raise RuntimeError(f"test split already evaluated under a different setup (changed: "
                            f"{', '.join(changed)}): protocol violation, stop and ask the owner")
+
+
+TEST_LOOKS_SCHEMA = 1
+
+
+def check_test_look(ledger_path: Path, identity: dict, *, new_look: bool = False, purpose: str | None = None,
+                    model: str | None = None, source: str | None = None, date: str | None = None) -> dict:
+    """Consult the committed test-look ledger before the test split is evaluated.
+
+    `identity` is what `evaluation_id` returns. A look already in the ledger (same identity dict) may be re-read,
+    so the function returns its row. An unknown look is refused unless `new_look` is True, in which case one row
+    is appended (written to a temp file, then replaced) and returned. The ledger belongs to one test split: it
+    refuses an identity whose `manifest_sha256` is not the ledger's `split_manifest_sha256`. A missing ledger is
+    created only for a new look.
+    """
+    ledger_path = Path(ledger_path)
+    if ledger_path.exists():
+        ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+        if ledger.get("schema_version") != TEST_LOOKS_SCHEMA:
+            raise ValueError(f"{ledger_path}: unsupported schema_version {ledger.get('schema_version')!r}")
+    else:
+        ledger = {"schema_version": TEST_LOOKS_SCHEMA, "split_manifest_sha256": identity["manifest_sha256"],
+                  "looks": []}
+    if ledger["split_manifest_sha256"] != identity["manifest_sha256"]:
+        raise RuntimeError(f"{ledger_path} records looks at the test split of manifest "
+                           f"{ledger['split_manifest_sha256'][:8]}…, not {identity['manifest_sha256'][:8]}…: "
+                           "use that split's own ledger")
+    for row in ledger["looks"]:
+        if row.get("evaluation_id") == identity:
+            return row  # re-reading a recorded look spends nothing new
+    if not new_look:
+        raise RuntimeError(f"this evaluation is not in the test-look ledger {ledger_path}: evaluating the test "
+                           "split would spend a new look. Get the owner's decision, then pass new_look=True "
+                           "(--new-look) to record it")
+    if not purpose:
+        raise ValueError("a new test look needs a purpose")
+    import datetime  # local: only needed when a look is recorded
+    row = {"date": date or datetime.date.today().isoformat(), "evaluation_id": dict(identity),
+           "model": model, "purpose": purpose, "source": source}
+    ledger["looks"].append(row)
+    _atomic_write_text(ledger_path, json.dumps(ledger, indent=1, ensure_ascii=False) + "\n")
+    return row
 
 
 def fit(cfg: TrainConfig, manifest: dict, image_root: Path, run_dir: Path) -> Path:

@@ -1,0 +1,65 @@
+{
+ "schema_version": 1,
+ "split_manifest_sha256": "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061",
+ "note": "Looks at split v1's test split (252 images), seeded on 2026-12-18 from the docs. evaluation_id is copied from the test record's evaluation block where one exists (r50-v5, RF-DETR-M, D-FINE-L) and is null for r18-1's two looks, whose identity was not recorded. How many looks the split has had is traced by the evidence pass (claim M2); this file records the looks with their sources and does not settle the disagreements noted below.",
+ "looks": [
+  {
+   "date": "2026-10-13",
+   "evaluation_id": null,
+   "model": "r18-1",
+   "purpose": "the spec's single test evaluation (rule look)",
+   "source": "docs/evaluation-record.md:94",
+   "note": "best.pt d970154fe242143813ef453afbe0a12a702258b3197fcf620e2922569185afa3 (docs/evaluation-record.md:93; runs/run-r18/test_metrics.json is a legacy record bound to the weights only, no threshold). The record says the look ran in an earlier session whose output is not kept (:92). evaluation_id stays null: the legacy record has no evaluation block, so the manifest, annotations and threshold of this look are not recorded."
+  },
+  {
+   "date": "2026-10-16",
+   "evaluation_id": null,
+   "model": "r18-1",
+   "purpose": "pick workshop sample photos at threshold 0.04 (outside the rules; chose no model, threshold or calibration)",
+   "source": "docs/evaluation-record.md:468",
+   "note": "Not recorded at the time. docs/evaluation-record.md:357 says the split had 'both looks the prospectively documented rules allow' and does not count this read; :468 and docs/model-cards/r50-v5.md:268 count it (five looks, not four). evaluation_id stays null: the look was never recorded, so no identity exists to copy."
+  },
+  {
+   "date": "2026-10-18",
+   "evaluation_id": {
+    "best_pt_sha256": "e0ae635d0da3f1109383cd226365462f4d73e808b65d0ea751c1116efb784749",
+    "manifest_sha256": "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061",
+    "annotations_sha256": "d602a8d86ff63ef4ece1dfa20d9a7b5307d3b4066b37f8245b84045f54bcce6e",
+    "threshold": 0.48,
+    "evaluator_version": 2
+   },
+   "model": "r50-v5",
+   "purpose": "rule C: the single test look for the chosen model, at its validation-chosen threshold 0.48",
+   "source": "docs/evaluation-record.md:345",
+   "note": "Bound to best.pt e0ae635d…, manifest d505f2d6…, annotations d602a8d8…, threshold 0.48, evaluator version 2 (docs/evaluation-record.md:345); evaluation_id is copied from the evaluation block of runs/run-r50v5/test_metrics.json."
+  },
+  {
+   "date": "2026-10-18",
+   "evaluation_id": {
+    "best_pt_sha256": "5122c68aa6f0bbeade141f607a6a19fd732ad933d109e8ea701d6b4d5715cdbe",
+    "manifest_sha256": "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061",
+    "annotations_sha256": "d602a8d86ff63ef4ece1dfa20d9a7b5307d3b4066b37f8245b84045f54bcce6e",
+    "threshold": 0.48,
+    "evaluator_version": 2
+   },
+   "model": "RF-DETR-M",
+   "purpose": "post-hoc comparison by owner exception, threshold 0.48, 576 px; not used to choose a model",
+   "source": "docs/evaluation-record.md:359",
+   "note": "Beyond rule C. evaluation_id is copied from the evaluation block of runs/run-rfdetr-m/test_metrics.json (its protocol field: post-hoc owner exception 2026-10-18)."
+  },
+  {
+   "date": "2026-10-18",
+   "evaluation_id": {
+    "best_pt_sha256": "758e2d12990128aaf5dfec9e135815fcf1c2eb0fcdf4609087b89f84aec765a5",
+    "manifest_sha256": "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061",
+    "annotations_sha256": "d602a8d86ff63ef4ece1dfa20d9a7b5307d3b4066b37f8245b84045f54bcce6e",
+    "threshold": 0.5,
+    "evaluator_version": 2
+   },
+   "model": "D-FINE-L",
+   "purpose": "post-hoc comparison by owner exception, threshold 0.50; not used to choose a model",
+   "source": "docs/evaluation-record.md:359",
+   "note": "Beyond rule C. evaluation_id is copied from the evaluation block of runs/run-dfine-l/test_metrics.json (its protocol field: post-hoc owner exception 2026-10-18)."
+  }
+ ]
+}
