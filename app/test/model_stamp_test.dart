@@ -88,6 +88,15 @@ void main() {
       expect(await registry().list(), isEmpty);
     });
 
+    // The order shows only when both checks would fail: a size-first check says sizeMismatch, a hash-first
+    // check would say checksumMismatch. Size right with hash wrong, and size wrong with hash right, give the
+    // same reason in either order, so they pin each check alone (above and below).
+    test('import with both size and SHA-256 wrong is refused as sizeMismatch: the size is checked first', () async {
+      await expectLater(import(flipped(good), manifestFor(good, bytes: good.length + 1)),
+          throwsA(isA<ModelImportFailed>().having((e) => e.reason, 'reason', ImportFailure.sizeMismatch)));
+      expect(await registry().list(), isEmpty);
+    });
+
     test('import refuses a SHA-256 mismatch as checksumMismatch', () async {
       await expectLater(import(flipped(good), manifestFor(good)),
           throwsA(isA<ModelImportFailed>().having((e) => e.reason, 'reason', ImportFailure.checksumMismatch)));
