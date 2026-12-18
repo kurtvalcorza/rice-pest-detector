@@ -63,7 +63,7 @@ def test_cli_records_a_new_look_and_exits_0(tmp_path: Path, capsys):
     identity = _identity(tmp_path)
     ledger = _ledger(tmp_path, identity)
     code = test_look.main([*args, "--ledger", str(ledger), "--new-look", "--purpose", "owner decision",
-                           "--model", "m"])
+                           "--model", "m", "--source", "docs/evaluation-record.md:1"])
     assert code == 0
     looks = json.loads(ledger.read_text())["looks"]
     assert len(looks) == 1 and looks[0]["evaluation_id"] == identity
@@ -74,7 +74,38 @@ def test_cli_records_a_new_look_and_exits_0(tmp_path: Path, capsys):
 def test_cli_refuses_a_ledger_for_another_split(tmp_path: Path):
     args = _files(tmp_path)
     ledger = _ledger(tmp_path, {**_identity(tmp_path), "manifest_sha256": "f" * 64})
-    assert test_look.main([*args, "--ledger", str(ledger), "--new-look", "--purpose", "p", "--model", "m"]) == 2
+    assert test_look.main([*args, "--ledger", str(ledger), "--new-look", "--purpose", "p", "--model", "m",
+                           "--source", "docs/evaluation-record.md:1"]) == 2
+
+
+@pytest.mark.parametrize("drop", ["--purpose", "--model", "--source"])
+def test_cli_new_look_needs_purpose_model_and_source(tmp_path: Path, drop):
+    args = _files(tmp_path)
+    ledger = _ledger(tmp_path, _identity(tmp_path))
+    before = ledger.read_bytes()
+    flags = {"--purpose": "p", "--model": "m", "--source": "docs/evaluation-record.md:1"}
+    extra = [x for k, v in flags.items() if k != drop for x in (k, v)]
+    with pytest.raises(SystemExit) as stop:
+        test_look.main([*args, "--ledger", str(ledger), "--new-look", *extra])
+    assert stop.value.code == 2
+    assert ledger.read_bytes() == before
+
+
+def test_cli_refuses_a_missing_ledger_instead_of_starting_one(tmp_path: Path, capsys):
+    args = _files(tmp_path)
+    missing = tmp_path / "typo" / "test_looks.json"
+    code = test_look.main([*args, "--ledger", str(missing), "--new-look", "--purpose", "p", "--model", "m",
+                           "--source", "docs/evaluation-record.md:1"])
+    assert code == 2 and not missing.exists()
+    assert "no ledger" in capsys.readouterr().err
+
+
+def test_cli_refuses_a_missing_input_file(tmp_path: Path, capsys):
+    args = _files(tmp_path)
+    ledger = _ledger(tmp_path, _identity(tmp_path))
+    (tmp_path / "best.pt").unlink()
+    assert test_look.main([*args, "--ledger", str(ledger)]) == 2
+    assert "refused" in capsys.readouterr().err
 
 
 def test_committed_ledger_identities_equal_the_test_records():

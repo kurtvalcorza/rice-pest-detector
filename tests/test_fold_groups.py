@@ -96,4 +96,11 @@ def test_measure_v1_validation_capture_groups_across_folds(record_property, caps
     record_property("r24_measurement", json.dumps(report))
     with capsys.disabled():
         print("\nR24 measurement:", json.dumps(report, indent=1))
-    assert report["val_photos"] == len(families) > 0
+    assert report["val_photos"] == report["val_families"] == 253
+    # The figures docs/verifier-pass/README.md quotes (R24): a change to the split, folds or session rule shows here.
+    assert report["by_session among val families"] == {
+        "groups_with_2plus_val_families": 33, "families_in_those": 68,
+        "groups_spanning_2plus_folds": 25, "families_in_spanning_groups": 51}
+    assert report["by_v2_group (dHash + sessions, whole dataset)"] == {
+        "groups_with_2plus_val_families": 40, "families_in_those": 217,
+        "groups_spanning_2plus_folds": 33, "families_in_spanning_groups": 201}

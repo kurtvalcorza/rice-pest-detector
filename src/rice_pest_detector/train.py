@@ -161,7 +161,7 @@ def _atomic_save(obj, path: Path) -> None:
 def _atomic_write_text(path: Path, text: str) -> None:
     path = Path(path)
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text, encoding="utf-8")
+    tmp.write_text(text, encoding="utf-8", newline="\n")
     tmp.replace(path)
 
 
@@ -331,13 +331,19 @@ def check_test_look(ledger_path: Path, identity: dict, *, new_look: bool = False
     created only for a new look.
     """
     ledger_path = Path(ledger_path)
+    if not math.isfinite(identity["threshold"]):
+        raise ValueError(f"threshold {identity['threshold']!r} is not a finite number")
     if ledger_path.exists():
         ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+        if not isinstance(ledger, dict):
+            raise ValueError(f"{ledger_path}: the ledger is not a JSON object")
         if ledger.get("schema_version") != TEST_LOOKS_SCHEMA:
             raise ValueError(f"{ledger_path}: unsupported schema_version {ledger.get('schema_version')!r}")
         for key in ("split_manifest_sha256", "looks"):
             if key not in ledger:
                 raise ValueError(f"{ledger_path}: the ledger has no {key!r}")
+        if not isinstance(ledger["looks"], list) or not all(isinstance(r, dict) for r in ledger["looks"]):
+            raise ValueError(f"{ledger_path}: 'looks' must be a list of objects")
     else:
         ledger = {"schema_version": TEST_LOOKS_SCHEMA, "split_manifest_sha256": identity["manifest_sha256"],
                   "looks": []}
@@ -354,6 +360,10 @@ def check_test_look(ledger_path: Path, identity: dict, *, new_look: bool = False
                            "(--new-look) to record it")
     if not purpose:
         raise ValueError("a new test look needs a purpose")
+    doc, _, line = (source or "").rpartition(":")
+    if not (doc and line.isdigit() and int(line) > 0):
+        raise ValueError(f"a new test look needs a source as 'path:line' (the record it is written up in), "
+                         f"not {source!r}")
     import datetime  # local: only needed when a look is recorded
     row = {"date": date or datetime.date.today().isoformat(), "evaluation_id": dict(identity),
            "model": model, "purpose": purpose, "source": source}

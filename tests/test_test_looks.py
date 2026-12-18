@@ -17,6 +17,7 @@ pytestmark = pytest.mark.torch
 
 ROOT = Path(__file__).resolve().parents[1]
 V1 = "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061"
+SRC = "docs/evaluation-record.md:1"  # a new look names the record it is written up in
 KEYS = ("best_pt_sha256", "manifest_sha256", "annotations_sha256", "threshold", "evaluator_version")
 HEX = st.text(alphabet="0123456789abcdef", min_size=64, max_size=64)
 
@@ -92,7 +93,8 @@ def test_ledger_accepts_a_recorded_look_and_writes_nothing(tmp_path: Path):
 
 def test_new_look_appends_exactly_one_row(tmp_path: Path):
     path = _ledger(tmp_path, [{"date": "x", "evaluation_id": None}])
-    row = check_test_look(path, _ident(), new_look=True, purpose="rule look", model="m", date="2026-12-18")
+    row = check_test_look(path, _ident(), new_look=True, purpose="rule look", model="m", date="2026-12-18",
+                          source=SRC)
     looks = json.loads(path.read_text())["looks"]
     assert len(looks) == 2 and looks[-1] == row and row["evaluation_id"] == _ident()
     check_test_look(path, _ident())  # now recorded: a re-read is allowed
@@ -123,8 +125,63 @@ def test_ledger_missing_a_key_is_refused_by_name(tmp_path: Path, missing):
 def test_new_look_is_written_as_utf8_whatever_the_locale(tmp_path: Path):
     # The committed ledger holds non-ASCII text; on Windows the default encoding is not UTF-8.
     path = _ledger(tmp_path)
-    check_test_look(path, _ident(), new_look=True, purpose="label audit … résumé", model="m")
+    check_test_look(path, _ident(), new_look=True, purpose="label audit … résumé", model="m", source=SRC)
     assert "résumé" in path.read_bytes().decode("utf-8")
+
+
+def test_ledger_is_read_and_written_as_utf8(tmp_path: Path, monkeypatch):
+    # Pins both sides: on a UTF-8 machine (the Linux CI job) a dropped encoding would not show otherwise.
+    path = _ledger(tmp_path)  # written before the spies go in: only the function's own calls count
+    seen = []
+    for name in ("read_text", "write_text"):
+        original = getattr(Path, name)
+
+        def spy(self, *args, _original=original, _name=name, **kwargs):
+            seen.append((_name, kwargs.get("encoding")))
+            return _original(self, *args, **kwargs)
+        monkeypatch.setattr(Path, name, spy)
+    check_test_look(path, _ident(), new_look=True, purpose="p", source=SRC)
+    assert ("read_text", "utf-8") in seen and ("write_text", "utf-8") in seen
+    assert all(encoding == "utf-8" for _, encoding in seen), seen
+
+
+def test_new_look_writes_lf_line_endings(tmp_path: Path):
+    path = _ledger(tmp_path)
+    check_test_look(path, _ident(), new_look=True, purpose="p", source=SRC)
+    assert b"\r\n" not in path.read_bytes()
+
+
+@pytest.mark.parametrize("source", [None, "", "tools/test_look.py", "doc.md:", "doc.md:0", "doc.md:x"])
+def test_new_look_needs_a_source_with_a_line(tmp_path: Path, source):
+    path = _ledger(tmp_path)
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="path:line"):
+        check_test_look(path, _ident(), new_look=True, purpose="p", source=source)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("threshold", [float("nan"), float("inf")])
+def test_non_finite_threshold_is_refused(tmp_path: Path, threshold):
+    with pytest.raises(ValueError, match="finite"):
+        check_test_look(_ledger(tmp_path), _ident(threshold=threshold), new_look=True, purpose="p", source=SRC)
+
+
+@pytest.mark.parametrize("content", [[], {"schema_version": 1, "split_manifest_sha256": V1, "looks": {}},
+                                     {"schema_version": 1, "split_manifest_sha256": V1, "looks": [1]}])
+def test_malformed_ledger_is_refused(tmp_path: Path, content):
+    path = tmp_path / "test_looks.json"
+    path.write_text(json.dumps(content))
+    with pytest.raises(ValueError):
+        check_test_look(path, _ident())
+
+
+def test_unsupported_schema_version_is_refused(tmp_path: Path):
+    path = _ledger(tmp_path)
+    data = json.loads(path.read_text())
+    data["schema_version"] = 2
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="schema_version"):
+        check_test_look(path, _ident())
 
 
 def test_missing_ledger_is_created_only_for_a_new_look(tmp_path: Path):
@@ -132,7 +189,7 @@ def test_missing_ledger_is_created_only_for_a_new_look(tmp_path: Path):
     with pytest.raises(RuntimeError, match="not in the test-look ledger"):
         check_test_look(path, _ident())
     assert not path.exists()
-    check_test_look(path, _ident(), new_look=True, purpose="first look")
+    check_test_look(path, _ident(), new_look=True, purpose="first look", source=SRC)
     assert json.loads(path.read_text())["split_manifest_sha256"] == V1
 
 
@@ -153,7 +210,7 @@ def test_crash_while_recording_a_look_leaves_the_ledger_whole(tmp_path: Path, mo
     if crash_at == "replace":
         monkeypatch.setattr(Path, "replace", no_replace)
     with pytest.raises(OSError, match="crash"):
-        check_test_look(path, _ident(), new_look=True, purpose="p")
+        check_test_look(path, _ident(), new_look=True, purpose="p", source=SRC)
     monkeypatch.undo()
     assert path.read_bytes() == before
     assert json.loads(path.read_text())["looks"] == [{"date": "x", "evaluation_id": None}]

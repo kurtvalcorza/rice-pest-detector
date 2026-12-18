@@ -29,12 +29,22 @@ def _tree_digest(root: Path) -> str:
     return h.hexdigest()
 
 
-def _synthetic(root: Path) -> Path:
-    """Generate the dataset and refuse to go on without its SYNTHETIC marker: real data never enters CI."""
-    data = make_dataset(root, seed=SEED, per_class=PER_CLASS, size=SIZE)
+def _require_synthetic(data: Path) -> Path:
+    """Refuse a dataset root without the SYNTHETIC marker: real data never enters CI."""
     if not (data / MARKER).is_file():
         raise RuntimeError(f"{data} has no {MARKER} marker; the smoke test only runs on synthetic data")
     return data
+
+
+def _synthetic(root: Path) -> Path:
+    return _require_synthetic(make_dataset(root, seed=SEED, per_class=PER_CLASS, size=SIZE))
+
+
+def test_a_root_without_the_synthetic_marker_is_refused(tmp_path: Path):
+    data = make_dataset(tmp_path / "data", seed=SEED, per_class=1, size=SIZE)
+    (data / MARKER).unlink()  # stands in for a real dataset folder
+    with pytest.raises(RuntimeError, match=MARKER):
+        _require_synthetic(data)
 
 
 def test_generator_is_deterministic_for_a_seed_and_depends_on_it(tmp_path: Path):

@@ -64,6 +64,14 @@ Both rechecks were clean on the first run (200 of 200 sampled catches real, 2 of
 
 The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Three tests added after `3d3f9cc` (a ledger missing a key, and the ledger written as UTF-8 on Windows) bring the count to 774, confirmed by the run at `1249819`. The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
 
+## Independent review
+
+Three reads of the branch, each checked against the source before anything was changed:
+
+- **agy (Gemini 4 Hydrogen, a different vendor), whole branch before the history rewrite (`3d3f9cc` after it, same code):** 7 findings. Fixed: the ledger written in the locale's encoding (recording a look on Windows turned its "…" into byte 0x85), a ledger missing a key raising `KeyError`, the R24 figures mislabelled as capture sessions, J5 mixing two gaps, the evidence register's claim that no test annotation was read, the stale README count and this report's claim that F5 was pinned.
+- **Fable (same vendor, a second read), whole branch:** stopped early, as briefed, on the label audit's test-split rows. The owner then chose to publish validation rows only and to record the audit as the ledger's sixth look; the branch's history was rewritten before any push so no commit holds the test rows.
+- **Fable, code and tests at `1249819`:** 14 findings, 2 at P2. Fixed: the CLI's default source could not be read back by the committed-ledger test, so a new look now needs `--source path:line`; the UTF-8 test only held on Windows, and now pins the encoding of the read and the write on any machine (each removal was planted and caught, including with `PYTHONUTF8=1`); a mistyped ledger path started a new ledger, a missing input gave a traceback, a non-finite threshold recorded a new row every time and a malformed ledger crashed (all now refused); the ledger is written with LF endings; the smoke test's SYNTHETIC guard and the R24 measurement now assert something that can fail. Open (P3, follow-ups): action-pin forms the checker does not parse, an impossible date in a timestamp-shaped name raising `ValueError` in `group_sessions` (older code), `model.onnx` recorded as `null` raising `TypeError` (F5's root), split-v2 and parity property tests too loose to fail on their own (older tests catch both mutants), the Dart stamp test's fixture not separating the check order, and two recorders writing at once losing a look.
+
 ## Not checked
 
 - 30 of the 40 rules and 5 of the 9 integrity checks: the owner chose four groups, and the rest keep the checks they already had.
