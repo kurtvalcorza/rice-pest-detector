@@ -120,6 +120,13 @@ def test_ledger_missing_a_key_is_refused_by_name(tmp_path: Path, missing):
         check_test_look(path, _ident())
 
 
+def test_new_look_is_written_as_utf8_whatever_the_locale(tmp_path: Path):
+    # The committed ledger holds non-ASCII text; on Windows the default encoding is not UTF-8.
+    path = _ledger(tmp_path)
+    check_test_look(path, _ident(), new_look=True, purpose="label audit … résumé", model="m")
+    assert "résumé" in path.read_bytes().decode("utf-8")
+
+
 def test_missing_ledger_is_created_only_for_a_new_look(tmp_path: Path):
     path = tmp_path / "new.json"
     with pytest.raises(RuntimeError, match="not in the test-look ledger"):

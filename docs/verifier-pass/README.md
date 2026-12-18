@@ -26,7 +26,7 @@ F1 to F4 are each pinned by a strict xfail, and R32 by a skipped app test marked
 | F4 | I2 | `build-apk.yml` uses `actions/checkout@v7` and `actions/setup-java@v5`, tags not commits (`tests.yml` was pinned in this pass) | `tests/test_action_pins.py` |
 | R32 | R32 | The app loads a model without re-hashing it when its size and modified time match the saved stamp (`app/lib/model/model_registry.dart:131-142`); a file swapped with its time set back loads unverified | `app/test/model_stamp_test.dart` (skipped, DEFECT) |
 
-Measured, decision open: **R24.** On split v1 validation, 33 of the 40 capture sessions that hold two or more validation families fall in more than one calibration fold (201 families), so the out-of-fold thresholds and Platt fits were partly tuned on photos from the sessions they were scored on.
+Measured, decision open: **R24.** On split v1 validation, 25 of the 33 capture sessions that hold two or more validation families fall in more than one calibration fold (51 families); grouped the way split v2 groups (near-duplicates and capture sessions together), 33 of 40 groups do (201 families). So the out-of-fold thresholds and Platt fits were partly tuned on photos from the sessions they were scored on.
 
 ## Planted bugs
 
@@ -61,7 +61,7 @@ Both rechecks were clean on the first run (200 of 200 sampled catches real, 2 of
 | `tools/build_notebook.py --check-all` (Windows) | final | 8 of 14 match; the 6 seed-run folders differ only by line endings | 1 | |
 | mutmut | `35d27b1` | score 0.594 | 0 | 78 min |
 
-The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Two tests added after `4542bb1` (a ledger missing a key) bring the count to 773. The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
+The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Three tests added after `4542bb1` (a ledger missing a key, and the ledger written as UTF-8 on Windows) bring the count to 774. The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
 
 ## Not checked
 

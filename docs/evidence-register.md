@@ -4,7 +4,7 @@
 
 This register records how well the project's claims about its data and its three published models are supported. A **conjecture** is a claim the results support but whose deciding test has not run; an **open question** is a claim the data in hand cannot support either way. Levels follow the evidence ladder, each including the ones below it: **0** asserted (no figure, or no record behind the figure), **1** computed once, **2** reproduced by a reader other than the author, **3** stable across seeds with every threat checked or named, **4** tested on data not used to form the claim, with the prediction written first.
 
-This register is exploratory. It changes no pre-registered gate, rule or threshold; those stay in [evaluation-record.md](evaluation-record.md). No entry uses the locked test split as evidence. Three entries describe it: J6 rests on the test record of the look already taken (`runs/run-r50v5/test_metrics.json`), J7 on what the documents say about the looks, and J1 counts how many test **file names** share a capture session with training files (the split's structure, not its labels). No test image or test annotation was read.
+This register is exploratory. It changes no pre-registered gate, rule or threshold; those stay in [evaluation-record.md](evaluation-record.md). No entry uses the locked test split as evidence. Three entries describe it: J6 rests on the test record of the look already taken (`runs/run-r50v5/test_metrics.json`), J7 on what the documents say about the looks, and J1 counts how many test **file names** share a capture session with training files (the split's structure, not its labels). This register read no test image or test annotation itself. J3 cites the label audit, which did: it ran the three models on the 252 test images and compared them with the test labels, computing no metric. The test-look ledger does not list that run yet (an owner decision).
 
 All three published models were trained and selected on **split v1** (`manifest_sha256` `d505f2d6…`, frozen in `notebooks/split-v1/`), which let capture sessions cross splits. Split v2 fixed that; no model has been trained on it yet.
 
@@ -70,7 +70,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 ### J5. r50-v5 counts better than RF-DETR-M
 
 - **Level.** 2: every seed figure in the evaluation record was recomputed from the nine committed seed records (`docs/kaggle-runs/seed-runs/`), and two of them again by a second reader.
-- **Evidence.** r50-v5's validation count accuracy is 0.846 and 0.814 on two repeat seeds; RF-DETR-M's is 0.830 and 0.822. The gap between the published runs (−0.005 in mean, three photos) is inside r50-v5's seed range of 0.036.
+- **Evidence.** r50-v5's validation count accuracy is 0.846 and 0.814 on two repeat seeds; RF-DETR-M's is 0.830 and 0.822. The published runs differ by three photos (0.834 against 0.846, `docs/evaluation-record.md`, wave 2); the three-seed means differ by 0.005 (0.824 against 0.829, about 1.3 photos). Both gaps are inside r50-v5's seed range of 0.036.
 - **Not shown.** With three seeds per model, no difference in four-class mAP50 or crowded-tray error can reach p < 0.10, even where the ranges do not overlap.
 - **Why it matters.** It decides which model the app ships. The selection rules chose r50-v5, which stands as a rule outcome; the implied "it counts best" does not follow.
 - **Test.** Five more seeds per architecture on the same split, compared with a paired test fixed in advance.
