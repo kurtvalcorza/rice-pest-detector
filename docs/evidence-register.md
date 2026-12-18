@@ -1,6 +1,6 @@
 # Evidence register
 
-**Status:** first version, 2026-12-18, written against commit `35d27b1` (branch `mlops/e2e-2026-12-18`). Aggregate figures only.
+**Status:** first version, 2026-12-18, written against commit `5d2f00d` (branch `mlops/e2e-2026-12-18`). Aggregate figures only.
 
 This register records how well the project's claims about its data and its three published models are supported. A **conjecture** is a claim the results support but whose deciding test has not run; an **open question** is a claim the data in hand cannot support either way. Levels follow the evidence ladder, each including the ones below it: **0** asserted (no figure, or no record behind the figure), **1** computed once, **2** reproduced by a reader other than the author, **3** stable across seeds with every threat checked or named, **4** tested on data not used to form the claim, with the prediction written first.
 

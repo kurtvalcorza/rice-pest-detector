@@ -15,13 +15,13 @@ A verifier pass checks whether the code does what the project says it does. It s
 
 ## Defects found
 
-F1 to F4 are each pinned by a strict xfail, and R32 by a skipped app test marked DEFECT, so fixing one turns its test from expected-fail to pass. F5 was found unpinned (its test counted the crash as "not verified"); it is fixed in `62a3c76`, and its test now fails on a crash. F1 to F4 and R32 stay open.
+F1 to F4 are each pinned by a strict xfail, and R32 by a skipped app test marked DEFECT, so fixing one turns its test from expected-fail to pass. F5 was found unpinned (its test counted the crash as "not verified"); it is fixed in `e3c59c8`, and its test now fails on a crash. F1 to F4 and R32 stay open.
 
 | ID | Rule | Defect | Test |
 | :-- | :-- | :-- | :-- |
 | F1 | R18 | A Kaggle `run_summary.json` without its `best.pt` entry still verifies | `tests/test_verify_kaggle_run_artifacts.py` |
 | F3 | I5 | A crash during writes 2 to 5 of `manifest.prepare` leaves the new split manifest beside the old annotations; a write cut mid-file leaves truncated JSON | `tests/test_manifest_crash.py` |
-| F5 | R18 | A summary without the `model.onnx` entry makes the verifier raise `KeyError` instead of reporting FAILED. Fixed in `62a3c76` (also `null`, which raised `TypeError`): both report FAILED | `tests/test_verify_kaggle_run_artifacts.py` |
+| F5 | R18 | A summary without the `model.onnx` entry makes the verifier raise `KeyError` instead of reporting FAILED. Fixed in `e3c59c8` (also `null`, which raised `TypeError`): both report FAILED | `tests/test_verify_kaggle_run_artifacts.py` |
 | F2 | R26 | `_iou` returns 1.0 for two zero-area boxes anywhere (`tools/export_onnx.py:92`) | `tests/test_parity_properties.py` |
 | F4 | I2 | `build-apk.yml` uses `actions/checkout@v7` and `actions/setup-java@v5`, tags not commits (`tests.yml` was pinned in this pass) | `tests/test_action_pins.py` |
 | R32 | R32 | The app loads a model without re-hashing it when its size and modified time match the saved stamp (`app/lib/model/model_registry.dart:131-142`); a file swapped with its time set back loads unverified | `app/test/model_stamp_test.dart` (skipped, DEFECT) |
@@ -38,7 +38,7 @@ mutmut 3.10.0 over 14 rule-enforcing modules (5,467 mutants), leaving out the te
 
 | Commit | Killed | Timeout | Survived | No test | Score |
 | :-- | --: | --: | --: | --: | --: |
-| `35d27b1`, before this pass's tests | 3,244 | 2 | 1,342 | 879 | 0.594 |
+| `5d2f00d`, before this pass's tests | 3,244 | 2 | 1,342 | 879 | 0.594 |
 | final commit | running | | | | |
 
 Both rechecks were clean on the first run (200 of 200 sampled catches real, 2 of 2 timeouts real). `sessions.py` had no survivors and `split.py` seven. The weakest files were `verify_kaggle_run.py` (497 survivors), `train.py` (242), `manifest.py` (135) and `metrics.py` (70); no test reaches `check_lock_coverage.py`, and 459 mutants of `calibrate_scores.py` had no test. Possible gaps for R5, R6, R8, R9, R13, R14 and R31 are being confirmed one mutant at a time in the rerun.
@@ -53,25 +53,25 @@ Both rechecks were clean on the first run (200 of 200 sampled catches real, 2 of
 
 | Command | Commit | Result | Exit code | Time |
 | :-- | :-- | :-- | :-- | :-- |
-| `pytest -q` (Linux, WSL) | `35d27b1` | 659 passed, 1 skipped | 0 | 222 s |
-| `pytest -q` (Windows) | `35d27b1` + CI smoke test | 662 passed, 1 skipped | 0 | 815 s |
-| `pytest` (Windows) | `c3be426` | 771 passed, 1 skipped, 12 xfailed | 0 | 1,091 s |
-| `pytest` (Windows) | `af5c12b` | 774 passed, 1 skipped, 12 xfailed | 0 | 992 s |
-| `pytest` (Windows) | `a3e62db`, final | 816 passed, 1 skipped, 12 xfailed | 0 | 697 s |
-| `flutter test` in `app/` | `35d27b1` | 172 passed | 0 | |
-| `flutter test` in `app/` | `a3e62db`, final | 200 passed, 1 skipped | 0 | |
-| `tools/build_notebook.py --check-all` (Windows) | `a3e62db`, final | 8 of 14 match; the 6 seed-run folders differ only by line endings | 1 | |
-| mutmut | `35d27b1` | score 0.594 | 0 | 78 min |
+| `pytest -q` (Linux, WSL) | `5d2f00d` | 659 passed, 1 skipped | 0 | 222 s |
+| `pytest -q` (Windows) | `5d2f00d` + CI smoke test | 662 passed, 1 skipped | 0 | 815 s |
+| `pytest` (Windows) | `4c48d7e` | 771 passed, 1 skipped, 12 xfailed | 0 | 1,091 s |
+| `pytest` (Windows) | `dc70c7d` | 774 passed, 1 skipped, 12 xfailed | 0 | 992 s |
+| `pytest` (Windows) | `34881c6`, final | 816 passed, 1 skipped, 12 xfailed | 0 | 697 s |
+| `flutter test` in `app/` | `5d2f00d` | 172 passed | 0 | |
+| `flutter test` in `app/` | `34881c6`, final | 200 passed, 1 skipped | 0 | |
+| `tools/build_notebook.py --check-all` (Windows) | `34881c6`, final | 8 of 14 match; the 6 seed-run folders differ only by line endings | 1 | |
+| mutmut | `5d2f00d` | score 0.594 | 0 | 78 min |
 
-The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Three tests added after `c3be426` (a ledger missing a key, and the ledger written as UTF-8 on Windows) bring the count to 774, confirmed by the run at `af5c12b`; the review fixes and P3 follow-ups add 42 more (816 at `a3e62db`). The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
+The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Three tests added after `4c48d7e` (a ledger missing a key, and the ledger written as UTF-8 on Windows) bring the count to 774, confirmed by the run at `dc70c7d`; the review fixes and P3 follow-ups add 42 more (816 at `34881c6`). The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
 
 ## Independent review
 
 Three reads of the branch, each checked against the source before anything was changed:
 
-- **agy (Gemini 4 Hydrogen, a different vendor), whole branch before the history rewrite (`c3be426` after it, same code):** 7 findings. Fixed: the ledger written in the locale's encoding (recording a look on Windows turned its "…" into byte 0x85), a ledger missing a key raising `KeyError`, the R24 figures mislabelled as capture sessions, J5 mixing two gaps, the evidence register's claim that no test annotation was read, the stale README count and this report's claim that F5 was pinned.
+- **agy (Gemini 4 Hydrogen, a different vendor), whole branch before the history rewrite (`4c48d7e` after it, same code):** 7 findings. Fixed: the ledger written in the locale's encoding (recording a look on Windows turned its "…" into byte 0x85), a ledger missing a key raising `KeyError`, the R24 figures mislabelled as capture sessions, J5 mixing two gaps, the evidence register's claim that no test annotation was read, the stale README count and this report's claim that F5 was pinned.
 - **Fable (same vendor, a second read), whole branch:** stopped early, as briefed, on the label audit's test-split rows. The owner then chose to publish validation rows only and to record the audit as the ledger's sixth look; the branch's history was rewritten before any push so no commit holds the test rows.
-- **Fable, code and tests at `af5c12b`:** 14 findings, 2 at P2. Fixed: the CLI's default source could not be read back by the committed-ledger test, so a new look now needs `--source path:line`; the UTF-8 test only held on Windows, and now pins the encoding of the read and the write on any machine (each removal was planted and caught, including with `PYTHONUTF8=1`); a mistyped ledger path started a new ledger, a missing input gave a traceback, a non-finite threshold recorded a new row every time and a malformed ledger crashed (all now refused); the ledger is written with LF endings; the smoke test's SYNTHETIC guard and the R24 measurement now assert something that can fail. P3 follow-ups, all fixed: action-pin forms the checker did not parse (`fd1ba10`), an impossible date in a timestamp-shaped name raising `ValueError` in `group_sessions` (`276173d`), `model.onnx` recorded as `null` or missing raising instead of FAILED (`62a3c76`, F5), split-v2 (`77aba40`) and parity (`1d68cb7`) property tests too loose to fail on their own, the Dart stamp test's fixture not separating the check order (`efb042c`), and two recorders writing at once losing a look (`f63a2c7`).
+- **Fable, code and tests at `dc70c7d`:** 14 findings, 2 at P2. Fixed: the CLI's default source could not be read back by the committed-ledger test, so a new look now needs `--source path:line`; the UTF-8 test only held on Windows, and now pins the encoding of the read and the write on any machine (each removal was planted and caught, including with `PYTHONUTF8=1`); a mistyped ledger path started a new ledger, a missing input gave a traceback, a non-finite threshold recorded a new row every time and a malformed ledger crashed (all now refused); the ledger is written with LF endings; the smoke test's SYNTHETIC guard and the R24 measurement now assert something that can fail. P3 follow-ups, all fixed: action-pin forms the checker did not parse (`faea92a`), an impossible date in a timestamp-shaped name raising `ValueError` in `group_sessions` (`4ca0b20`), `model.onnx` recorded as `null` or missing raising instead of FAILED (`e3c59c8`, F5), split-v2 (`eadda6e`) and parity (`653e27c`) property tests too loose to fail on their own, the Dart stamp test's fixture not separating the check order (`3a14eae`), and two recorders writing at once losing a look (`e1a83e4`).
 
 ## Not checked
 
