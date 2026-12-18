@@ -55,13 +55,13 @@ Both rechecks were clean on the first run (200 of 200 sampled catches real, 2 of
 | :-- | :-- | :-- | :-- | :-- |
 | `pytest -q` (Linux, WSL) | `35d27b1` | 659 passed, 1 skipped | 0 | 222 s |
 | `pytest -q` (Windows) | `35d27b1` + CI smoke test | 662 passed, 1 skipped | 0 | 815 s |
-| `pytest` (Windows) | `4542bb1` | 771 passed, 1 skipped, 12 xfailed | 0 | 1,091 s |
+| `pytest` (Windows) | `3d3f9cc` | 771 passed, 1 skipped, 12 xfailed | 0 | 1,091 s |
 | `flutter test` in `app/` | `35d27b1` | 172 passed | 0 | |
 | `flutter test` in `app/` | final | 199 passed, 1 skipped | 0 | |
 | `tools/build_notebook.py --check-all` (Windows) | final | 8 of 14 match; the 6 seed-run folders differ only by line endings | 1 | |
 | mutmut | `35d27b1` | score 0.594 | 0 | 78 min |
 
-The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Three tests added after `4542bb1` (a ledger missing a key, and the ledger written as UTF-8 on Windows) bring the count to 774. The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
+The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Three tests added after `3d3f9cc` (a ledger missing a key, and the ledger written as UTF-8 on Windows) bring the count to 774. The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
 
 ## Not checked
 

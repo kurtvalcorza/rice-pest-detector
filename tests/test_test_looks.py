@@ -162,7 +162,8 @@ def test_crash_while_recording_a_look_leaves_the_ledger_whole(tmp_path: Path, mo
 def test_committed_ledger_is_split_v1_and_cites_its_sources():
     ledger = json.loads((ROOT / "data" / "test_looks.json").read_text(encoding="utf-8"))
     assert ledger["schema_version"] == 1 and ledger["split_manifest_sha256"] == V1
-    assert len(ledger["looks"]) == 5  # docs/model-cards/r50-v5.md: "evaluated five times"
+    # five evaluations (docs/model-cards/r50-v5.md: "evaluated five times") and the 2026-12-18 label audit
+    assert len(ledger["looks"]) == 6
     for row in ledger["looks"]:
         assert set(row) >= {"date", "evaluation_id", "model", "purpose", "source"}
         doc, line = row["source"].rsplit(":", 1)

@@ -60,6 +60,14 @@
    "purpose": "post-hoc comparison by owner exception, threshold 0.50; not used to choose a model",
    "source": "docs/evaluation-record.md:359",
    "note": "Beyond rule C. evaluation_id is copied from the evaluation block of runs/run-dfine-l/test_metrics.json (its protocol field: post-hoc owner exception 2026-10-18)."
+  },
+  {
+   "date": "2026-12-18",
+   "evaluation_id": null,
+   "model": "r50-v5, RF-DETR-M, D-FINE-L (published ONNX files)",
+   "purpose": "label audit: predictions on the 252 test images compared with the test labels; no metric computed, not used to choose or tune a model",
+   "source": "docs/label-audit-2026-12-18.md:11",
+   "note": "Recorded as a look by owner decision (2026-12-19), although no score was computed: every pass of a model over the test split is listed. evaluation_id is null because evaluate was not run; the ONNX SHA-256s are in the source. The audit's test rows are not published."
   }
  ]
 }
