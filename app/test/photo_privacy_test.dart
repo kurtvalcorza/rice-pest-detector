@@ -130,6 +130,7 @@ Uint8List dirtyPng() {
     ...pngChunk('tEXt', ascii('Comment\x00FAKETEXT')),
     ...pngChunk('iTXt', ascii('Comment\x00\x00\x00\x00\x00FAKEITXT')),
     ...pngChunk('zTXt', ascii('Comment\x00\x00FAKEZTXT')), // not valid zlib: never decoded, only dropped
+    ...pngChunk('tIME', [0x07, 0xEA, 1, 2, 3, 4, 5]), // last modified 2026-01-02 03:04:05
     ...png.sublist(33),
   ]);
 }
@@ -221,12 +222,12 @@ void main() {
   });
 
   group('PNG', () {
-    test('eXIf, tEXt, zTXt and iTXt chunks are removed; IDAT and pixels unchanged', () {
+    test('eXIf, tEXt, zTXt, iTXt and tIME chunks are removed; IDAT and pixels unchanged', () {
       final dirty = dirtyPng();
-      expect(pngChunks(dirty), containsAll(['eXIf', 'tEXt', 'iTXt', 'zTXt']));
+      expect(pngChunks(dirty), containsAll(['eXIf', 'tEXt', 'iTXt', 'zTXt', 'tIME']));
       final r = stripPhotoMetadata(dirty);
       expect(r.stripped, isTrue);
-      expect(pngChunks(r.bytes), isNot(anyOf(contains('eXIf'), contains('tEXt'), contains('iTXt'), contains('zTXt'))));
+      expect(pngChunks(r.bytes), isNot(anyOf(contains('eXIf'), contains('tEXt'), contains('iTXt'), contains('zTXt'), contains('tIME'))));
       expect(pngChunks(r.bytes), ['IHDR', 'IDAT', 'IEND']);
       expect(pngData(r.bytes, 'IDAT'), pngData(dirty, 'IDAT'));
       for (final t in fakeText) {

@@ -7,8 +7,9 @@
 // can name its maker but holds no date, place or serial; the app's decoder does not apply it, so the model
 // sees the same pixels). EXIF is replaced by a minimal block holding only the Orientation tag, which the
 // decoder applies; XMP, IPTC (APP13), other APP2 data (MPF) and other APPn segments, comments and anything
-// after EOI (maker trailers, embedded videos) are dropped. PNG: eXIf, tEXt, zTXt and iTXt chunks are dropped (the app's PNG decoder does not read eXIf,
-// so orientation is unaffected) and everything after IEND. Nothing is re-encoded.
+// after EOI (maker trailers, embedded videos) are dropped. PNG: eXIf, tEXt, zTXt, iTXt and tIME
+// (last-modified time) chunks are dropped (the app's PNG decoder does not read eXIf, so orientation is
+// unaffected) and everything after IEND. Nothing is re-encoded.
 //
 // Any other format, or a file that does not parse, is returned as given and reported not stripped:
 // the app keeps it so the count still works, but never attaches it to a share.
@@ -174,7 +175,7 @@ Uint8List _stripJpeg(Uint8List b) {
   return result;
 }
 
-const _pngDropped = {'eXIf', 'tEXt', 'zTXt', 'iTXt'};
+const _pngDropped = {'eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME'};
 
 Uint8List _stripPng(Uint8List b) {
   final out = BytesBuilder(copy: false)..add(Uint8List.sublistView(b, 0, 8));
