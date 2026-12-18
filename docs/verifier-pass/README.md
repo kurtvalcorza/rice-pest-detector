@@ -1,6 +1,6 @@
 # Verifier pass, December 2026
 
-**Status:** 2026-12-19, on branch `mlops/e2e-2026-12-18`. Two rows below are still running: the full suite at the final commit and the mutation rerun. This file is updated when they finish.
+**Status:** 2026-12-19, on branch `mlops/e2e-2026-12-18`. The mutation rerun on the final commit is still running; its row is updated when it finishes.
 
 A verifier pass checks whether the code does what the project says it does. It states the rules, tests the ones the owner chose with the cheapest tool that could break them, plants bugs to show the tests catch them, measures the suite with mutation testing, and ends with an independent review. The rule list is [rules-2026-12-18.md](rules-2026-12-18.md): 40 rules (R1–R40) and 9 integrity checks (I1–I9), each with the file and line that enforces it, read at `f54932e`.
 
@@ -15,7 +15,7 @@ A verifier pass checks whether the code does what the project says it does. It s
 
 ## Defects found
 
-Each is pinned by a test that fails while the defect is there (a strict xfail, or a skipped app test marked DEFECT), so fixing it turns a test from expected-fail to pass. None is fixed in this pass.
+F1 to F4 are each pinned by a strict xfail, and R32 by a skipped app test marked DEFECT, so fixing one turns its test from expected-fail to pass. F5 is not pinned: its test counts the crash as "not verified" and passes while the defect is there. None is fixed in this pass.
 
 | ID | Rule | Defect | Test |
 | :-- | :-- | :-- | :-- |
@@ -55,13 +55,13 @@ Both rechecks were clean on the first run (200 of 200 sampled catches real, 2 of
 | :-- | :-- | :-- | :-- | :-- |
 | `pytest -q` (Linux, WSL) | `35d27b1` | 659 passed, 1 skipped | 0 | 222 s |
 | `pytest -q` (Windows) | `35d27b1` + CI smoke test | 662 passed, 1 skipped | 0 | 815 s |
-| `pytest -q` (Windows) | final | running | | |
+| `pytest` (Windows) | `4542bb1` | 771 passed, 1 skipped, 12 xfailed | 0 | 1,091 s |
 | `flutter test` in `app/` | `35d27b1` | 172 passed | 0 | |
 | `flutter test` in `app/` | final | 199 passed, 1 skipped | 0 | |
 | `tools/build_notebook.py --check-all` (Windows) | final | 8 of 14 match; the 6 seed-run folders differ only by line endings | 1 | |
 | mutmut | `35d27b1` | score 0.594 | 0 | 78 min |
 
-The one skipped Python test needs a GPU. The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
+The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Two tests added after `4542bb1` (a ledger missing a key) bring the count to 773. The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
 
 ## Not checked
 

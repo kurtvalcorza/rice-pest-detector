@@ -110,6 +110,16 @@ def test_ledger_belongs_to_one_split(tmp_path: Path):
         check_test_look(_ledger(tmp_path), _ident(manifest_sha256="e" * 64), new_look=True, purpose="p")
 
 
+@pytest.mark.parametrize("missing", ["split_manifest_sha256", "looks"])
+def test_ledger_missing_a_key_is_refused_by_name(tmp_path: Path, missing):
+    path = _ledger(tmp_path)
+    data = json.loads(path.read_text())
+    del data[missing]
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match=missing):
+        check_test_look(path, _ident())
+
+
 def test_missing_ledger_is_created_only_for_a_new_look(tmp_path: Path):
     path = tmp_path / "new.json"
     with pytest.raises(RuntimeError, match="not in the test-look ledger"):

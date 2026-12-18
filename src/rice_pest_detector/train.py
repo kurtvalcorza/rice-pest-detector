@@ -335,6 +335,9 @@ def check_test_look(ledger_path: Path, identity: dict, *, new_look: bool = False
         ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
         if ledger.get("schema_version") != TEST_LOOKS_SCHEMA:
             raise ValueError(f"{ledger_path}: unsupported schema_version {ledger.get('schema_version')!r}")
+        for key in ("split_manifest_sha256", "looks"):
+            if key not in ledger:
+                raise ValueError(f"{ledger_path}: the ledger has no {key!r}")
     else:
         ledger = {"schema_version": TEST_LOOKS_SCHEMA, "split_manifest_sha256": identity["manifest_sha256"],
                   "looks": []}
