@@ -1,0 +1,209 @@
+# Module 9. Operate: the MLOps stages around a model (about 60–90 minutes)
+
+Modules 6 to 8 were about code. This module is about everything around a trained model: the data it learnt from, its labels, its runs, its checks, its release and what happens after. You follow one thread through ten stages, using this repository's real records from its December 2026 MLOps run, and at each stage you check one record against another yourself. You train nothing and download no data.
+
+**Passing tests show that the code does what its written contract says. They do not show that the model is accurate, validated in the field or suitable for decisions about crops.** This repository is a teaching demo; nothing here has been validated in the field. The records you read say the same, and a complete set of records does not change it.
+
+> [!WARNING]
+> **This module is a draft.** Every command on this page was run, but step 10, where you hand the skills to your agent, has not yet been walked with an agent. If a step differs from the page, please tell us (see [Getting help](../workshop-setup.md#getting-help)).
+
+## Before you start
+
+This module stands on its own, but it is easier after [Modules 6 and 7](README.md): it reuses the words *planted bug*, *mutation check* and *evidence*. **You need** [Git](../setup.md#git), [`uv`](../setup.md#uv-and-spec-kit) and your clone of this repository. You do not need a GPU, the dataset, model weights, Flutter or a GitHub account. A [coding agent](../setup.md#an-ai-coding-agent) is needed only for step 10.
+
+**Agents.** Any coding agent you are allowed to use works. Where this page names agents, it names them only as examples, in alphabetical order (for example Antigravity, Claude Code, Codex). Naming them is not a recommendation or an endorsement; see the note in [setup.md, "An AI coding agent"](../setup.md#an-ai-coding-agent).
+
+**The commands** run from the root of your clone, and are the same in PowerShell and in bash. Nothing here changes a file in your clone. Keep your notes in `../agents-practice/advanced-evidence/m9/trace.md`: for each step, the command, its output and one sentence on what it shows.
+
+**Tested with:** Windows 11, 2026-12-19, `uv` 0.13.15 and Git. The optional PyTorch step was run in an environment with `requirements.txt` installed (CPU-only PyTorch).
+
+## What you will learn
+
+- **MLOps as a chain of records.** Each stage leaves a file that the next stage cites. You can check a claim by following the chain, without trusting anyone's summary of it.
+- **One content hash per data version.** The split manifest's hash ties the data to every run, test look and release that used it. A relabel or a rebuild makes a new hash.
+- **Labels are evidence too.** A model disagreeing with a label is a question for an expert, not a correction.
+- **A check counts once it has caught something.** The code checks plant bugs, and a known defect is pinned by a test that is expected to fail.
+- **A release is a record that can fail.** One of the three published models fails its release check, and the record says why.
+- **Seven reusable skills.** This repository carries copies of the skills its run was checked with, in [`.claude/skills/`](../../.claude/skills/ml-lifecycle/SKILL.md) and, byte for byte the same, in `.agents/skills/`. Your agent can read them.
+
+## The ten stages
+
+The map is the [ml-lifecycle skill](../../.claude/skills/ml-lifecycle/SKILL.md). Each stage names the skill that holds its method and the record it left here:
+
+| Stage | Question | Record in this repository | Step |
+| :-- | :-- | :-- | :-- |
+| 1. Data | Which data, under what terms? | [dataset-card.md](../dataset-card.md) | 1 |
+| 2. Labels | Which labels may be wrong? | [label-audit-2026-12-18.md](../label-audit-2026-12-18.md) | 3 |
+| 3. Compute | Where does training run? | `notebooks/` | 4 |
+| 4. Tracking | Which run used which data? | `runs/` | 2 |
+| 5. CI smoke | Does the pipeline still run? | `tests/test_pipeline_smoke.py` | 4 |
+| 6. Code checks | Does the code do what it claims? | [verifier-pass/README.md](../verifier-pass/README.md) | 5 |
+| 7. Claim checks | Do the results support what we say? | [evidence-register.md](../evidence-register.md) | 6 |
+| 8. Release | Is this model fit to ship? | `releases/*/release.json` | 7 |
+| 9. Upstream watch | Has anything it depends on changed? | `models/dependabot/` | 8 |
+| 10. Field | How does it do on real photos? | [designs/field-monitoring.md](../designs/field-monitoring.md) | 8 |
+
+## Step 1. Data: check the card's hash against the manifest (10 minutes)
+
+Open the [dataset card](../dataset-card.md) and read its first table, "Identity and version (DC1)". The content hash there is meant to pin one version of the data: the split manifest in `data/`. Do not trust it; recompute it.
+
+```bash
+uv run --no-project --python 3.12 python workshop/advanced/m9/records.py hash data/split_manifest.json
+git grep -n b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996 -- docs/dataset-card.md
+```
+
+`records.py hash` uses the same rule as `_sha256_json` in `src/rice_pest_detector/train.py`, without importing PyTorch.
+
+**Expected:** the first command prints `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996`. The second finds it twice in the card: line 13 (DC1) and line 157 (the change log, "split v2"). The card describes the data you have. Read the card's "What the hash covers": it is a hash of the manifest's content, not of the file's bytes, so reformatting the file would not change it.
+
+## Step 2. Tracking: follow the hash to the runs and releases (10 minutes)
+
+The published models were not trained on this version. They were trained on split v1, which is frozen in `notebooks/split-v1/`. Hash it, then find every record that cites that hash:
+
+```bash
+uv run --no-project --python 3.12 python workshop/advanced/m9/records.py hash notebooks/split-v1/data/split_manifest.json
+git grep -l d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061 -- runs releases data
+```
+
+**Expected:** `d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061`, then 12 files: `data/test_looks.json`, the three `releases/*/release.json`, `runs/README.md`, four `runs/run-*/config.json` and three `runs/run-*/test_metrics.json`. That list is the thread: each run's configuration, each test look and each release names the data version it came from. The dataset card says the same in words: the published models were trained on v1, which let capture sessions cross splits, and no model has been trained on v2 yet.
+
+## Step 3. Labels: read a suspect and its decision (10 minutes)
+
+The [label audit](../label-audit-2026-12-18.md) ran the three published models over the v1 validation and test photos and listed every place where they disagree with a label. Read the top validation row:
+
+```bash
+uv run --no-project --python 3.12 python workshop/advanced/m9/records.py suspect 1
+git grep -n "No label is changed" -- docs/decisions.md
+```
+
+**Expected:** row 1 is a `missed_label` in `val`: all three models (`models_agreeing: 3`) found a `RBB_FEMALE` at score `0.949` where no label is. The second command finds line 26 of the decision log, which ends: "No label is changed until a pest expert adjudicates the ranked list, and no test-split metric was computed." So the row is a question, not an error: maybe an insect nobody labelled, maybe something else. Only the expert's answer turns it into a correction, and that answer would make a new data version with a new hash (step 1). The [label-audit skill](../../.claude/skills/label-audit/SKILL.md), "Rules that hold throughout", says why the agent ranks and a person decides.
+
+## Step 4. Compute and CI smoke: does the pipeline still run? (10 minutes)
+
+Training ran on hosted GPUs from the notebooks in `notebooks/`; that costs money and time, so a broken pipeline should be found before it. The smoke test does that on a CPU, with synthetic photos, on every push. See how CI runs it:
+
+```bash
+git grep -n test_pipeline_smoke -- .github/workflows/tests.yml
+```
+
+**Expected:** two lines. Line 40 runs the main suite with `--ignore=tests/test_pipeline_smoke.py`; line 51 runs `python -m pytest -q --durations=5 tests/test_pipeline_smoke.py` as its own step, "Pipeline smoke test (synthetic data, CPU)". Read the docstring at the top of `tests/test_pipeline_smoke.py`: generate, build the manifest, train a tiny model for one epoch, export, check parity. It proves the chain runs. It says nothing about accuracy.
+
+**Optional, needs PyTorch.** If you have installed `requirements.txt` ([setup.md, Python tools and tests](../setup.md#python-tools-and-tests)), run it yourself. It downloads nothing beyond that install.
+
+```bash
+python -m pytest -q tests/test_pipeline_smoke.py
+```
+
+**Expected:** four dots, `....`, and exit code 0: all four smoke tests passed. The repository's `pyproject.toml` already adds `-q`, so with a second `-q` pytest prints no summary line. To see an exit code: `echo $?` in bash, `$LASTEXITCODE` in PowerShell.
+
+## Step 5. Code checks: find a defect and the test that pins it (10 minutes)
+
+Open the [verifier pass report](../verifier-pass/README.md) and read "Defects found". F4 says that `build-apk.yml` uses GitHub Actions by tag, not by commit. A tag can be moved to other code; a commit cannot. The defect is not fixed yet, but it is pinned by a test that is expected to fail:
+
+```bash
+uv run --no-project --python 3.12 --with pytest python -m pytest tests/test_action_pins.py -q -rx -p no:cacheprovider
+```
+
+**Expected:** a row of 20 dots and one `x` (20 passed, 1 expected failure), exit code 0, and the summary line `XFAIL tests/test_action_pins.py::test_every_action_is_pinned_to_a_commit[build-apk.yml] - I2: build-apk.yml uses actions/checkout@v7 and actions/setup-java@v5 (tags)`. The test is a *strict* expected failure: the day someone pins those actions, it passes, strict mode turns that into a failure, and the person must remove the mark. So the defect cannot be fixed, or quietly unfixed, without the test saying so.
+
+Then read "Mutation testing" in the same report. Before this pass's tests, at commit `35d27b1`, mutmut's score over 14 rule-enforcing modules was **0.594**: of 5,467 planted changes, 3,244 were caught by a failing test and 2 by a timeout. The rerun on the final commit was still running when this page was written; the report has the current state.
+
+## Step 6. Claim checks and test looks: trace one claim (10 minutes)
+
+The [evidence register](../evidence-register.md) grades each claim about the data and models on a ladder from 0 (asserted) to 4 (tested). Find J7 in its summary table: "r50-v5's test result was the split's single prospective look", level 0, "contradicted by the docs' own count". Its deciding record is the test-look ledger:
+
+```bash
+uv run --no-project --python 3.12 python workshop/advanced/m9/records.py looks
+```
+
+**Expected:** `split manifest d505f2d6..., 6 looks`, then six looks from 2026-10-13 to 2026-12-18. r50-v5's look, "rule C: the single test look for the chosen model", is number 3, not number 1. Two earlier looks are by r18-1, and the second of them (picking workshop sample photos) was outside the rules. The sixth is the label audit of step 3, which ran the models on the test photos but computed no score. Every look is spent for a reason, and the ledger says which one. From here on, `tools/test_look.py` refuses a test evaluation that is not in the ledger.
+
+## Step 7. Release: read a record, and see one model fail its gate (10 minutes)
+
+Each published model has a `release.json`: the code commit, the data hash from step 2, the weight hashes, export parity, calibration, pointers to the two passes, the licence, the registry and an approval that is still empty. Check two of them with the release-gate skill's own script:
+
+```bash
+uv run --no-project --python 3.12 python .claude/skills/release-gate/scripts/release.py check releases/r50-v5/release.json --root .
+uv run --no-project --python 3.12 python .claude/skills/release-gate/scripts/release.py check releases/d-fine-l/release.json --root .
+```
+
+**Expected:** both exit 1. For r50-v5, one problem: `weights[0].path: releases/r50-v5/rice-pest-r50-v5.onnx does not exist under .` The weights are never committed (`releases/README.md`, "Weights"), so in a clone every record reports them missing; that is the clone, not the model. D-FINE-L has a second problem, `export_parity: max_abs_diff 0.0029486914912051354 exceeds tolerance 0.001`, and a warning that its calibration was fitted on a file that does not ship. The ONNX export's scores differ from PyTorch's by up to 2.95e-3, about three times the tolerance. The owner waived that on 2026-10-18 (the decision log, "D-FINE-L's 1e-3 parity score tolerance is waived"), but the gate still says FAIL: a waiver is a person's decision, written down, not a pass. On Windows the first line prints the path with `\`.
+
+## Step 8. Upstream watch and the field (5 minutes)
+
+Two stages have records but nothing to run here.
+
+- **Upstream watch.** Read [models/dependabot/README.md](../../models/dependabot/README.md). Each published model has a manifest naming the base checkpoint it was fine-tuned from (pinned to a commit) and the dataset it was trained on, so a withdrawn checkpoint or a changed licence can be noticed. Read "What is not covered": no lock file describes the packages that built the models, so a clean check says nothing about vulnerable packages.
+- **Field.** Read section 5 of the [field monitoring design](../designs/field-monitoring.md). Nothing is built. It recommends that nothing leaves the phone unless the user exports a summary by hand, and every trigger in section 6 opens a question for a person; none changes a model.
+
+**Expected:** you can say, for each, what it would notice and what it cannot.
+
+## Step 9. Put the thread together (5 minutes)
+
+In `trace.md`, write the chain for r50-v5 in one line per link: data version (step 2), the runs that cite it, its test look (step 6), its release record and what that record still lacks (step 7). Then mark each link with how you checked it: recomputed, found by `git grep`, or only read.
+
+**Expected:** every link names a file. The links you only read are the ones you are still trusting.
+
+## Step 10. Give the skills to your agent (10 minutes)
+
+The seven skills in `.claude/skills/` and `.agents/skills/` are the methods behind these records, cleaned for a public repository. Agents that read skill folders can use them; others can be pointed at the file. A prompt that works:
+
+> Read .claude/skills/release-gate/SKILL.md. Using its script, check releases/rf-detr-m/release.json from the repository root, without changing any file. Tell me every problem and warning it reports, which of them come from this clone rather than from the model, and what step 5 of the skill says must happen before anything is published.
+
+**Expected:** the agent runs the same `release.py check` as step 7, reports only the missing weights file, and says the record needs a person's approval and registry choice, written into `approval` and `registry`, before `check --stage publish` can pass; an agent never approves. Run the command yourself and compare: an agent's account of a check is a claim, and the output is the evidence.
+
+Check your notes against the [evidence checklist](evidence-checklist.md#module-9-operate), and write your answers to the reflection questions into `reflection.md`.
+
+## If something does not work
+
+- **`git grep` finds nothing.** Run it from the root of your clone, and copy the whole hash: a typo gives no match and exit 1.
+- **`records.py hash` prints a different hash.** Check `git status`: a changed `data/split_manifest.json` is a different data version. `git restore data/split_manifest.json` puts it back.
+- **`release.py check` reports more problems than the page.** Check that you ran it on the committed record (`git status` is clean) and passed `--root .`.
+- **`uv` downloads Python the first time.** That is expected; later runs reuse it.
+- **The optional smoke test fails with `ModuleNotFoundError: torch`.** It needs the full install; skip it, the rest of the module does not need it.
+
+## Reflection
+
+Write your answers in `reflection.md`, then compare.
+
+<details>
+<summary>1. The dataset card's hash matched. What does that show, and what does it not?</summary>
+
+That the card describes the committed manifest: the same files, boxes and split assignments. It does not show that the labels are right (step 3), that the split keeps capture sessions apart well enough, or that the photos represent real traps. A hash pins a version; it says nothing about its quality.
+</details>
+
+<details>
+<summary>2. Three models agreed on a missed label at 0.949. Why is it still not an error?</summary>
+
+The three models were trained on the same data, so they can share the same mistake; their agreement is not independent evidence (the decision log says so). Only a person with authority, here a pest expert, can decide. Changing the label because the models said so would also tune the data to the models.
+</details>
+
+<details>
+<summary>3. Why is a known defect pinned by a strict expected failure, rather than just written in a report?</summary>
+
+A report is read once; a test runs on every push. The strict mark makes both directions visible: the defect is still there (the test fails as expected), or it was fixed (the test passes and strict mode fails the run until someone updates it).
+</details>
+
+<details>
+<summary>4. The ledger lists six looks at a test split meant to be used once. What does that do to the test figures?</summary>
+
+Each look that could influence a choice makes the test figures less of an unseen test. The ledger records why each look was spent, so a reader can judge: one rule look for the chosen model, two comparisons that chose nothing, one look outside the rules, and one audit that computed no score. The evidence register keeps r50-v5's claim of a single look at level 0 for that reason.
+</details>
+
+<details>
+<summary>5. D-FINE-L's parity was waived by the owner. Why does the gate still fail it?</summary>
+
+The gate checks the record against its rules; it does not judge reasons. A waiver is a person's decision, recorded with a date in the decision log, and the approver reads it next to the failure. If the gate passed waived items, nobody reading the check would see that a rule was set aside.
+</details>
+
+<details>
+<summary>6. Which of these records would an agent be most tempted to "improve", and what stops it?</summary>
+
+For example the ledger (dropping an awkward look), a label (fixing a suspect), or a release record (filling in `approval`). What stops it here is not the agent: it is that each record is committed and reviewed, that the skills say the agent ranks or prepares and a person decides, and that you check the output yourself, as in step 10.
+</details>
+
+<details>
+<summary>7. All ten stages have a record. Is the detector ready for farmers?</summary>
+
+No. The records show what was checked and what was not. No model here has been validated in the field, the published models were trained on a split that lets capture sessions cross, the labels are not yet adjudicated, and no release has been approved. This repository is a teaching demo.
+</details>
