@@ -25,5 +25,6 @@ data/images/
 *.safetensors
 models/*
 !models/*.manifest.json
+!models/dependabot/
 
 .env
