@@ -70,8 +70,26 @@ class MemoryHistory implements History {
   Future<List<HistoryEntry>> load() async => [...entries]..sort((a, b) => b.takenAt.compareTo(a.takenAt));
   @override
   Future<void> add(HistoryEntry e) async => entries.add(e);
+  // Like HistoryStore, deleting an entry deletes its photo (synchronously: see FakePhotos.discard).
   @override
-  Future<void> delete(String id) async => entries.removeWhere((e) => e.id == id);
+  Future<void> delete(String id) async {
+    for (final e in entries.where((e) => e.id == id)) {
+      _deletePhoto(e.photoPath);
+    }
+    entries.removeWhere((e) => e.id == id);
+  }
+
+  @override
+  Future<void> clear() async {
+    for (final e in entries) {
+      _deletePhoto(e.photoPath);
+    }
+    entries.clear();
+  }
+
+  static void _deletePhoto(String? path) {
+    if (path != null && File(path).existsSync()) File(path).deleteSync();
+  }
 }
 
 class TooSmallDetector implements Detector {
@@ -139,6 +157,7 @@ void main() {
   downloadTests();
   photoLifecycleTests();
   shareTests();
+  historyDeleteTests();
   testWidgets('home shows the model notice and the photo buttons', (tester) async {
     await tester.pumpWidget(RicePestApp(services: services()));
     await tester.pumpAndSettle();
@@ -435,4 +454,78 @@ void shareTests() {
       expect(sharer.text, '$summary\nThe photo was left out because its metadata could not be removed.');
     });
   }
+}
+
+/// Two saved counts, each with its photo in a temporary folder.
+({MemoryHistory history, File older, File newer}) twoCounts() {
+  final dir = Directory.systemTemp.createTempSync('history-photo');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  File photo(String name) => File('${dir.path}${Platform.pathSeparator}$name')..writeAsBytesSync([0]);
+  final older = photo('trap-1.jpg'), newer = photo('trap-2.jpg');
+  HistoryEntry e(String id, DateTime at, File f) => HistoryEntry(id: id, takenAt: at, photoPath: f.path,
+      counts: {'RBB': 1, 'WSB': 0}, reasons: [], threshold: 0.04, modelId: 'fake');
+  final history = MemoryHistory()
+    ..entries.add(e('a', DateTime(2026, 10, 15, 8, 0), older))
+    ..entries.add(e('b', DateTime(2026, 10, 16, 9, 30), newer));
+  return (history: history, older: older, newer: newer);
+}
+
+void historyDeleteTests() {
+  testWidgets('one count can be deleted from its screen, after a confirmation; cancel keeps it', (tester) async {
+    final (:history, :older, :newer) = twoCounts();
+    await tester.pumpWidget(RicePestApp(services: services(history: history)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2026-10-16 09:30'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Delete this count'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this count and its photo from this phone? This cannot be undone.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(history.entries.map((e) => e.id), ['a', 'b']);
+    expect(newer.existsSync(), isTrue);
+
+    await tester.tap(find.byTooltip('Delete this count'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(history.entries.map((e) => e.id), ['a']);
+    expect(newer.existsSync(), isFalse);
+    expect(older.existsSync(), isTrue);
+    // Back on the home screen, which lists only the remaining count.
+    expect(find.text('2026-10-16 09:30'), findsNothing);
+    expect(find.text('2026-10-15 08:00'), findsOneWidget);
+  });
+
+  testWidgets('Settings clears all history and its photos, after a confirmation; cancel keeps everything',
+      (tester) async {
+    final (:history, :older, :newer) = twoCounts();
+    await tester.pumpWidget(RicePestApp(services: services(history: history)));
+    await tester.pumpAndSettle();
+    await tester.tap(settingsButton);
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Clear all history'), 100);
+    await tester.tap(find.text('Clear all history'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete every past count from this phone? Their photos are deleted too. '
+        'This cannot be undone.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(history.entries, hasLength(2));
+    expect([older.existsSync(), newer.existsSync()], [true, true]);
+
+    await tester.tap(find.text('Clear all history'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete all'));
+    await tester.pumpAndSettle();
+    expect(history.entries, isEmpty);
+    expect([older.existsSync(), newer.existsSync()], [false, false]);
+    expect(find.text('All past counts and their photos were deleted.'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('No counts yet.'), findsOneWidget);
+  });
 }

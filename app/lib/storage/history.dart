@@ -59,7 +59,11 @@ class HistoryEntry {
 abstract class History {
   Future<List<HistoryEntry>> load();
   Future<void> add(HistoryEntry entry);
+  /// Removes the entry and its photo file.
   Future<void> delete(String id);
+
+  /// Removes every entry and every entry's photo file.
+  Future<void> clear();
 }
 
 class HistoryStore implements History {
@@ -95,6 +99,22 @@ class HistoryStore implements History {
       if (p != null && await File(p).exists()) await File(p).delete();
     }
     await _save([for (final e in all) if (e.id != id) e]);
+  }
+
+  /// The empty history is written first (atomically, like every save), then the photos are deleted; a
+  /// photo that cannot be deleted stays in app-private storage only.
+  @override
+  Future<void> clear() async {
+    final all = await load();
+    await _save(const []);
+    for (final e in all) {
+      final p = e.photoPath;
+      try {
+        if (p != null && await File(p).exists()) await File(p).delete();
+      } on FileSystemException {
+        // Best effort, as for a discarded copy.
+      }
+    }
   }
 
   Future<void> _save(List<HistoryEntry> entries) async {

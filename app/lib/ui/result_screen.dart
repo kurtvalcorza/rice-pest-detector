@@ -30,6 +30,25 @@ class ResultScreen extends StatelessWidget {
   final HistoryEntry entry;
   final AppServices services;
 
+  /// Deletes this count and its photo after a confirmation, then returns to the list.
+  Future<void> _delete(BuildContext context) async {
+    final l = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+              title: Text(l.deleteCount),
+              content: Text(l.deleteCountConfirm),
+              actions: [
+                TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l.cancel)),
+                TextButton(onPressed: () => Navigator.of(c).pop(true), child: Text(l.deleteEntry)),
+              ],
+            ));
+    if (ok != true) return;
+    await services.history.delete(entry.id);
+    navigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -41,7 +60,9 @@ class ResultScreen extends StatelessWidget {
     };
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text('${l.resultTitle} · ${formatTakenAt(entry.takenAt)}')),
+      appBar: AppBar(title: Text('${l.resultTitle} · ${formatTakenAt(entry.takenAt)}'), actions: [
+        IconButton(tooltip: l.deleteCount, icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context)),
+      ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (entry.notValidated) const NotValidatedBanner(),
         for (final code in speciesCodes)

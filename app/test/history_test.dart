@@ -35,6 +35,23 @@ void main() {
     expect(photo.existsSync(), isFalse);
   });
 
+  test('clear removes every entry and every photo, atomically, and tolerates a missing photo', () async {
+    File photo(String n) => File('${dir.path}${Platform.pathSeparator}$n')..writeAsBytesSync([1]);
+    final p1 = photo('p1.jpg'), p2 = photo('p2.jpg');
+    final unrelated = photo('kept.jpg');
+    final store = HistoryStore(dir);
+    await store.add(entry('a', DateTime.utc(2026, 10, 1), photo: p1.path));
+    await store.add(entry('b', DateTime.utc(2026, 10, 2), photo: p2.path));
+    await store.add(entry('c', DateTime.utc(2026, 10, 3), photo: '${dir.path}${Platform.pathSeparator}gone.jpg'));
+    await store.add(entry('d', DateTime.utc(2026, 10, 4)));
+    await store.clear();
+    expect(await HistoryStore(dir).load(), isEmpty);
+    expect([p1.existsSync(), p2.existsSync()], [false, false]);
+    expect(unrelated.existsSync(), isTrue, reason: 'only photos of history entries are deleted');
+    expect(File('${dir.path}${Platform.pathSeparator}history.json').existsSync(), isTrue);
+    expect(dir.listSync().where((e) => e.path.endsWith('.tmp')), isEmpty);
+  });
+
   test('a corrupted history file is set aside, not fatal', () async {
     File('${dir.path}${Platform.pathSeparator}history.json').writeAsStringSync('{not json');
     final store = HistoryStore(dir);
