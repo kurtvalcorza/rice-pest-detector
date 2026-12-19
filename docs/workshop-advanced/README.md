@@ -10,15 +10,16 @@ You have finished the core course in [workshop-setup.md](../workshop-setup.md): 
 
 ## The modules
 
-The modules build on each other: Module 7 reuses Module 6's verifier and regression, and Module 8 reuses both.
+The modules build on each other: Module 7 reuses Module 6's verifier and regression, and Module 8 reuses both. Module 9 steps back from the code to the MLOps records around a trained model, and can be taken on its own.
 
 | Module | What you do | Time | Status |
 | :-- | :-- | :-- | :-- |
 | [6. Engineer: protect the inference contract](module-6-engineer.md) | Break the detector's preprocessing on purpose in a throwaway worktree, see which controls notice, and build a verifier that says PASS, FAIL or UNVERIFIED | 45–60 minutes | Ready |
 | [7. Orchestrate: a bounded agent loop](module-7-orchestrate.md) | Run the agent in a loop that repairs on FAIL, stops on UNVERIFIED, and gives up after a fixed number of tries; then plant one bug per requirement to see what the tests could have caught | 60–75 minutes | Ready |
 | [8. Automate: from issue to verified pull request](module-8-automate.md) | In your own fork, approve the intent, then take an issue to a pull request that CI and a person check before anything merges | 60–90 minutes | Draft: GitHub steps not yet walked in a fork |
+| [9. Operate: the MLOps stages around a model](module-9-mlops.md) | Follow one content hash through ten MLOps stages using this repository's real records: check the dataset card, read a label-audit suspect, find a pinned defect, trace a claim to the test-look ledger and see one model fail its release check | 60–90 minutes | Draft: the agent step not yet walked |
 
-The whole track takes about 2.75–3.75 hours. Each module ends with items in the [evidence checklist](evidence-checklist.md).
+The whole track takes about 3.75–5.25 hours. Each module ends with items in the [evidence checklist](evidence-checklist.md).
 
 ## What you need
 
@@ -26,6 +27,7 @@ The whole track takes about 2.75–3.75 hours. Each module ends with items in th
 - `uv`: [setup.md, uv and Spec Kit](../setup.md#uv-and-spec-kit). It fetches Python 3.12 and the few packages each module needs; you do not need PyTorch, Flutter, an emulator or model weights.
 - A coding agent you are allowed to use: [setup.md, An AI coding agent](../setup.md#an-ai-coding-agent).
 - Your `agents-practice` folder from Module 0, **next to your clone** (both in the same parent folder). The commands use `../agents-practice`.
+- For Module 9: nothing more; its one PyTorch step is optional.
 - For Module 8 only: a GitHub account and the GitHub CLI. Without them you can still read Module 8 and compare with the reference evidence.
 
 **Agents.** Any coding agent you are allowed to use works. Where these pages name agents, they name them only as examples, in alphabetical order (for example Antigravity, Claude Code, Codex). Naming them is not a recommendation or an endorsement; see the note in [setup.md, "An AI coding agent"](../setup.md#an-ai-coding-agent).
