@@ -349,7 +349,7 @@ class _Checker:
                 continue
             where = f"calibration.{key}"
             if not _text(error.get("metric")):
-                self.fail(f"{where}.metric: missing (e.g. ece-debiased, d-ece@0.35 at threshold 0.35)")
+                self.fail(f"{where}.metric: missing (e.g. ece-debiased, d-ece@0.48 at threshold 0.48)")
             else:
                 metrics[key] = error["metric"].strip().lower()
             if not _number(error.get("value")):
