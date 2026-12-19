@@ -26,7 +26,7 @@ CLAUDE = ROOT / ".claude" / "skills"
 SHARED = ROOT / ".agents" / "skills"
 MODULE = ROOT / "docs" / "workshop-advanced" / "module-9-mlops.md"
 SOURCE_COMMIT = "9b53a6b"
-SOURCE_COMMITS = {"verifier-pass": "05f8c66"}  # copied again after a rule changed upstream
+SOURCE_COMMITS = {"verifier-pass": "9112931"}  # copied again after a rule changed upstream
 
 FENCE = re.compile(r"^(```|~~~).*?^\1", re.DOTALL | re.MULTILINE)
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
