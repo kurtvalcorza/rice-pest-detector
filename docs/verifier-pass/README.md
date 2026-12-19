@@ -50,7 +50,7 @@ A first rerun across all 14 modules stopped at its time limit with 660 timeouts 
 ## Integrity baseline
 
 - **Secrets:** gitleaks, files and all 86 commits: none.
-- **Known vulnerabilities (osv-scanner):** `requirements.txt` 12 (httpx and httpcore); the Kaggle lock 30 (filelock 4.2.4); `app/pubspec.lock` 0. Whether any is reachable from the pipeline has not been checked.
+- **Known vulnerabilities (osv-scanner):** `requirements.txt` 12 (httpx and httpcore); the Kaggle lock 30 (filelock 4.2.4); `app/pubspec.lock` 0. Rerun on 2026-12-19 (osv-scanner 2.8.0): `requirements.txt` 0, the Kaggle lock the same 30, `app/pubspec.lock` 0. Reachability of each finding: [`docs/osv-triage-2026-12-19.md`](../osv-triage-2026-12-19.md).
 - **Branch coverage:** not run (pytest-cov is not installed in the test environment).
 
 ## Runs
@@ -64,7 +64,7 @@ A first rerun across all 14 modules stopped at its time limit with 660 timeouts 
 | `pytest` (Windows) | `34881c6`, final | 816 passed, 1 skipped, 12 xfailed | 0 | 697 s |
 | `flutter test` in `app/` | `5d2f00d` | 172 passed | 0 | |
 | `flutter test` in `app/` | `34881c6`, final | 200 passed, 1 skipped | 0 | |
-| `tools/build_notebook.py --check-all` (Windows) | `34881c6`, final | 8 of 14 match; the 6 seed-run folders differ only by line endings | 1 | |
+| `tools/build_notebook.py --check-all` (Windows) | `34881c6`, final | 8 of 14 match; the 6 seed-run folders differ only by line endings. After the `.gitattributes` rule for `notebooks/kaggle/seed-runs/*/*.json`, a fresh Windows clone gives 14 of 14 (exit 0) | 1 | |
 | mutmut | `5d2f00d` | score 0.594 | 0 | 78 min |
 | mutmut, changed functions | `01eee5f` | score 0.675 (forkserver isolation) | 0 | 76 min |
 
