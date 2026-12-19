@@ -78,12 +78,17 @@ def test_a_box_matches_itself_and_not_a_disjoint_copy(a):
     assert ex._iou(a, moved) == 0.0
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="R26 weak spot (RULES.md): _iou returns 1.0 when both boxes have zero "
-                                        "area, wherever they are, so two degenerate boxes far apart pass parity")
 def test_two_zero_area_boxes_far_apart_do_not_count_as_the_same_box():
+    """F2: two degenerate boxes far apart used to score 1.0 and pass parity."""
     a = Detection(0, 0.9, 10.0, 10.0, 10.0, 10.0)
     b = Detection(0, 0.9, 500.0, 500.0, 500.0, 500.0)
     assert ex._iou(a, b) < ex.IOU_MIN
+
+
+def test_a_zero_area_box_still_matches_itself():
+    a = Detection(0, 0.9, 10.0, 10.0, 10.0, 10.0)
+    assert ex._iou(a, a) == 1.0
+    assert ex._iou(a, Detection(0, 0.9, 10.0, 10.0, 10.0, 12.0)) == 0.0  # a line against a point
 
 
 def test_zero_area_box_against_a_real_box_is_no_overlap():
