@@ -32,12 +32,12 @@
   },
   "evidence_pass": {
     "path": "docs/evidence-register.md",
-    "commit": "471af4cd7485",
+    "commit": "9e39e7a205af",
     "date": "2026-12-19"
   },
   "verifier_pass": {
     "path": "docs/verifier-pass/README.md",
-    "commit": "471af4cd7485",
+    "commit": "9e39e7a205af",
     "date": "2026-12-19"
   },
   "model_card": "docs/model-cards/d-fine-l.md",
