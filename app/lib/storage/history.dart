@@ -59,12 +59,20 @@ class HistoryEntry {
 abstract class History {
   Future<List<HistoryEntry>> load();
   Future<void> add(HistoryEntry entry);
+  /// Removes the entry and its photo file.
   Future<void> delete(String id);
+
+  /// Removes every entry, every entry's photo file and every other photo the app kept.
+  Future<void> clear();
 }
 
 class HistoryStore implements History {
-  HistoryStore(this.dir);
+  HistoryStore(this.dir, {this.photoDir});
   final Directory dir;
+
+  /// The folder the app keeps picked photos in. [clear] also deletes the files there that no entry uses
+  /// (copies left by a failed discard or a crash). Null: only the entries' own photos are deleted.
+  final Directory? photoDir;
 
   File get _file => File('${dir.path}${Platform.pathSeparator}history.json');
 
@@ -95,6 +103,39 @@ class HistoryStore implements History {
       if (p != null && await File(p).exists()) await File(p).delete();
     }
     await _save([for (final e in all) if (e.id != id) e]);
+  }
+
+  /// The empty history is written first (atomically, like every save), then the photos are deleted: each
+  /// entry's photo, and every regular file directly in [photoDir], since no entry is left to use one.
+  /// Subfolders and links are left alone and links are never followed. A photo that cannot be deleted
+  /// stays in app-private storage only.
+  @override
+  Future<void> clear() async {
+    final all = await load();
+    await _save(const []);
+    Future<void> remove(File f) async {
+      try {
+        if (await f.exists()) await f.delete();
+      } on FileSystemException {
+        // Best effort, as for a discarded copy.
+      }
+    }
+
+    for (final e in all) {
+      final p = e.photoPath;
+      if (p != null) await remove(File(p));
+    }
+    final photos = photoDir;
+    if (photos == null || !await photos.exists()) return;
+    final own = {_file.absolute.path, File('${_file.path}.tmp').absolute.path};
+    try {
+      await for (final f in photos.list(followLinks: false)) {
+        // With followLinks false a link is listed as a Link, never as a File.
+        if (f is File && !own.contains(f.absolute.path)) await remove(f);
+      }
+    } on FileSystemException {
+      // The folder could not be listed: the entries' photos are already gone.
+    }
   }
 
   Future<void> _save(List<HistoryEntry> entries) async {

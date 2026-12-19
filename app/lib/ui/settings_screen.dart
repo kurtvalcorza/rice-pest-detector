@@ -1,6 +1,7 @@
 // Settings → Model: every installed model with its facts, tap to use it; import a model from files on
 // the phone or download a published one (both verified before they are enabled, never made active
-// automatically); delete imported models; open the compare screen.
+// automatically); delete imported models; open the compare screen. Settings → Past counts: clear all
+// history and its photos.
 // Flutter 3.50 moves Material to package:material_ui, but `flutter gen-l10n` still registers the framework's
 // MaterialLocalizations, so switching now leaves Filipino without them (see analysis_options.yaml).
 // ignore: deprecated_member_use
@@ -212,6 +213,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await _refresh();
   }
 
+  /// Deletes every count and its photo, after a confirmation that says photos go too and it is final.
+  Future<void> _clearHistory() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+              title: Text(l.clearHistory),
+              content: Text(l.clearHistoryConfirm),
+              actions: [
+                TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l.cancel)),
+                TextButton(onPressed: () => Navigator.of(c).pop(true), child: Text(l.clearHistoryAction)),
+              ],
+            ));
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await s.history.clear();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    _say(messenger, l.historyCleared);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -266,6 +291,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: const Icon(Icons.compare_outlined),
               label: Text(l.compareModels)),
         ],
+        const SizedBox(height: 24),
+        Text(l.history, style: text.titleMedium),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+            onPressed: _idle ? _clearHistory : null,
+            icon: const Icon(Icons.delete_sweep_outlined),
+            label: Text(l.clearHistory)),
       ]),
     );
   }

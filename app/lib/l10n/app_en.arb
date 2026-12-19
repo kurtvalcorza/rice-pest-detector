@@ -48,6 +48,13 @@
     }
   },
   "deleteEntry": "Delete",
+  "sharePhotoLeftOut": "The photo was left out because its metadata could not be removed.",
+  "deleteCount": "Delete this count",
+  "deleteCountConfirm": "Delete this count and its photo from this phone? This cannot be undone.",
+  "clearHistory": "Clear all history",
+  "clearHistoryConfirm": "Delete every past count from this phone? Their photos are deleted too. This cannot be undone.",
+  "clearHistoryAction": "Delete all",
+  "historyCleared": "All past counts and their photos were deleted.",
   "photoTooSmall": "This photo is too small. Take a closer photo of the trap.",
   "photoTooLarge": "This photo is too large to count. Choose a photo of 50 megapixels or less.",
   "photoUnreadable": "This file could not be opened as a photo.",

@@ -35,6 +35,49 @@ void main() {
     expect(photo.existsSync(), isFalse);
   });
 
+  test('clear removes every entry and every photo, atomically, and tolerates a missing photo', () async {
+    final sep = Platform.pathSeparator;
+    final photos = Directory('${dir.path}${sep}photos')..createSync();
+    File photo(String n) => File('${photos.path}$sep$n')..writeAsBytesSync([1]);
+    final p1 = photo('p1.jpg'), p2 = photo('p2.jpg');
+    final orphan = photo('left-by-a-failed-discard.jpg');
+    final sub = Directory('${photos.path}${sep}sub')..createSync();
+    final inSub = File('${sub.path}${sep}x.jpg')..writeAsBytesSync([1]);
+    final outside = File('${dir.path}${sep}outside.jpg')..writeAsBytesSync([1]);
+    final store = HistoryStore(dir, photoDir: photos);
+    await store.add(entry('a', DateTime.utc(2026, 10, 1), photo: p1.path));
+    await store.add(entry('b', DateTime.utc(2026, 10, 2), photo: p2.path));
+    await store.add(entry('c', DateTime.utc(2026, 10, 3), photo: '${photos.path}${sep}gone.jpg'));
+    await store.add(entry('d', DateTime.utc(2026, 10, 4)));
+    await store.clear();
+    expect(await HistoryStore(dir).load(), isEmpty);
+    expect([p1.existsSync(), p2.existsSync()], [false, false]);
+    expect(orphan.existsSync(), isFalse, reason: 'a photo no entry uses is deleted too');
+    expect(inSub.existsSync(), isTrue, reason: 'only files directly in the photos folder');
+    expect(outside.existsSync(), isTrue, reason: 'nothing outside the photos folder');
+    expect(File('${dir.path}${Platform.pathSeparator}history.json').existsSync(), isTrue);
+    expect(dir.listSync().where((e) => e.path.endsWith('.tmp')), isEmpty);
+  });
+
+  test('clear never follows a link in the photos folder', () async {
+    final sep = Platform.pathSeparator;
+    final photos = Directory('${dir.path}${sep}photos')..createSync();
+    final target = File('${dir.path}${sep}target.jpg')..writeAsBytesSync([1]);
+    final targetDir = Directory('${dir.path}${sep}targetdir')..createSync();
+    final inTargetDir = File('${targetDir.path}${sep}y.jpg')..writeAsBytesSync([1]);
+    final dirLink = Link('${photos.path}${sep}dirlink')..createSync(targetDir.path);
+    Link? fileLink;
+    try {
+      fileLink = Link('${photos.path}${sep}filelink.jpg')..createSync(target.path);
+    } on FileSystemException {
+      // File symlinks need extra rights on Windows; the directory link (a junction) is still tested.
+    }
+    await HistoryStore(dir, photoDir: photos).clear();
+    expect([target.existsSync(), inTargetDir.existsSync()], [true, true], reason: 'link targets stay');
+    expect(dirLink.existsSync(), isTrue);
+    if (fileLink != null) expect(fileLink.existsSync(), isTrue);
+  });
+
   test('a corrupted history file is set aside, not fatal', () async {
     File('${dir.path}${Platform.pathSeparator}history.json').writeAsStringSync('{not json');
     final store = HistoryStore(dir);

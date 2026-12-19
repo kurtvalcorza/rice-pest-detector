@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 // Flutter 3.50 moves Material to package:material_ui, but `flutter gen-l10n` still registers the framework's
 // MaterialLocalizations, so switching now leaves Filipino without them (see analysis_options.yaml).
@@ -13,8 +14,10 @@ import 'package:rice_pest_app/inference/detector.dart';
 import 'package:rice_pest_app/inference/preprocess.dart';
 import 'package:rice_pest_app/model/model_store.dart';
 import 'package:rice_pest_app/storage/history.dart';
+import 'package:rice_pest_app/storage/photo_privacy.dart';
 
 import 'l10n_test.dart' show treatmentWords;
+import 'photo_privacy_test.dart' show cameraJpeg;
 
 final fixtures = jsonEncode({
   'onnx_sha256': 'abc123',
@@ -54,8 +57,10 @@ class FakePhotos implements PhotoSource {
 class RecordingSharer implements Sharer {
   String? text;
   String? photoPath;
+  int calls = 0;
   @override
   Future<void> share(String text, {String? photoPath}) async {
+    calls++;
     this.text = text;
     this.photoPath = photoPath;
   }
@@ -67,8 +72,26 @@ class MemoryHistory implements History {
   Future<List<HistoryEntry>> load() async => [...entries]..sort((a, b) => b.takenAt.compareTo(a.takenAt));
   @override
   Future<void> add(HistoryEntry e) async => entries.add(e);
+  // Like HistoryStore, deleting an entry deletes its photo (synchronously: see FakePhotos.discard).
   @override
-  Future<void> delete(String id) async => entries.removeWhere((e) => e.id == id);
+  Future<void> delete(String id) async {
+    for (final e in entries.where((e) => e.id == id)) {
+      _deletePhoto(e.photoPath);
+    }
+    entries.removeWhere((e) => e.id == id);
+  }
+
+  @override
+  Future<void> clear() async {
+    for (final e in entries) {
+      _deletePhoto(e.photoPath);
+    }
+    entries.clear();
+  }
+
+  static void _deletePhoto(String? path) {
+    if (path != null && File(path).existsSync()) File(path).deleteSync();
+  }
 }
 
 class TooSmallDetector implements Detector {
@@ -135,6 +158,8 @@ AppServices services({Detector? detector, MemoryHistory? history, RecordingShare
 void main() {
   downloadTests();
   photoLifecycleTests();
+  shareTests();
+  historyDeleteTests();
   testWidgets('home shows the model notice and the photo buttons', (tester) async {
     await tester.pumpWidget(RicePestApp(services: services()));
     await tester.pumpAndSettle();
@@ -178,17 +203,17 @@ void main() {
     expect(history.entries.single.photoPath, '/photos/trap-1.jpg');
   });
 
-  testWidgets('share sends a reviewable summary and the photo, with no treatment advice', (tester) async {
+  testWidgets('share sends a reviewable summary, with no treatment advice', (tester) async {
     final sharer = RecordingSharer();
     await tester.pumpWidget(RicePestApp(services: services(sharer: sharer)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Take a photo of the trap'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Share the counts'));
-    await tester.pumpAndSettle();
+    await settleShare(tester, sharer);
     expect(sharer.text, 'Trap photo 2026-10-16 09:30: rice black bug 2, white stemborer 1. '
         'Model fake:abc123, threshold 0.04. Counts are estimates; please review.');
-    expect(sharer.photoPath, '/photos/trap-1.jpg');
+    expect(sharer.photoPath, isNull, reason: '/photos/trap-1.jpg does not exist: the text goes alone');
     for (final w in treatmentWords) {
       expect(sharer.text!.toLowerCase().contains(w), isFalse, reason: w);
     }
@@ -388,5 +413,161 @@ void photoLifecycleTests() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(tester.widget<IconButton>(settingsButton).onPressed, isNotNull);
+  });
+}
+
+/// A kept photo with the given bytes in a temporary folder, removed after the test.
+File keptPhoto(List<int> bytes, String name) {
+  final dir = Directory.systemTemp.createTempSync('share-photo');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  return File('${dir.path}${Platform.pathSeparator}$name')..writeAsBytesSync(bytes);
+}
+
+Future<RecordingSharer> countAndShare(WidgetTester tester, File photo) async {
+  final sharer = RecordingSharer();
+  await tester.pumpWidget(RicePestApp(
+      services: services(sharer: sharer, photos: FakePhotos(PhotoRef('trap-1.jpg', photo.path)))));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Take a photo of the trap'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Share the counts'));
+  await settleShare(tester, sharer);
+  return sharer;
+}
+
+/// The share check runs on a background isolate, which only advances in real time: wait for it (up to
+/// 10 s), then let the screen settle.
+Future<void> settleShare(WidgetTester tester, RecordingSharer sharer) async {
+  for (var i = 0; i < 500 && sharer.calls == 0; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
+FilledButton shareButton(WidgetTester tester) =>
+    tester.widget<FilledButton>(find.ancestor(of: find.text('Share the counts'), matching: find.byWidgetPredicate((w) => w is FilledButton)));
+
+void shareTests() {
+  const summary = 'Trap photo 2026-10-16 09:30: rice black bug 2, white stemborer 1. '
+      'Model fake:abc123, threshold 0.04. Counts are estimates; please review.';
+
+  testWidgets('share attaches the photo when its metadata was removed', (tester) async {
+    final photo = keptPhoto(stripPhotoMetadata(cameraJpeg(6).dirty).bytes, 'trap-1.jpg');
+    final sharer = await countAndShare(tester, photo);
+    expect(sharer.photoPath, photo.path);
+    expect(sharer.text, summary);
+  });
+
+  for (final (what, bytes, name) in [
+    ('a JPEG that still has its metadata', cameraJpeg(6).dirty, 'trap-1.jpg'),
+    ('a format the app cannot strip', Uint8List.fromList('GIF89a....'.codeUnits), 'trap-1.gif'),
+  ]) {
+    testWidgets('share leaves out $what, and says why', (tester) async {
+      final sharer = await countAndShare(tester, keptPhoto(bytes, name));
+      expect(sharer.photoPath, isNull);
+      expect(sharer.text, '$summary\nThe photo was left out because its metadata could not be removed.');
+    });
+  }
+
+  testWidgets('the share check runs off the UI thread, and a second tap while it runs does nothing',
+      (tester) async {
+    final photo = keptPhoto(stripPhotoMetadata(cameraJpeg(6).dirty).bytes, 'trap-1.jpg');
+    final sharer = RecordingSharer();
+    await tester.pumpWidget(RicePestApp(
+        services: services(sharer: sharer, photos: FakePhotos(PhotoRef('trap-1.jpg', photo.path)))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take a photo of the trap'));
+    await tester.pumpAndSettle();
+    expect(shareButton(tester).onPressed, isNotNull);
+    await tester.tap(find.text('Share the counts'));
+    await tester.pump();
+    // The tap returned before the photo was read and compared: nothing is shared yet, and the button is off.
+    expect(sharer.calls, 0, reason: 'the check did not run on the UI thread during the tap');
+    expect(shareButton(tester).onPressed, isNull, reason: 'disabled while the check runs');
+    await tester.tap(find.text('Share the counts'), warnIfMissed: false);
+    await tester.pump();
+    await settleShare(tester, sharer);
+    for (var i = 0; i < 25; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(); // time for a second share, if the second tap had started one
+    }
+    expect(sharer.calls, 1, reason: 'two taps, one share');
+    expect(sharer.photoPath, photo.path);
+    expect(shareButton(tester).onPressed, isNotNull, reason: 'enabled again once shared');
+  });
+}
+
+/// Two saved counts, each with its photo in a temporary folder.
+({MemoryHistory history, File older, File newer}) twoCounts() {
+  final dir = Directory.systemTemp.createTempSync('history-photo');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  File photo(String name) => File('${dir.path}${Platform.pathSeparator}$name')..writeAsBytesSync([0]);
+  final older = photo('trap-1.jpg'), newer = photo('trap-2.jpg');
+  HistoryEntry e(String id, DateTime at, File f) => HistoryEntry(id: id, takenAt: at, photoPath: f.path,
+      counts: {'RBB': 1, 'WSB': 0}, reasons: [], threshold: 0.04, modelId: 'fake');
+  final history = MemoryHistory()
+    ..entries.add(e('a', DateTime(2026, 10, 15, 8, 0), older))
+    ..entries.add(e('b', DateTime(2026, 10, 16, 9, 30), newer));
+  return (history: history, older: older, newer: newer);
+}
+
+void historyDeleteTests() {
+  testWidgets('one count can be deleted from its screen, after a confirmation; cancel keeps it', (tester) async {
+    final (:history, :older, :newer) = twoCounts();
+    await tester.pumpWidget(RicePestApp(services: services(history: history)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2026-10-16 09:30'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Delete this count'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this count and its photo from this phone? This cannot be undone.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(history.entries.map((e) => e.id), ['a', 'b']);
+    expect(newer.existsSync(), isTrue);
+
+    await tester.tap(find.byTooltip('Delete this count'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(history.entries.map((e) => e.id), ['a']);
+    expect(newer.existsSync(), isFalse);
+    expect(older.existsSync(), isTrue);
+    // Back on the home screen, which lists only the remaining count.
+    expect(find.text('2026-10-16 09:30'), findsNothing);
+    expect(find.text('2026-10-15 08:00'), findsOneWidget);
+  });
+
+  testWidgets('Settings clears all history and its photos, after a confirmation; cancel keeps everything',
+      (tester) async {
+    final (:history, :older, :newer) = twoCounts();
+    await tester.pumpWidget(RicePestApp(services: services(history: history)));
+    await tester.pumpAndSettle();
+    await tester.tap(settingsButton);
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Clear all history'), 100);
+    await tester.tap(find.text('Clear all history'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete every past count from this phone? Their photos are deleted too. '
+        'This cannot be undone.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(history.entries, hasLength(2));
+    expect([older.existsSync(), newer.existsSync()], [true, true]);
+
+    await tester.tap(find.text('Clear all history'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete all'));
+    await tester.pumpAndSettle();
+    expect(history.entries, isEmpty);
+    expect([older.existsSync(), newer.existsSync()], [false, false]);
+    expect(find.text('All past counts and their photos were deleted.'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('No counts yet.'), findsOneWidget);
   });
 }

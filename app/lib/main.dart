@@ -19,6 +19,7 @@ import 'model/model_registry.dart';
 import 'model/model_store.dart';
 import 'model/published_models.dart';
 import 'storage/history.dart';
+import 'storage/photo_scrub.dart';
 
 const modelPinAsset = 'assets/model_pin.json';
 const modelCatalogAsset = 'assets/model_catalog.json';
@@ -41,8 +42,15 @@ Future<void> main() async {
   final published = parsePublishedModels(await rootBundle.loadString(modelCatalogAsset));
   final registry = ModelRegistry(Directory(sub('models')),
       trusted: {for (final p in published) if (p.manifest.validated) p.manifest.sha256});
-  final history = HistoryStore(Directory(sub('history')));
   final photos = ImagePickerSource(Directory(sub('photos')));
+  final history = HistoryStore(Directory(sub('history')), photoDir: photos.photoDir);
+  // Once: strip the metadata from photos kept before the app removed it on pick. A failure is logged per
+  // file inside; anything else (the folder cannot be listed) only means the scrub runs again next start.
+  try {
+    await scrubStoredPhotos(photos.photoDir, File(sub('photos-scrubbed.json')));
+  } on FileSystemException {
+    // Start the app anyway: the share check still refuses any photo that has metadata.
+  }
   final sharer = SharePlusSharer();
 
   Future<Detector> load(InstalledModel m) =>
