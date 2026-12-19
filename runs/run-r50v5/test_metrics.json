@@ -1,0 +1,94 @@
+{
+ "map50_species": 0.9427300292511281,
+ "map50_by_class": {
+  "all": 0.8604594422435088,
+  "RBB_FEMALE": 0.8938801808083887,
+  "RBB_MALE": 0.7977600853440345,
+  "WSB_FEMALE": 0.8744926197897666,
+  "WSB_MALE": 0.8757048830318449
+ },
+ "threshold": 0.48,
+ "count_accuracy": 0.8492063492063492,
+ "count_accuracy_no_detection_baseline": 0.45634920634920634,
+ "count_errors": {
+  "RBB": {
+   "mae": 0.4722222222222222,
+   "bias": 0.27380952380952384,
+   "exact": 0.8412698412698413,
+   "presence_recall": 0.9846938775510204,
+   "mae_by_density": {
+    "1-9": {
+     "images": 149,
+     "mae": 0.1610738255033557
+    },
+    "10-29": {
+     "images": 30,
+     "mae": 0.8666666666666667
+    },
+    "30+": {
+     "images": 17,
+     "mae": 3.6470588235294117
+    }
+   }
+  },
+  "WSB": {
+   "mae": 1.007936507936508,
+   "bias": 0.3968253968253968,
+   "exact": 0.7380952380952381,
+   "presence_recall": 0.9906542056074766,
+   "mae_by_density": {
+    "1-9": {
+     "images": 34,
+     "mae": 1.6176470588235294
+    },
+    "10-29": {
+     "images": 50,
+     "mae": 1.68
+    },
+    "30+": {
+     "images": 23,
+     "mae": 4.869565217391305
+    }
+   }
+  }
+ },
+ "detections_kept": 3489,
+ "top_score_per_image": {
+  "p50": 0.8511104016747804,
+  "p90": 0.9054506634838445,
+  "max": 0.9387753730737438
+ },
+ "confusion": {
+  "RBB_FEMALE->RBB_FEMALE": 777,
+  "RBB_FEMALE->RBB_MALE": 39,
+  "RBB_FEMALE->WSB_FEMALE": 2,
+  "RBB_FEMALE->missed": 22,
+  "RBB_MALE->RBB_FEMALE": 86,
+  "RBB_MALE->RBB_MALE": 478,
+  "RBB_MALE->WSB_FEMALE": 1,
+  "RBB_MALE->missed": 15,
+  "WSB_FEMALE->RBB_FEMALE": 2,
+  "WSB_FEMALE->RBB_MALE": 2,
+  "WSB_FEMALE->WSB_FEMALE": 1025,
+  "WSB_FEMALE->WSB_MALE": 13,
+  "WSB_FEMALE->missed": 103,
+  "WSB_MALE->RBB_MALE": 1,
+  "WSB_MALE->WSB_FEMALE": 60,
+  "WSB_MALE->WSB_MALE": 654,
+  "WSB_MALE->missed": 40,
+  "spurious->RBB_FEMALE": 58,
+  "spurious->RBB_MALE": 46,
+  "spurious->WSB_FEMALE": 189,
+  "spurious->WSB_MALE": 56
+ },
+ "best_pt_sha256": "e0ae635d0da3f1109383cd226365462f4d73e808b65d0ea751c1116efb784749",
+ "epoch": 1,
+ "evaluation": {
+  "best_pt_sha256": "e0ae635d0da3f1109383cd226365462f4d73e808b65d0ea751c1116efb784749",
+  "manifest_sha256": "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061",
+  "annotations_sha256": "d602a8d86ff63ef4ece1dfa20d9a7b5307d3b4066b37f8245b84045f54bcce6e",
+  "threshold": 0.48,
+  "evaluator_version": 2
+ },
+ "device": "cpu (local)"
+}

@@ -266,9 +266,29 @@ def test_evaluate_rejects_mismatched_coco(monkeypatch):
     model = _tiny_model(monkeypatch)
     ds = ManifestDataset({"images": [{"file": "a.jpg", "relative_path": "a.jpg", "split": "val",
                                       "width": 8, "height": 8, "boxes": []}]}, Path("."), "val")
-    with pytest.raises(AssertionError, match="b.jpg.*a.jpg"):
+    with pytest.raises(ValueError, match="b.jpg.*a.jpg"):  # a raise, not an assert: survives python -O (W4)
         evaluate(model, ds, {"images": [{"id": 1, "file_name": "b.jpg"}], "annotations": [],
                              "categories": []})
+
+
+def test_evaluate_alignment_check_survives_python_O():
+    import subprocess
+    import sys
+    code = ("import sys; from pathlib import Path; import torch\n"
+            "from rice_pest_detector.train import ManifestDataset, evaluate\n"
+            "assert False, 'asserts are on'\n")  # under -O this line is stripped
+    script = code + (
+        "m = torch.nn.Linear(1, 1)\n"
+        "ds = ManifestDataset({'images': [{'file': 'a.jpg', 'relative_path': 'a.jpg', 'split': 'val',\n"
+        "    'width': 8, 'height': 8, 'boxes': []}]}, Path('.'), 'val')\n"
+        "try:\n"
+        "    evaluate(m, ds, {'images': [{'id': 1, 'file_name': 'b.jpg'}], 'annotations': [], 'categories': []})\n"
+        "except ValueError as e:\n"
+        "    sys.exit(0 if 'b.jpg' in str(e) else 3)\n"
+        "sys.exit(4)\n")
+    done = subprocess.run([sys.executable, "-O", "-c", script], capture_output=True, text=True, timeout=300,
+                          check=False)
+    assert done.returncode == 0, done.stderr[-2000:]
 
 
 class _FakeModel(torch.nn.Module):

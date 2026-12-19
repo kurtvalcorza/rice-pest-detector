@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "model": {
+    "id": "rice-pest-detector/rf-detr-m",
+    "version": "kaggle-onnx-v3"
+  },
+  "code_commit": "820c29888bf1a48049895d6934f78312fa532b85",
+  "dataset": {
+    "content_sha256": "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061",
+    "card": "docs/dataset-card.md",
+    "terms_checked": null
+  },
+  "weights": [
+    {
+      "path": "releases/rf-detr-m/rice-pest-rfdetr-m.onnx",
+      "sha256": "07161f11d2bfc390510627ddff72a8436045b1f79cccd00682f19359fe5c660f",
+      "format": "onnx",
+      "bytes": 121956743
+    }
+  ],
+  "export_parity": {
+    "reference": "PyTorch checkpoint best.pt, 10 validation photos, threshold 0.48, detections paired by class and box IoU (runs/run-rfdetr-m/parity_val10_t048.json)",
+    "max_abs_diff": 5.0597197717161535e-06,
+    "tolerance": 0.001
+  },
+  "calibration": {
+    "method": "platt",
+    "a": 1.7559061285077913,
+    "b": 0.08881652814309918,
+    "threshold": 0.48,
+    "checkpoint_sha256": "07161f11d2bfc390510627ddff72a8436045b1f79cccd00682f19359fe5c660f"
+  },
+  "evidence_pass": {
+    "path": "docs/evidence-register.md",
+    "commit": "9e39e7a205af",
+    "date": "2026-12-19"
+  },
+  "verifier_pass": {
+    "path": "docs/verifier-pass/README.md",
+    "commit": "9e39e7a205af",
+    "date": "2026-12-19"
+  },
+  "model_card": "docs/model-cards/rf-detr-m.md",
+  "licence": "Apache-2.0",
+  "registry": {
+    "target": "kaggle",
+    "handle": "kurtvalcorza/rice-pest-detector/onnx/rf-detr-m",
+    "public": true,
+    "revision": "3",
+    "url": "https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector/Onnx/rf-detr-m"
+  },
+  "approval": {
+    "approved_by": null,
+    "date": null
+  }
+}

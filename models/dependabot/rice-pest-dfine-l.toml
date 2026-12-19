@@ -1,0 +1,20 @@
+# model-dependabot manifest for the published Rice pest detector, D-FINE large model.
+# See models/dependabot/README.md. The ONNX file is not in git: register this
+# manifest with its registration record (rice-pest-dfine-l.record.json).
+
+[model]
+id = "rice-pest-dfine-l"
+name = "Rice pest detector, D-FINE large"
+owner = "kurtvalcorza"
+
+[[weights]]
+path = "../../releases/d-fine-l/rice-pest-dfine-l.onnx"
+
+[[parents]]
+hub = "hf:ustc-community/dfine-large-coco"
+revision = "aa8f8211545e4cff5adf52ea512f9ac74a9824ec"
+relationship = "fine-tuned-from"
+
+[[datasets]]
+doi = "10.5281/zenodo.20066074"
+sha256 = "f4a0409977e0615e34f3cf2b936a5ca9dd3a91b153d239e314334ea40c2537f7"

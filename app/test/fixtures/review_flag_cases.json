@@ -1,0 +1,437 @@
+{
+ "generated_by": "verifier pass rice-pest-e2e-2026-12-18 (gen_review_flag_cases.py, kept in the pass scratch)",
+ "rule": "flag low_confidence when any counted score < review_below; flag crowded when more than crowded_above detections are counted; reasons in that order (README, Review flags)",
+ "crowded_above": 30,
+ "reasons": [
+  "low_confidence",
+  "crowded"
+ ],
+ "cases": [
+  {
+   "name": "empty photo",
+   "scores": [],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": []
+  },
+  {
+   "name": "all above review_below",
+   "scores": [
+    0.9,
+    0.8,
+    0.7
+   ],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": []
+  },
+  {
+   "name": "one below review_below",
+   "scores": [
+    0.9,
+    0.63,
+    0.8
+   ],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": [
+    "low_confidence"
+   ]
+  },
+  {
+   "name": "tie exactly at review_below is not flagged",
+   "scores": [
+    0.64
+   ],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": []
+  },
+  {
+   "name": "several ties at review_below",
+   "scores": [
+    0.64,
+    0.64,
+    0.9
+   ],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": []
+  },
+  {
+   "name": "one float step below review_below is flagged",
+   "scores": [
+    0.6399999999999999
+   ],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": [
+    "low_confidence"
+   ]
+  },
+  {
+   "name": "exactly 30 counted is not crowded",
+   "scores": [
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9
+   ],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": []
+  },
+  {
+   "name": "31 counted is crowded",
+   "scores": [
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9
+   ],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": [
+    "crowded"
+   ]
+  },
+  {
+   "name": "30 counted with one below",
+   "scores": [
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.6
+   ],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": [
+    "low_confidence"
+   ]
+  },
+  {
+   "name": "31 counted with one below: both reasons",
+   "scores": [
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.9,
+    0.6
+   ],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": [
+    "low_confidence",
+    "crowded"
+   ]
+  },
+  {
+   "name": "31 counted all at review_below",
+   "scores": [
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64,
+    0.64
+   ],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": [
+    "crowded"
+   ]
+  },
+  {
+   "name": "100 counted",
+   "scores": [
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95,
+    0.95
+   ],
+   "review_below": 0.64,
+   "threshold": 0.5,
+   "expected": [
+    "crowded"
+   ]
+  },
+  {
+   "name": "RF-DETR-M review_below 0.63: 0.66 fine",
+   "scores": [
+    0.66
+   ],
+   "review_below": 0.63,
+   "threshold": 0.48,
+   "expected": []
+  },
+  {
+   "name": "D-FINE-L review_below 0.68: 0.66 flagged",
+   "scores": [
+    0.66
+   ],
+   "review_below": 0.68,
+   "threshold": 0.5,
+   "expected": [
+    "low_confidence"
+   ]
+  },
+  {
+   "name": "review_below equal to the counting threshold",
+   "scores": [
+    0.5,
+    0.5
+   ],
+   "review_below": 0.5,
+   "threshold": 0.5,
+   "expected": []
+  },
+  {
+   "name": "demo threshold 0.04 with review_below 0.04",
+   "scores": [
+    0.04,
+    0.3
+   ],
+   "review_below": 0.04,
+   "threshold": 0.04,
+   "expected": []
+  },
+  {
+   "name": "score at the counting threshold below review_below",
+   "scores": [
+    0.48,
+    0.9
+   ],
+   "review_below": 0.63,
+   "threshold": 0.48,
+   "expected": [
+    "low_confidence"
+   ]
+  }
+ ]
+}

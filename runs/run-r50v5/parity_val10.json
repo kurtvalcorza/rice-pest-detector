@@ -1,0 +1,42 @@
+{
+ "images": 10,
+ "threshold": 0.04,
+ "max_score_diff": 2.65352760301929e-05,
+ "min_box_iou": 0.0,
+ "detections_compared": 2035,
+ "failures": [
+  {
+   "image": 5,
+   "reason": "score diff 2.65e-05, iou 0.0000"
+  },
+  {
+   "image": 6,
+   "reason": "score diff 2.65e-05, iou 0.0000"
+  },
+  {
+   "image": 7,
+   "reason": "score diff 2.65e-05, iou 0.0000"
+  },
+  {
+   "image": 8,
+   "reason": "score diff 2.65e-05, iou 0.0000"
+  },
+  {
+   "image": 9,
+   "reason": "score diff 2.65e-05, iou 0.0000"
+  }
+ ],
+ "files": [
+  "20251107_142740_jpg.rf.08e47993e5fcad35a6f6c1edb4dd3c2b.jpg",
+  "20251107_150932_jpg.rf.0f3a40c06f56026176bda651c76ce201.jpg",
+  "20251107_151424_jpg.rf.10c180aa54500166f493448713682c66.jpg",
+  "20251107_152904_jpg.rf.689a40e9ab47c4a0e2204e487e86c708.jpg",
+  "20251107_154448_jpg.rf.2b7355909609dff019e53d99f62bcd12.jpg",
+  "20251107_154514_jpg.rf.1df12c35ef455864c184b4607d610fe7.jpg",
+  "20251107_154924_jpg.rf.66156a141f295dfe0cd55d19dbea0fde.jpg",
+  "20251107_163254_jpg.rf.1d70a39508e492f0c372aad2f813d2f7.jpg",
+  "6095710224539913194_jpg.rf.48cf3f165a3c3c3967090e57de35d44a.jpg",
+  "6095710224539913284_jpg.rf.45a6baee2874d805952d3297b69995c7.jpg"
+ ],
+ "seconds": 324.0
+}

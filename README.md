@@ -33,7 +33,7 @@ A CPU-friendly object detector, in development, for counting **rice black bug** 
 
 - **What to install, by task**, with the commands for Windows (winget), macOS (Homebrew) and Linux (Ubuntu): [docs/setup.md](docs/setup.md).
 - **Coding with AI Agents**, the 2-hour session or its exercises on your own: [docs/workshop-setup.md](docs/workshop-setup.md). It needs Git and this repository, an AI coding agent you are allowed to use (set up safely), an empty practice folder, and `uv` with Spec Kit, and it has a prompt that lets your agent check and install them, asking before each command.
-- **The optional advanced track** goes from using an agent to controlling one, on this repository's real inference code: a fail-closed verifier, a bounded agent loop with a mutation check, and an issue taken to a reviewed pull request in your own fork: [docs/workshop-advanced/](docs/workshop-advanced/README.md). Module 8 is still a draft. Its runnable material is in [workshop/advanced/](workshop/advanced/README.md).
+- **The optional advanced track** goes from using an agent to controlling one, on this repository's real inference code: a fail-closed verifier, a bounded agent loop with a mutation check, and an issue taken to a reviewed pull request in your own fork: [docs/workshop-advanced/](docs/workshop-advanced/README.md). Module 9 follows a trained model's MLOps records through ten stages, from its dataset card to its release check, with no GPU or data. Modules 8 and 9 are still drafts. Their runnable material is in [workshop/advanced/](workshop/advanced/README.md).
 
 On a work or school laptop, installs may be blocked: ask your IT team first, or pair with someone for the exercises.
 
@@ -369,7 +369,7 @@ The notebooks are **generated**, never hand-edited (see [Training notebooks](#tr
 - Updates are skipped when the gradient is non-finite, and each epoch logs how many updates ran and how many were skipped.
 - `best.pt` holds the weights, score, epoch and experiment fingerprint in one atomic file.
 - Resume refuses a run directory that holds a different experiment, and restores the random-number state.
-- Checkpoint selection uses validation species mAP50 only. The test split is evaluated once, and the cached result is bound to the weights, manifest, annotations, threshold and evaluator version.
+- Checkpoint selection uses validation species mAP50 only. The test split is evaluated once, and the cached result is bound to the weights, manifest, annotations, threshold and evaluator version. Every look is recorded in the committed ledger `data/test_looks.json`. The ledger is consulted, not enforced: `train.check_test_look` and `python -m tools.test_look` refuse an unrecorded look unless a new one is declared, but only when called. The training notebooks and the Kaggle driver do not call them yet; they will from the next notebook edition.
 
 **Running it** (details in `docs/evaluation-record.md`, "Colab run instructions"):
 
@@ -567,10 +567,12 @@ The debug APK is about 184 MB, mostly ONNX Runtime's native libraries for every 
 
 | Suite | Command | Count | Covers |
 | :-- | :-- | --: | :-- |
-| Python | `.\.venv\Scripts\python -m pytest` | 635 | data pipeline, splits (synthetic and the committed split), metrics, property-based checks (Hypothesis, `tests/test_properties.py`) of the family grouping, split, count tolerance and post-processing, the Lean specification fixtures, training loop, notebook build, fixtures, export, parity, threshold choice, calibration, the agent examples and Stop hook |
+| Python | `.\.venv\Scripts\python -m pytest` | 816 (1 skipped, 12 expected failures) | data pipeline, splits (synthetic and the committed split), metrics, property-based checks (Hypothesis, `tests/test_properties.py`) of the family grouping, split, count tolerance and post-processing, the Lean specification fixtures, training loop, notebook build, fixtures, export, parity, threshold choice, calibration, the agent examples and Stop hook |
 | Dart (PC) | `flutter test` in `app/` | 169 | contract parity, the Lean specification fixtures, decoding, counting, history, model store and registry, model import and download checks, localisation, screens (including the no-model state, settings and compare) |
 | Dart (device) | `flutter drive … --no-enable-impeller` | 1 | the real app starting with no model installed (note: `flutter drive` uninstalls the app afterwards, which also removes a demo model) |
 | Lean | `lake build` and `lake exe fixtures --check` in `formal/` | 32 theorems | proofs about count tolerance, post-processing and leak-free family grouping, an axiom audit, and fixtures that the Python and Dart tests check the code against ([formal/README.md](formal/README.md)) |
+
+The Python suite includes a CPU smoke test (`tests/test_pipeline_smoke.py`) that runs the whole chain on generated synthetic images: manifest, one epoch of a tiny RT-DETR, ONNX export and parity. CI runs it as its own step. It shows the pipeline runs, not that a model is accurate.
 
 Golden and generated files have `--check` modes (`build_notebook.py`, `export_app_fixtures.py`). `.gitattributes` forces LF line endings on them so the checks pass on Windows checkouts.
 

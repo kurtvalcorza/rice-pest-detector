@@ -1,0 +1,20 @@
+# model-dependabot manifest for the published Rice pest detector, RF-DETR medium model.
+# See models/dependabot/README.md. The ONNX file is not in git: register this
+# manifest with its registration record (rice-pest-rfdetr-m.record.json).
+
+[model]
+id = "rice-pest-rfdetr-m"
+name = "Rice pest detector, RF-DETR medium"
+owner = "kurtvalcorza"
+
+[[weights]]
+path = "../../releases/rf-detr-m/rice-pest-rfdetr-m.onnx"
+
+[[parents]]
+hub = "hf:Roboflow/rf-detr-medium"
+revision = "1b5b672408f86dd38e05dd3cf3f2e0834e545a59"
+relationship = "fine-tuned-from"
+
+[[datasets]]
+doi = "10.5281/zenodo.20066074"
+sha256 = "f4a0409977e0615e34f3cf2b936a5ca9dd3a91b153d239e314334ea40c2537f7"

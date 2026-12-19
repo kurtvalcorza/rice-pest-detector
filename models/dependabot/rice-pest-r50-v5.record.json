@@ -1,0 +1,20 @@
+{
+  "generator": {
+    "name": "model-dependabot",
+    "version": "0.1.0"
+  },
+  "manifest_sha256": "d842de83a9e35911dd371667814d125c7e24f466e721736df0c1f4b6cb479ab1",
+  "model_id": "rice-pest-r50-v5",
+  "record_sha256": "15ae0508d78fb7e3d94af44461f2159ace37341d15cb862dc3a0e6a7ff959e86",
+  "schema_version": "1",
+  "weights": [
+    {
+      "can_run_code": false,
+      "format": "onnx",
+      "location": "../../releases/r50-v5/rice-pest-r50-v5.onnx",
+      "scan": null,
+      "sha256": "dc3927ae0967f6553721e18eec826305cca66c7fb5c8cd1789a8187d74f069c1",
+      "size": 171744970
+    }
+  ]
+}

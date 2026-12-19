@@ -1,0 +1,20 @@
+{
+  "generator": {
+    "name": "model-dependabot",
+    "version": "0.1.0"
+  },
+  "manifest_sha256": "d0afeb11f85d428c1996de9b38d59f4ec2a10d9addc357ee198dadd5551648d1",
+  "model_id": "rice-pest-dfine-l",
+  "record_sha256": "8d7d354312f509b01a16dd25dfdcd4413350d7b4cfcced85fb405c618ba947dc",
+  "schema_version": "1",
+  "weights": [
+    {
+      "can_run_code": false,
+      "format": "onnx",
+      "location": "../../releases/d-fine-l/rice-pest-dfine-l.onnx",
+      "scan": null,
+      "sha256": "3cf578df735d12269bde78bc9e7765fdf016f410585c3eb46e939c6e0e46b9cf",
+      "size": 125611873
+    }
+  ]
+}

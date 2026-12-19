@@ -1,0 +1,19 @@
+{
+ "map50_species": 0.8352723495227113,
+ "map50_by_class": {
+  "all": 0.7195188662360626,
+  "RBB_FEMALE": 0.8523617330946239,
+  "RBB_MALE": 0.6378649389867026,
+  "WSB_FEMALE": 0.6181253108321192,
+  "WSB_MALE": 0.7697234820308047
+ },
+ "count_accuracy": 0.45634920634920634,
+ "confusion": {
+  "RBB_FEMALE->missed": 840,
+  "RBB_MALE->missed": 580,
+  "WSB_FEMALE->missed": 1145,
+  "WSB_MALE->missed": 755
+ },
+ "best_pt_sha256": "d970154fe242143813ef453afbe0a12a702258b3197fcf620e2922569185afa3",
+ "epoch": 3
+}
