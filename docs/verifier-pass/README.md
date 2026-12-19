@@ -1,6 +1,6 @@
 # Verifier pass, December 2026
 
-**Status:** 2026-12-19, on branch `mlops/e2e-2026-12-18`. The mutation rerun on the final commit is still running; its row is updated when it finishes.
+**Status:** 2026-12-19, on branch `mlops/e2e-2026-12-18`. Complete: the mutation rerun on the final code is in [Mutation testing](#mutation-testing).
 
 A verifier pass checks whether the code does what the project says it does. It states the rules, tests the ones the owner chose with the cheapest tool that could break them, plants bugs to show the tests catch them, measures the suite with mutation testing, and ends with an independent review. The rule list is [rules-2026-12-18.md](rules-2026-12-18.md): 40 rules (R1–R40) and 9 integrity checks (I1–I9), each with the file and line that enforces it, read at `f54932e`.
 
@@ -39,9 +39,13 @@ mutmut 3.10.0 over 14 rule-enforcing modules (5,467 mutants), leaving out the te
 | Commit | Killed | Timeout | Survived | No test | Score |
 | :-- | --: | --: | --: | --: | --: |
 | `5d2f00d`, before this pass's tests | 3,244 | 2 | 1,342 | 879 | 0.594 |
-| final commit | running | | | | |
+| `01eee5f`, final code: the changed functions only (1,858 mutants) | 1,255 | 0 | 603 | 0 | 0.675 |
 
-Both rechecks were clean on the first run (200 of 200 sampled catches real, 2 of 2 timeouts real). `sessions.py` had no survivors and `split.py` seven. The weakest files were `verify_kaggle_run.py` (497 survivors), `train.py` (242), `manifest.py` (135) and `metrics.py` (70); no test reaches `check_lock_coverage.py`, and 459 mutants of `calibrate_scores.py` had no test. Possible gaps for R5, R6, R8, R9, R13, R14 and R31 are being confirmed one mutant at a time in the rerun.
+Both rechecks were clean on the first run (200 of 200 sampled catches real, 2 of 2 timeouts real). `sessions.py` had no survivors and `split.py` seven. The weakest files were `verify_kaggle_run.py` (497 survivors), `train.py` (242), `manifest.py` (135) and `metrics.py` (70); no test reaches `check_lock_coverage.py`, and 459 mutants of `calibrate_scores.py` had no test. Possible gaps for R5, R6, R8, R9, R13, R14 and R31 stay possible: the rerun covered only the code this pass changed.
+
+The rerun mutated only the functions this branch changed: the test-look ledger in `train.py` (`check_test_look`, `_atomic_write_text`, `evaluation_id`), `sessions.capture_position`, `tools/test_look.py` and `tools/verify_kaggle_run.py`. Its score is not comparable with the first row, which covers 14 modules. Both rechecks were clean: 100 of 100 sampled catches real, an unknown mutant name passing as the control, and no timeouts. `capture_position` had no survivors; `verify_kaggle_run.py` holds 495 of the 603, 231 of them in its `main`.
+
+A first rerun across all 14 modules stopped at its time limit with 660 timeouts and no score. They were not catches: mutmut's default `fork` isolation forks each mutant from a process that has already run the suite with PyTorch, and in that child the pipeline smoke test hangs until the CPU-time signal ends it. One recorded timeout passed its 33 tests in 13 s when run directly. Raising `timeout_multiplier` to 60 did not help; `process_isolation = "forkserver"` did (that mutant then survived in 41 s), and the rerun used it.
 
 ## Integrity baseline
 
@@ -62,6 +66,7 @@ Both rechecks were clean on the first run (200 of 200 sampled catches real, 2 of
 | `flutter test` in `app/` | `34881c6`, final | 200 passed, 1 skipped | 0 | |
 | `tools/build_notebook.py --check-all` (Windows) | `34881c6`, final | 8 of 14 match; the 6 seed-run folders differ only by line endings | 1 | |
 | mutmut | `5d2f00d` | score 0.594 | 0 | 78 min |
+| mutmut, changed functions | `01eee5f` | score 0.675 (forkserver isolation) | 0 | 76 min |
 
 The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Three tests added after `4c48d7e` (a ledger missing a key, and the ledger written as UTF-8 on Windows) bring the count to 774, confirmed by the run at `dc70c7d`; the review fixes and P3 follow-ups add 42 more (816 at `34881c6`). The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
 
@@ -78,8 +83,8 @@ Three reads of the branch, each checked against the source before anything was c
 - 30 of the 40 rules and 5 of the 9 integrity checks: the owner chose four groups, and the rest keep the checks they already had.
 - Linux CI on this branch, and any run on a phone (the app tests ran as host tests on Windows).
 - The Kaggle driver and notebook builder do not consult the test-look ledger yet: both are embedded in the committed notebooks, which must stay as they ran. The next notebook edition gets it.
-- Mutation gaps are possible gaps until the rerun confirms each.
-- The independent review of this pass has not run yet.
+- Mutation gaps outside the functions this branch changed are still possible gaps; none of the 603 survivors in the rerun has been triaged.
+- The rerun's 1,155 catches outside the sample of 100.
 
 ## Decisions that are the owner's
 
