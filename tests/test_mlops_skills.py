@@ -25,8 +25,7 @@ SKILLS = (
 CLAUDE = ROOT / ".claude" / "skills"
 SHARED = ROOT / ".agents" / "skills"
 MODULE = ROOT / "docs" / "workshop-advanced" / "module-9-mlops.md"
-SOURCE_COMMIT = "9b53a6b"
-SOURCE_COMMITS = {"verifier-pass": "9112931"}  # copied again after a rule changed upstream
+SOURCE_COMMIT = "c9b3a47"
 
 FENCE = re.compile(r"^(```|~~~).*?^\1", re.DOTALL | re.MULTILINE)
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -75,7 +74,7 @@ def test_skill_names_itself_and_says_where_it_was_copied_from(name):
     meta = _frontmatter(skill)
     assert meta["name"].strip() == name
     assert len(meta["description"].strip()) > 40
-    line = f"Copied from the {name} skill at agent-workspace {SOURCE_COMMITS.get(name, SOURCE_COMMIT)}, cleaned for this public repository."
+    line = f"Copied from the {name} skill at agent-workspace {SOURCE_COMMIT}, cleaned for this public repository."
     body = skill.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n---\n", 1)[1]
     assert body.lstrip("\n").splitlines()[2] == line  # the title, a blank line, then the provenance line
 
