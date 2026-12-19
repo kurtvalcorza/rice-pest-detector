@@ -106,7 +106,7 @@ uv run --no-project --python 3.12 --with pytest python -m pytest tests/test_acti
 
 **Expected:** a row of 20 dots and one `x` (20 passed, 1 expected failure), exit code 0, and the summary line `XFAIL tests/test_action_pins.py::test_every_action_is_pinned_to_a_commit[build-apk.yml] - I2: build-apk.yml uses actions/checkout@v7 and actions/setup-java@v5 (tags)`. The test is a *strict* expected failure: the day someone pins those actions, it passes, strict mode turns that into a failure, and the person must remove the mark. So the defect cannot be fixed, or quietly unfixed, without the test saying so.
 
-Then read "Mutation testing" in the same report. Before this pass's tests, at commit `35d27b1`, mutmut's score over 14 rule-enforcing modules was **0.594**: of 5,467 planted changes, 3,244 were caught by a failing test and 2 by a timeout. The rerun on the final commit was still running when this page was written; the report has the current state.
+Then read "Mutation testing" in the same report. Before this pass's tests, at commit `5d2f00d`, mutmut's score over 14 rule-enforcing modules was **0.594**: of 5,467 planted changes, 3,244 were caught by a failing test and 2 by a timeout. The rerun on the final commit was still running when this page was written; the report has the current state.
 
 ## Step 6. Claim checks and test looks: trace one claim (10 minutes)
 

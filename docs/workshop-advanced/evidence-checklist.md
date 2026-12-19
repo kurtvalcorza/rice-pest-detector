@@ -54,7 +54,7 @@ Page: [module-9-mlops.md](module-9-mlops.md).
 - [ ] `trace.md` has the split v1 hash, `d505f2d6…`, and the 12 files that cite it, and says which of them are run records, test records and release records.
 - [ ] `trace.md` has label-audit row 1 and the decision-log line that says no label changes until an expert decides.
 - [ ] `trace.md` says how CI runs the pipeline smoke test (which workflow lines), and, if you ran it, its result.
-- [ ] `trace.md` has F4 from the verifier pass report and the XFAIL line that pins it, and the mutation score with its commit (0.594 at `35d27b1`).
+- [ ] `trace.md` has F4 from the verifier pass report and the XFAIL line that pins it, and the mutation score with its commit (0.594 at `5d2f00d`).
 - [ ] `trace.md` lists the six test looks and which one is r50-v5's rule look, and links that to claim J7 in the evidence register.
 - [ ] `trace.md` has both release checks, exit 1, and separates the problem that comes from the clone (missing weights) from the one that comes from the model (D-FINE-L's parity).
 - [ ] `trace.md` has the r50-v5 thread from step 9, each link marked recomputed, found or only read.

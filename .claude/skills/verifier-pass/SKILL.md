@@ -123,8 +123,8 @@ Record the runs as a table, as in this repository's `docs/verifier-pass/README.m
 
 | Command | Result | Exit code | Time |
 | :-- | :-- | :-- | :-- |
-| `pytest -q` at `35d27b1`, before the pass | 662 passed, 1 skipped | 0 | 815 s |
-| `pytest` at `666c859`, final | 816 passed, 1 skipped, 12 xfailed | 0 | 697 s |
+| `pytest -q` at `5d2f00d`, before the pass | 662 passed, 1 skipped | 0 | 815 s |
+| `pytest` at `34881c6`, final | 816 passed, 1 skipped, 12 xfailed | 0 | 697 s |
 
 Exit codes are the command's own, with no pipe in front. Name the commit for each row and explain every skip.
 
