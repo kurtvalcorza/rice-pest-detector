@@ -1,6 +1,6 @@
 // R32: the app installs or loads a model file only when its size and SHA-256 match the pin or manifest,
 // and a failed install never replaces a good model. Covers ModelStore (the pin) and ModelRegistry
-// (imported models), including the verified.json stamp that lets start-up skip re-hashing.
+// (imported models). The registry re-hashes every model it lists (R32 fix): it trusts no size-and-time stamp.
 import 'dart:convert';
 import 'dart:io';
 
@@ -116,7 +116,7 @@ void main() {
 
     test('a same-size swap with a new mtime is re-hashed and not loaded', () async {
       final m = await import(good, manifestFor(good));
-      await registry().list(); // stamp written and trusted
+      await registry().list(); // listed once before the swap
       final f = File(m.path);
       final mtime = f.lastModifiedSync();
       f.writeAsBytesSync(flipped(good));
@@ -142,9 +142,6 @@ void main() {
       f.setLastModifiedSync(mtime);
       expect(f.lastModifiedSync().millisecondsSinceEpoch, mtime.millisecondsSinceEpoch);
       expect(await registry().list(), isEmpty);
-    },
-        skip: 'DEFECT R32: ModelRegistry._read trusts verified.json (sha256, bytes, mtime) and skips the hash, '
-            'so a same-size file swapped with its mtime restored loads unverified (model_registry.dart:130-149). '
-            'Reproduced 2026-12-18: list() returned the swapped model. Remove this skip when the app re-hashes.');
+    });
   });
 }

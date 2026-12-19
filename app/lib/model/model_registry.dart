@@ -98,8 +98,6 @@ class ModelRegistry {
   File _model(Directory d) => File('${d.path}${_sep}model.onnx');
   File _manifest(Directory d) => File('${d.path}${_sep}manifest.json');
 
-  /// Written after the file's SHA-256 is verified, so start-up does not hash every model each time.
-  File _stamp(Directory d) => File('${d.path}${_sep}verified.json');
   File get _active => File('${root.path}${_sep}active.json');
 
   Future<List<InstalledModel>> list() async {
@@ -128,25 +126,11 @@ class ModelRegistry {
     }
     final model = _model(d);
     if (!await model.exists() || await model.length() != manifest.bytes) return null;
-    if (!await _stamped(d, manifest)) {
-      if (await fileSha256(model) != manifest.sha256) return null;
-      await _writeStamp(d, manifest, await model.lastModified());
-    }
+    // R32: hashed on every listing. A stamp of size and modified time cannot be trusted: a same-size file
+    // swapped with its time set back matches it. Costs about 1.1 to 2.1 s per 122-172 MB model on a desktop.
+    if (await fileSha256(model) != manifest.sha256) return null;
     return _installed(manifest, model.path);
   }
-
-  Future<bool> _stamped(Directory d, ModelManifest m) async {
-    try {
-      final s = jsonDecode(await _stamp(d).readAsString()) as Map<String, dynamic>;
-      final modified = (await _model(d).lastModified()).millisecondsSinceEpoch;
-      return s['sha256'] == m.sha256 && s['bytes'] == m.bytes && s['modified'] == modified;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<void> _writeStamp(Directory d, ModelManifest m, DateTime modified) => _stamp(d)
-      .writeAsString(jsonEncode({'sha256': m.sha256, 'bytes': m.bytes, 'modified': modified.millisecondsSinceEpoch}));
 
   InstalledModel _installed(ModelManifest m, String path) => InstalledModel(
       id: m.id, label: m.label, architecture: m.architecture, sha256: m.sha256, inputSize: m.inputSize,
@@ -251,7 +235,6 @@ class ModelRegistry {
       } catch (e) {
         throw ModelImportFailed(ImportFailure.selfTestFailed, '$e');
       }
-      await _writeStamp(staging, m, await staged.lastModified());
       await staging.rename(target.path);
       return _installed(m, _model(target).path);
     } catch (_) {
