@@ -84,10 +84,10 @@ def test_unrecorded_onnx_is_reported_failed_not_raised(run, change):  # noqa: F8
     assert any("model.onnx" in f and "run_summary.json" in f for f in result["findings"]), result["findings"]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="R18 weak spot: verify() checks hashes only for the entries run_summary.json "
-                                        "lists (tools/verify_kaggle_run.py:162-166), so a summary that omits best.pt "
-                                        "still verifies")
 def test_summary_without_the_checkpoint_entry_does_not_verify(run):  # noqa: F811  (fixture imported above)
+    """F1: a summary that omits best.pt is FAILED, and the finding names the entry."""
     run_dir, decl, _ = run
     _edit_summary(run_dir, lambda s: s["artifacts"].pop("best.pt"))
-    assert not _is_verified(run_dir, decl)
+    result = vk.verify(run_dir, decl)
+    assert result["verdict"] == "FAILED"
+    assert any("best.pt" in f and "run_summary.json" in f for f in result["findings"]), result["findings"]
