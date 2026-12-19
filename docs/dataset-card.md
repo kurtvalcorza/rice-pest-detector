@@ -1,6 +1,6 @@
 # Dataset card: rice-pest light-trap split
 
-Spec: dataset-card SPEC.md 0.1. Fill every MUST section; write "none known" rather than leaving one empty.
+Spec: dataset-card SPEC.md 0.2. Fill every MUST section; write "none known" rather than leaving one empty.
 
 This card describes the split manifest and labels in `data/`, which this repository derives from an open Zenodo dataset. It holds aggregates only: the per-image facts are in `data/split_manifest.json`, and the images themselves are not in this repository. Every figure below was computed from the committed files in `data/` on 2026-12-18 (commit `f54932e`) unless another source is named.
 
@@ -9,8 +9,9 @@ This card describes the split manifest and labels in `data/`, which this reposit
 | Field | Value |
 | :-- | :-- |
 | Dataset id | `rice-pest-detector/data` (the split manifest, COCO labels and exclusions in `data/`) |
-| Version | split version 2 (`"split_version": 2` in `data/split_manifest.json`) |
+| Version | 2.0.1: split version 2 (`"split_version": 2` in `data/split_manifest.json`), described by this card's 2026-12-19 edition. MAJOR.MINOR.PATCH labels were first assigned in that edition; DC12 maps both split versions |
 | Content hash | `manifest_sha256` = `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996` |
+| Hash recipe | Computed by the project's code, `_sha256_json` in `src/rice_pest_detector/train.py`, described below under "What the hash covers". In the terms of the spec: the input is the whole parsed `split_manifest.json` (images are not hashed directly; each image's own SHA-256 is a field of its entry); key order is sorted at every level by `json.dumps(..., sort_keys=True)` with Python's default separators and `ensure_ascii`, and the `images` list keeps the file's order; paths are relative to the archive's `datasets/` folder with forward slashes, and no Unicode normal form is applied (every path is ASCII); the serialised text is encoded as UTF-8 and hashed with SHA-256 |
 | Built by (command) | `python -m rice_pest_detector.manifest --dataset-root <extracted Zenodo archive>/datasets --out data` (Pillow 13.0.0, numpy 2.5.4) |
 | Code commit | `81fc06a` ("Split v2: keep capture sessions in one split") |
 | Build date | 2026-12-02 |
@@ -29,6 +30,9 @@ python -c "import json,sys; sys.path.insert(0,'src'); from rice_pest_detector.tr
 ## Provenance and terms (DC2)
 
 - Owner and collector: the dataset's creators, cited as the dataset asks (from `data/README.md`): Deleña, R.; Balleras, G.; Dequiña, B. J.; Jumawan, R.; Flores, C. *Annotated light-trap rice pest image dataset with detector-derived region-of-interest crops for species-sex recognition of rice black bug and white stemborer.* Version 1. Zenodo. [doi:10.5281/zenodo.20066074](https://doi.org/10.5281/zenodo.20066074). This repository did not collect any image.
+- Motivation: the dataset's title states its purpose, species-sex recognition of rice black bug and white stemborer from light-trap images; who made it is in the citation above. Nothing more is documented. This repository uses it to teach and demonstrate a pest-counting detector (DC9).
+- Funder: none known. The dataset record names no funder, and this repository has none to record.
+- Personal or sensitive data: not applicable. The images are photos of light-trap trays holding insects, and the filenames carry camera sequence numbers, numeric ids or capture times, not names or places. This repository has not looked at every image; the test images are never opened outside a test look (DC6).
 - Collection dates: not documented by the dataset; its capture metadata is blank (README, "Dataset", caveats). Only 105 of the 1,684 families carry a capture timestamp in their filename, and those fall on two days, 2025-11-07 (53 families) and 2026-01-10 (52). The other families carry a camera sequence number (1,331), a 19-digit sequential id (244) or no order at all (4), none of which gives a date.
 - Licence or agreement: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - What it allows: anyone may copy, redistribute and adapt the material for any purpose, including commercially. The conditions are attribution (credit the creators, link the licence, and say what was changed) and no added restrictions on what the licence permits. This repository's changes are listed in `data/README.md`. There is no agreement beyond the licence, and nothing limits where the derived labels or aggregates may be stored.
@@ -84,6 +88,9 @@ Group sizes run from 1 family (35 groups) to 608 families. Groups by species str
 
 - Label source: the dataset's own YOLO labels, as published on Zenodo, one class per box (species and sex). The dataset does not document who drew them or how, and the annotations are not documented as human-verified (README, "Dataset", caveats). This repository assigned no label itself.
 - Adjudication: none known. The repository records no disagreement or adjudication.
+- Annotations per item: not documented by the dataset. Each box carries one class label; how many people or passes produced it is not recorded, for any split.
+- Annotator expertise: not documented.
+- Machine-annotation tools: not documented for the labels this repository uses. The dataset's title names detector-derived region-of-interest crops, a separate part of the release that this repository does not use; whether a model proposed any of the detection labels is not stated. This repository's own tools assigned no label.
 - Conversions, not relabels: 652 label files contained polygon rows, and each polygon was converted to its axis-aligned bounding box (`src/rice_pest_detector/labels.py`, `parse_labels`; counted in `data/README.md`). YOLO labels were converted to COCO JSON. Neither changes a class.
 
 | Date | Change | Units affected | Why |
@@ -95,21 +102,22 @@ Group sizes run from 1 family (35 groups) to 608 families. Groups by species str
 - **Assignment.** Families come from the Roboflow export filenames (`families.py`). One representative per family is hashed with dHash, and families within distance 1 are merged (`DEDUP_MAX_DISTANCE = 1` in `manifest.py`; the threshold choice is in `docs/evaluation-record.md`, "Near-duplicate threshold"). Families in one capture session are merged too (`sessions.py`: `MAX_SEQUENCE_GAP = 1`, `MAX_SECONDS_GAP = 60`; families whose names carry no order stand alone). The merged groups are shuffled with seed `20261013`, taken largest first, and each goes to the split furthest below 70 / 15 / 15 of its species stratum's families (`split.py`, `split_groups_by_size`). The dataset's published train/valid/test split is not kept: 126 images published as test and 121 published as valid are in this training split.
 - **One image per family in validation and test.** Training keeps every variant; validation and test keep one, the published valid/test original if there is one, else the first colour variant (`split.py`, `select_eval_variant`). Validation: 40 published originals and 213 first-colour; test: 50 and 202.
 - **Checks.** `tests/test_committed_split.py` checks the committed files: no family, group, photo, burst or consecutive-shot pair in two splits (the consecutive-shot check reads filenames directly, independently of `sessions.py`), split sizes and seed as recorded, one image per family in validation and test, and annotation files listing exactly the manifest's images. Computed for this card: 0 families, 0 sessions and 0 groups appear in more than one split.
+- **Temporal ordering.** Yes, some training units were collected after some test units. Of the 105 families with a capture date in their name, 22 training families are dated 2026-01-10, later than the 7 test families dated 2025-11-07 (computed for this card from `data/split_manifest.json`). There is no date cut-off between splits: the split guards against neighbouring shots by grouping capture sessions instead (above). For the other 1,579 families dates are not recorded, so their order is unknown.
 - **Looser near-duplicates remain.** `tools/nn_leakage_check.py` finds 27 validation and 34 test families within dHash distance 2 of a training family (`docs/evaluation-record.md`, "Split v2").
 - **Locked test split.** No model has been trained or evaluated on split v2; its test split is unseen, and how many looks it allows is for the next pre-registration to fix (`docs/evaluation-record.md`, "Split v2", "What this changes"). In code, `evaluation_id` and `check_cached_test` (`train.py`) bind a cached test result to the weights, `manifest_sha256`, the annotations, the threshold and the evaluator version, and refuse a cached result made under a different setup. Nothing in `manifest.py` refuses a rebuild that moves a test group into training; such a rebuild changes `manifest_sha256`, which is how it would show.
 
 ## Known confounds (DC7)
 
-| Variable | Recorded? | Measured link to label | Where measured |
-| :-- | :-- | :-- | :-- |
-| Capture session | Derived from filenames (`session`) | Sex is strongly tied to session. Of the 163 session-and-species cells with at least 20 boxes, the majority sex holds a median 78% of boxes, and at least 95% in 70 cells (overall, female 54% of boxes). Split by group, so sessions do not cross splits; the per-split class counts in DC4 move with it (RBB male: 399 boxes in validation, 232 in test). | Computed for this card from `data/split_manifest.json`; split effect in `docs/evaluation-record.md`, "Split v2" |
-| Consecutive shots of one tray | Derived from filenames | Under split v1, 568 consecutive-shot pairs and burst frames straddled splits; 0 under v2. | `docs/evaluation-record.md`, "Split v2"; `tests/test_committed_split.py` |
-| Near-duplicate background | dHash of representatives | 27 validation and 34 test families within distance 2 of a training family; the inspected close pairs (split v1) were different insects on a shared plain background. | `docs/evaluation-record.md`, "Cross-split nearest-neighbour check" and "Split v2" |
-| Species composition | Yes (strata) | Controlled: groups are split within RBB-only, WSB-only and mixed strata (counts in DC4). | `src/rice_pest_detector/split.py` |
-| Insects per image | Yes (boxes) | Validation 70 of 253 and test 90 of 252 images hold one insect; count accuracy pooled over images overstates skill on crowded trays. | Computed for this card; `docs/evaluation-record.md`, "Reporting note for later gates" |
-| Device, camera, lighting | No | Not measured. Three filename series suggest more than one source (inferred). | none |
-| Location, trap, date | No (blank metadata) | Not measured; dates exist for 105 families only. | none |
-| Annotator | No | Not measured. | none |
+| Variable | Recorded? | Measured link to label | Where measured | Shortcut test |
+| :-- | :-- | :-- | :-- | :-- |
+| Capture session | Derived from filenames (`session`) | Sex is strongly tied to session. Of the 163 session-and-species cells with at least 20 boxes, the majority sex holds a median 78% of boxes, and at least 95% in 70 cells (overall, female 54% of boxes). Split by group, so sessions do not cross splits; the per-split class counts in DC4 move with it (RBB male: 399 boxes in validation, 232 in test). | Computed for this card from `data/split_manifest.json`; split effect in `docs/evaluation-record.md`, "Split v2" | Partial: sessions are held out (split by group), so validation and test sessions are unseen, which breaks the session-to-sex link at evaluation. No session-only baseline has been run. |
+| Consecutive shots of one tray | Derived from filenames | Under split v1, 568 consecutive-shot pairs and burst frames straddled splits; 0 under v2. | `docs/evaluation-record.md`, "Split v2"; `tests/test_committed_split.py` | Not a label confound; guarded by the split (0 straddling pairs). |
+| Near-duplicate background | dHash of representatives | 27 validation and 34 test families within distance 2 of a training family; the inspected close pairs (split v1) were different insects on a shared plain background. | `docs/evaluation-record.md`, "Cross-split nearest-neighbour check" and "Split v2" | None run. A background-only baseline has not been tried. |
+| Species composition | Yes (strata) | Controlled: groups are split within RBB-only, WSB-only and mixed strata (counts in DC4). | `src/rice_pest_detector/split.py` | Not needed: controlled by stratified splitting. |
+| Insects per image | Yes (boxes) | Validation 70 of 253 and test 90 of 252 images hold one insect; count accuracy pooled over images overstates skill on crowded trays. | Computed for this card; `docs/evaluation-record.md`, "Reporting note for later gates" | None run; the evaluation record asks for per-crowding reporting in later gates. |
+| Device, camera, lighting | No | Not measured. Three filename series suggest more than one source (inferred). | none | None: not recorded. |
+| Location, trap, date | No (blank metadata) | Not measured; dates exist for 105 families only. | none | None: not recorded. |
+| Annotator | No | Not measured. | none | None: not recorded. |
 
 ## Gaps and known errors (DC8)
 
@@ -151,7 +159,12 @@ Their terms are the parent's (CC BY 4.0), so none needs its own card.
 
 ## Change log (DC12)
 
+- Maintainer: the repository owner, through this repository's issues. The images and their labels are maintained by the dataset's creators on Zenodo.
+- Erratum policy: an error found in a released version gets a dated line in the table below, saying what is wrong and the version that fixes it, or "no fix yet".
+- Deprecation policy: a version that stops being recommended is marked deprecated in the table with the date and reason. It stays listed, and documents that cite it keep its hash.
+
 | Date | Version | Content hash | Change |
 | :-- | :-- | :-- | :-- |
-| 2026-10-13 | split v1 | `d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061` | First split: families merged by dHash (distance ≤ 1), 70 / 15 / 15 by groups; 4,948 / 253 / 252 images. Frozen in `notebooks/split-v1/data/` (file SHA-256 `87e8536e…`); all published models trained on it. |
-| 2026-12-02 | split v2 | `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996` | Capture sessions merged into groups, groups balanced by families; 4,932 / 253 / 252 images. Same seed, same exclusion. |
+| 2026-10-13 | 1.0.0 (split v1) | `d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061` | First split: families merged by dHash (distance ≤ 1), 70 / 15 / 15 by groups; 4,948 / 253 / 252 images. Frozen in `notebooks/split-v1/data/` (file SHA-256 `87e8536e…`); all published models trained on it. Deprecated for new evaluations on 2026-12-02: 568 consecutive-shot pairs and burst frames straddled its splits (DC7). Kept frozen because the published models cite it. |
+| 2026-12-02 | 2.0.0 (split v2) | `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996` | Capture sessions merged into groups, groups balanced by families; 4,932 / 253 / 252 images. Same seed, same exclusion. MAJOR: units moved between splits, so results are not comparable with 1.0.0. |
+| 2026-12-19 | 2.0.1 | `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996` | Card brought to dataset-card spec 0.2: version labels, hash recipe, motivation, sensitive data, annotation fields, temporal ordering, shortcut tests, maintenance. No file, label or split changed: a PATCH, and the content hash is unchanged. |
