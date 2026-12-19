@@ -1,0 +1,96 @@
+{
+ "map50_species": 0.9437206117756756,
+ "map50_by_class": {
+  "all": 0.8531904787865439,
+  "RBB_FEMALE": 0.8911333416313548,
+  "RBB_MALE": 0.7825159331911056,
+  "WSB_FEMALE": 0.8518202121494846,
+  "WSB_MALE": 0.8872924281742307
+ },
+ "threshold": 0.48,
+ "count_accuracy": 0.8055555555555556,
+ "count_accuracy_no_detection_baseline": 0.45634920634920634,
+ "count_errors": {
+  "RBB": {
+   "mae": 0.5833333333333334,
+   "bias": 0.44047619047619047,
+   "exact": 0.8373015873015873,
+   "presence_recall": 0.9846938775510204,
+   "mae_by_density": {
+    "1-9": {
+     "images": 149,
+     "mae": 0.1610738255033557
+    },
+    "10-29": {
+     "images": 30,
+     "mae": 1.0
+    },
+    "30+": {
+     "images": 17,
+     "mae": 5.0
+    }
+   }
+  },
+  "WSB": {
+   "mae": 1.0833333333333333,
+   "bias": -0.04365079365079365,
+   "exact": 0.6825396825396826,
+   "presence_recall": 0.9813084112149533,
+   "mae_by_density": {
+    "1-9": {
+     "images": 34,
+     "mae": 1.3529411764705883
+    },
+    "10-29": {
+     "images": 50,
+     "mae": 2.38
+    },
+    "30+": {
+     "images": 23,
+     "mae": 4.565217391304348
+    }
+   }
+  }
+ },
+ "detections_kept": 3420,
+ "top_score_per_image": {
+  "p50": 0.8910743657926335,
+  "p90": 0.9288255638677347,
+  "max": 0.9489671197311081
+ },
+ "confusion": {
+  "RBB_FEMALE->RBB_FEMALE": 773,
+  "RBB_FEMALE->RBB_MALE": 47,
+  "RBB_FEMALE->WSB_FEMALE": 1,
+  "RBB_FEMALE->missed": 19,
+  "RBB_MALE->RBB_FEMALE": 111,
+  "RBB_MALE->RBB_MALE": 452,
+  "RBB_MALE->WSB_FEMALE": 1,
+  "RBB_MALE->missed": 16,
+  "WSB_FEMALE->RBB_FEMALE": 4,
+  "WSB_FEMALE->RBB_MALE": 2,
+  "WSB_FEMALE->WSB_FEMALE": 961,
+  "WSB_FEMALE->WSB_MALE": 39,
+  "WSB_FEMALE->missed": 139,
+  "WSB_MALE->RBB_MALE": 1,
+  "WSB_MALE->WSB_FEMALE": 32,
+  "WSB_MALE->WSB_MALE": 665,
+  "WSB_MALE->missed": 57,
+  "spurious->RBB_FEMALE": 65,
+  "spurious->RBB_MALE": 76,
+  "spurious->WSB_FEMALE": 140,
+  "spurious->WSB_MALE": 50
+ },
+ "best_pt_sha256": "5122c68aa6f0bbeade141f607a6a19fd732ad933d109e8ea701d6b4d5715cdbe",
+ "epoch": 3,
+ "evaluation": {
+  "best_pt_sha256": "5122c68aa6f0bbeade141f607a6a19fd732ad933d109e8ea701d6b4d5715cdbe",
+  "manifest_sha256": "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061",
+  "annotations_sha256": "d602a8d86ff63ef4ece1dfa20d9a7b5307d3b4066b37f8245b84045f54bcce6e",
+  "threshold": 0.48,
+  "evaluator_version": 2
+ },
+ "device": "cpu (local)",
+ "input_size": 576,
+ "protocol": "post-hoc owner exception 2026-10-18; not used for model selection"
+}

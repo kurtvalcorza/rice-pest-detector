@@ -1,0 +1,33 @@
+{
+ "base_model": "Roboflow/rf-detr-medium",
+ "revision": "1b5b672408f86dd38e05dd3cf3f2e0834e545a59",
+ "epochs": 40,
+ "batch_size": 4,
+ "lr": 0.0001,
+ "backbone_lr": 1e-05,
+ "weight_decay": 0.0001,
+ "grad_clip": 0.1,
+ "seed": 20261013,
+ "num_queries": 300,
+ "fp16": true,
+ "num_workers": 2,
+ "input_size": 576,
+ "experiment": {
+  "config": {
+   "base_model": "Roboflow/rf-detr-medium",
+   "revision": "1b5b672408f86dd38e05dd3cf3f2e0834e545a59",
+   "epochs": 40,
+   "batch_size": 4,
+   "lr": 0.0001,
+   "backbone_lr": 1e-05,
+   "weight_decay": 0.0001,
+   "grad_clip": 0.1,
+   "seed": 20261013,
+   "num_queries": 300,
+   "fp16": true,
+   "input_size": 576
+  },
+  "manifest_sha256": "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061",
+  "annotations_val_sha256": "088a2717399a70a8bf767db40c0ef09a51c75536bb90abce903d9b8e813b23c6"
+ }
+}

@@ -3,7 +3,9 @@
 import hashlib
 import json
 import math
+import os
 import random
+import secrets
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -160,9 +162,13 @@ def _atomic_save(obj, path: Path) -> None:
 
 def _atomic_write_text(path: Path, text: str) -> None:
     path = Path(path)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text)
-    tmp.replace(path)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")  # unique: writers never share
+    try:
+        tmp.write_text(text, encoding="utf-8", newline="\n")
+        tmp.replace(path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def save_checkpoint(path: Path, model, optimizer, scheduler, epoch: int, best_metric: float,
@@ -264,9 +270,9 @@ def evaluate(model, dataset: ManifestDataset, coco_gt: dict, threshold: float = 
     device = next(model.parameters()).device
     dets, preds, refs, table, top_scores, kept_total = [], [], [], {}, [], 0
     for image_id, rec in enumerate(dataset.records, start=1):
-        assert coco_gt["images"][image_id - 1]["file_name"] == rec["file"], (
-            f"COCO image {image_id} is {coco_gt['images'][image_id - 1]['file_name']!r} "
-            f"but manifest record is {rec['file']!r}")
+        if coco_gt["images"][image_id - 1]["file_name"] != rec["file"]:  # not an assert: python -O strips those
+            raise ValueError(f"COCO image {image_id} is {coco_gt['images'][image_id - 1]['file_name']!r} "
+                             f"but manifest record is {rec['file']!r}")
         pixels, _ = dataset[image_id - 1]
         out = model(pixel_values=pixels[None].to(device))
         found = postprocess(out.logits.float().cpu().numpy(), out.pred_boxes.float().cpu().numpy(),
@@ -315,6 +321,77 @@ def check_cached_test(prior: dict, current: dict) -> None:
     if changed:
         raise RuntimeError(f"test split already evaluated under a different setup (changed: "
                            f"{', '.join(changed)}): protocol violation, stop and ask the owner")
+
+
+TEST_LOOKS_SCHEMA = 1
+
+
+def check_test_look(ledger_path: Path, identity: dict, *, new_look: bool = False, purpose: str | None = None,
+                    model: str | None = None, source: str | None = None, date: str | None = None) -> dict:
+    """Consult the committed test-look ledger before the test split is evaluated.
+
+    `identity` is what `evaluation_id` returns. A look already in the ledger (same identity dict) may be re-read,
+    so the function returns its row. An unknown look is refused unless `new_look` is True, in which case one row
+    is appended (under an exclusive `<ledger>.lock`, written to a temp file, then replaced) and returned; a held
+    lock refuses the second recorder with a RuntimeError. The ledger belongs to one test split: it
+    refuses an identity whose `manifest_sha256` is not the ledger's `split_manifest_sha256`. A missing ledger is
+    created only for a new look.
+    """
+    ledger_path = Path(ledger_path)
+    if not math.isfinite(identity["threshold"]):
+        raise ValueError(f"threshold {identity['threshold']!r} is not a finite number")
+    # A recorder holds <ledger>.lock from its read to its replace, so two recorders cannot both append to the same
+    # read and lose one look. A lock left by a killed recorder must be deleted by hand, after checking.
+    lock = ledger_path.with_name(ledger_path.name + ".lock")
+    if new_look:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            raise RuntimeError(f"{ledger_path} is locked by another recorder ({lock} exists): wait for it to "
+                               "finish; if no recorder is running, delete the lock file") from None
+        os.write(fd, str(os.getpid()).encode())
+        os.close(fd)
+    try:
+        if ledger_path.exists():
+            ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+            if not isinstance(ledger, dict):
+                raise ValueError(f"{ledger_path}: the ledger is not a JSON object")
+            if ledger.get("schema_version") != TEST_LOOKS_SCHEMA:
+                raise ValueError(f"{ledger_path}: unsupported schema_version {ledger.get('schema_version')!r}")
+            for key in ("split_manifest_sha256", "looks"):
+                if key not in ledger:
+                    raise ValueError(f"{ledger_path}: the ledger has no {key!r}")
+            if not isinstance(ledger["looks"], list) or not all(isinstance(r, dict) for r in ledger["looks"]):
+                raise ValueError(f"{ledger_path}: 'looks' must be a list of objects")
+        else:
+            ledger = {"schema_version": TEST_LOOKS_SCHEMA, "split_manifest_sha256": identity["manifest_sha256"],
+                      "looks": []}
+        if ledger["split_manifest_sha256"] != identity["manifest_sha256"]:
+            raise RuntimeError(f"{ledger_path} records looks at the test split of manifest "
+                               f"{ledger['split_manifest_sha256'][:8]}…, not {identity['manifest_sha256'][:8]}…: "
+                               "use that split's own ledger")
+        for row in ledger["looks"]:
+            if row.get("evaluation_id") == identity:
+                return row  # re-reading a recorded look spends nothing new
+        if not new_look:
+            raise RuntimeError(f"this evaluation is not in the test-look ledger {ledger_path}: evaluating the test "
+                               "split would spend a new look. Get the owner's decision, then pass new_look=True "
+                               "(--new-look) to record it")
+        if not purpose:
+            raise ValueError("a new test look needs a purpose")
+        doc, _, line = (source or "").rpartition(":")
+        if not (doc and line.isdigit() and int(line) > 0):
+            raise ValueError(f"a new test look needs a source as 'path:line' (the record it is written up in), "
+                             f"not {source!r}")
+        import datetime  # local: only needed when a look is recorded
+        row = {"date": date or datetime.date.today().isoformat(), "evaluation_id": dict(identity),
+               "model": model, "purpose": purpose, "source": source}
+        ledger["looks"].append(row)
+        _atomic_write_text(ledger_path, json.dumps(ledger, indent=1, ensure_ascii=False) + "\n")
+        return row
+    finally:
+        if new_look:
+            lock.unlink()
 
 
 def fit(cfg: TrainConfig, manifest: dict, image_root: Path, run_dir: Path) -> Path:

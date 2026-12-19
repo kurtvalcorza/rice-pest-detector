@@ -369,7 +369,7 @@ The notebooks are **generated**, never hand-edited (see [Training notebooks](#tr
 - Updates are skipped when the gradient is non-finite, and each epoch logs how many updates ran and how many were skipped.
 - `best.pt` holds the weights, score, epoch and experiment fingerprint in one atomic file.
 - Resume refuses a run directory that holds a different experiment, and restores the random-number state.
-- Checkpoint selection uses validation species mAP50 only. The test split is evaluated once, and the cached result is bound to the weights, manifest, annotations, threshold and evaluator version.
+- Checkpoint selection uses validation species mAP50 only. The test split is evaluated once, and the cached result is bound to the weights, manifest, annotations, threshold and evaluator version. Every look is recorded in the committed ledger `data/test_looks.json`. The ledger is consulted, not enforced: `train.check_test_look` and `python -m tools.test_look` refuse an unrecorded look unless a new one is declared, but only when called. The training notebooks and the Kaggle driver do not call them yet; they will from the next notebook edition.
 
 **Running it** (details in `docs/evaluation-record.md`, "Colab run instructions"):
 
@@ -567,10 +567,12 @@ The debug APK is about 184 MB, mostly ONNX Runtime's native libraries for every 
 
 | Suite | Command | Count | Covers |
 | :-- | :-- | --: | :-- |
-| Python | `.\.venv\Scripts\python -m pytest` | 635 | data pipeline, splits (synthetic and the committed split), metrics, property-based checks (Hypothesis, `tests/test_properties.py`) of the family grouping, split, count tolerance and post-processing, the Lean specification fixtures, training loop, notebook build, fixtures, export, parity, threshold choice, calibration, the agent examples and Stop hook |
+| Python | `.\.venv\Scripts\python -m pytest` | 816 (1 skipped, 12 expected failures) | data pipeline, splits (synthetic and the committed split), metrics, property-based checks (Hypothesis, `tests/test_properties.py`) of the family grouping, split, count tolerance and post-processing, the Lean specification fixtures, training loop, notebook build, fixtures, export, parity, threshold choice, calibration, the agent examples and Stop hook |
 | Dart (PC) | `flutter test` in `app/` | 169 | contract parity, the Lean specification fixtures, decoding, counting, history, model store and registry, model import and download checks, localisation, screens (including the no-model state, settings and compare) |
 | Dart (device) | `flutter drive … --no-enable-impeller` | 1 | the real app starting with no model installed (note: `flutter drive` uninstalls the app afterwards, which also removes a demo model) |
 | Lean | `lake build` and `lake exe fixtures --check` in `formal/` | 32 theorems | proofs about count tolerance, post-processing and leak-free family grouping, an axiom audit, and fixtures that the Python and Dart tests check the code against ([formal/README.md](formal/README.md)) |
+
+The Python suite includes a CPU smoke test (`tests/test_pipeline_smoke.py`) that runs the whole chain on generated synthetic images: manifest, one epoch of a tiny RT-DETR, ONNX export and parity. CI runs it as its own step. It shows the pipeline runs, not that a model is accurate.
 
 Golden and generated files have `--check` modes (`build_notebook.py`, `export_app_fixtures.py`). `.gitattributes` forces LF line endings on them so the checks pass on Windows checkouts.
 

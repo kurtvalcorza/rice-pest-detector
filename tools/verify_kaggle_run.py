@@ -92,7 +92,7 @@ def compare(variant: str, summary: dict) -> list[dict]:
                 "map50_four_class": summary["validation"]["map50_four_class"],
                 "count_accuracy": summary["validation"]["count_accuracy"],
                 "wsb30_mae": summary["validation"]["wsb30_mae"],
-                "onnx_bytes": summary["artifacts"]["model.onnx"]["bytes"]}
+                "onnx_bytes": (summary["artifacts"].get("model.onnx") or {}).get("bytes")}
     if variant in bn.SEED_VARIANTS:  # another seed is expected to land elsewhere: record, do not compare
         return [{"metric": m, "kaggle": v, "recorded": None, "tolerance": "seed run, not compared",
                  "verdict": "RECORDED"} for m, v in observed.items()]
@@ -159,6 +159,8 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
     if summary.get("status") != "PASS":
         failed.append(f"run status {summary.get('status')!r}")
     result["artifacts"] = {}
+    if not isinstance(summary["artifacts"].get("model.onnx"), dict):  # F5: report it, do not raise later
+        failed.append("model.onnx is not recorded in run_summary.json")
     for name, rec in summary["artifacts"].items():
         ok = rec is not None and kd.sha256_file(run_dir / name) == rec["sha256"]
         result["artifacts"][name] = "match" if ok else "MISMATCH"

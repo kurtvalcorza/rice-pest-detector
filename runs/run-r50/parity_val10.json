@@ -1,0 +1,8 @@
+{
+ "images": 10,
+ "threshold": 0.04,
+ "max_score_diff": 7.756303340156201e-07,
+ "min_box_iou": 0.9999784994774722,
+ "detections_compared": 112,
+ "failures": []
+}

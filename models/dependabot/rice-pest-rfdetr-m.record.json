@@ -1,0 +1,20 @@
+{
+  "generator": {
+    "name": "model-dependabot",
+    "version": "0.1.0"
+  },
+  "manifest_sha256": "e7fd04c785d4fc0aa34c2b1c57c64896cdaeb734b2466003d760f977ad894c14",
+  "model_id": "rice-pest-rfdetr-m",
+  "record_sha256": "e06b7e788cadea782425ae055fa7f3997dbdc4a1446d93fe57c3b3e5dd52ecf0",
+  "schema_version": "1",
+  "weights": [
+    {
+      "can_run_code": false,
+      "format": "onnx",
+      "location": "../../releases/rf-detr-m/rice-pest-rfdetr-m.onnx",
+      "scan": null,
+      "sha256": "07161f11d2bfc390510627ddff72a8436045b1f79cccd00682f19359fe5c660f",
+      "size": 121956743
+    }
+  ]
+}

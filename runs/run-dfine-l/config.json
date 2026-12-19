@@ -1,0 +1,31 @@
+{
+ "base_model": "ustc-community/dfine-large-coco",
+ "revision": "aa8f8211545e4cff5adf52ea512f9ac74a9824ec",
+ "epochs": 40,
+ "batch_size": 4,
+ "lr": 0.0001,
+ "backbone_lr": 1e-05,
+ "weight_decay": 0.0001,
+ "grad_clip": 0.1,
+ "seed": 20261013,
+ "num_queries": 300,
+ "fp16": true,
+ "num_workers": 2,
+ "experiment": {
+  "config": {
+   "base_model": "ustc-community/dfine-large-coco",
+   "revision": "aa8f8211545e4cff5adf52ea512f9ac74a9824ec",
+   "epochs": 40,
+   "batch_size": 4,
+   "lr": 0.0001,
+   "backbone_lr": 1e-05,
+   "weight_decay": 0.0001,
+   "grad_clip": 0.1,
+   "seed": 20261013,
+   "num_queries": 300,
+   "fp16": true
+  },
+  "manifest_sha256": "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061",
+  "annotations_val_sha256": "088a2717399a70a8bf767db40c0ef09a51c75536bb90abce903d9b8e813b23c6"
+ }
+}

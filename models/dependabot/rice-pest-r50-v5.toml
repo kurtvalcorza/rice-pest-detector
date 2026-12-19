@@ -1,0 +1,20 @@
+# model-dependabot manifest for the published Rice pest detector, RT-DETR R50 (r50-v5) model.
+# See models/dependabot/README.md. The ONNX file is not in git: register this
+# manifest with its registration record (rice-pest-r50-v5.record.json).
+
+[model]
+id = "rice-pest-r50-v5"
+name = "Rice pest detector, RT-DETR R50 (r50-v5)"
+owner = "kurtvalcorza"
+
+[[weights]]
+path = "../../releases/r50-v5/rice-pest-r50-v5.onnx"
+
+[[parents]]
+hub = "hf:PekingU/rtdetr_r50vd"
+revision = "df939e661d8c52e80608d1ec566561aabd25a4e7"
+relationship = "fine-tuned-from"
+
+[[datasets]]
+doi = "10.5281/zenodo.20066074"
+sha256 = "f4a0409977e0615e34f3cf2b936a5ca9dd3a91b153d239e314334ea40c2537f7"

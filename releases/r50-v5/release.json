@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "model": {
+    "id": "rice-pest-detector/r50-v5",
+    "version": "kaggle-onnx-v3"
+  },
+  "code_commit": "665e7a411b00f239de1642c3c1bf9957d5b8e14c",
+  "dataset": {
+    "content_sha256": "d505f2d6ab3d965134810a168066c869c1d95faeebb0c4e6b2fdd6226ca1c061",
+    "card": "docs/dataset-card.md",
+    "terms_checked": null
+  },
+  "weights": [
+    {
+      "path": "releases/r50-v5/rice-pest-r50-v5.onnx",
+      "sha256": "dc3927ae0967f6553721e18eec826305cca66c7fb5c8cd1789a8187d74f069c1",
+      "format": "onnx",
+      "bytes": 171744970
+    }
+  ],
+  "export_parity": {
+    "reference": "PyTorch checkpoint best.pt, 10 validation photos, threshold 0.48, detections paired by class and box IoU (runs/run-r50v5/parity_val10_t048.json)",
+    "max_abs_diff": 4.937807547511497e-06,
+    "tolerance": 0.001
+  },
+  "calibration": {
+    "method": "platt",
+    "a": 2.303249467529969,
+    "b": -0.26472928928128414,
+    "threshold": 0.48,
+    "checkpoint_sha256": "dc3927ae0967f6553721e18eec826305cca66c7fb5c8cd1789a8187d74f069c1"
+  },
+  "evidence_pass": {
+    "path": "docs/evidence-register.md",
+    "commit": "9e39e7a205af",
+    "date": "2026-12-19"
+  },
+  "verifier_pass": {
+    "path": "docs/verifier-pass/README.md",
+    "commit": "9e39e7a205af",
+    "date": "2026-12-19"
+  },
+  "model_card": "docs/model-cards/r50-v5.md",
+  "licence": "Apache-2.0",
+  "registry": {
+    "target": "kaggle",
+    "handle": "kurtvalcorza/rice-pest-detector/onnx/r50-v5",
+    "public": true,
+    "revision": "3",
+    "url": "https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector/Onnx/r50-v5"
+  },
+  "approval": {
+    "approved_by": null,
+    "date": null
+  }
+}
