@@ -5,7 +5,7 @@ description: Writes or updates a dataset card for an ML project's training data:
 
 # Dataset card
 
-Copied from the dataset-card skill at agent-workspace 9b53a6b, cleaned for this public repository.
+Copied from the dataset-card skill at agent-workspace c9b3a47, cleaned for this public repository.
 
 The model card says what a model does. This skill writes the matching record for the data it learnt from, so that a claim, a run or a model can be traced to the exact data version behind it. Worked example: this repository's `docs/dataset-card.md`, filled from the manifest that `src/rice_pest_detector/manifest.py` builds and the hash that `_sha256_json` in `src/rice_pest_detector/train.py` computes.
 
@@ -40,11 +40,11 @@ Done when every MUST section is filled or says "none known", and every figure ha
 
 ### 4. Check it
 
-- Recompute the content hash from the manifest and compare it with DC1.
+- Recompute the content hash from the manifest by following only the recipe written in DC1, and compare it with DC1's hash. If the recipe is not enough to recompute it, fix the recipe.
 - Check every class count adds up to the manifest's totals.
 - Search the card for anything DC2 forbids: file names, accession ids, people, places.
 
-Done when the hash matches, the counts add up, and the search finds nothing.
+Done when the hash recomputed from DC1's recipe matches, the counts add up, and the search finds nothing.
 
 ### 5. Link it
 

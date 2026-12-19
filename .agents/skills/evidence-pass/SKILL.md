@@ -5,7 +5,7 @@ description: Checks whether what a project says about its data and models is sup
 
 # Evidence pass
 
-Copied from the evidence-pass skill at agent-workspace 9b53a6b, cleaned for this public repository.
+Copied from the evidence-pass skill at agent-workspace c9b3a47, cleaned for this public repository.
 
 The `verifier-pass` skill checks that code follows its rules. This skill checks the other half: whether what the project says about its data and models is true. Code can be correct and a claim built on it still be wrong. Worked example: this repository's `docs/evidence-register.md`, which grades twelve claims about the data and the three published models (J1 to J12).
 
@@ -58,17 +58,35 @@ Go through the table for each claim. Say which threats apply, which were checked
 
 | Threat | Question to ask |
 | :--- | :--- |
-| Leakage | Could one unit, or two near-copies, sit on both sides of a split? |
+| Leakage | Could one unit, or two near-copies, sit on both sides of a split? Could captures from the same day or session, or of the same specimen or person, sit on both sides? Kapoor & Narayanan 2023 name this nonindependence between training and test samples as type L3.2 |
+| Preprocessing fitted on test | Did any fitted step see test units: normalisation statistics, feature selection, a vocabulary, class balancing, an augmentation policy tuned on results? Each must be fitted on training units only (Kapoor & Narayanan 2023, arXiv:2207.07048, leakage types L1.2 and L1.3) |
+| Temporal leakage | Does any training unit post-date the test units? A claim about later use needs a test period after the training period. Kapoor & Narayanan 2023 name temporal leakage as type L3.1 |
 | Selection on the same data | Was the model, epoch or threshold chosen on the split the figure comes from? |
-| Confound | Is any recorded variable (device, operator, date, site, batch) linked to the label? Measure the link and store the measurement |
-| Seed noise | How far does the figure move when only the seed changes? One seed cannot say |
-| Small sample | What is the exact interval on the count of independent units? Would the claim survive its lower end? |
-| Many comparisons | How many models, subsets or metrics were looked at before this one was reported? |
-| Search over settings | Did a hyperparameter search pick this setting? How many trials ran (pruned and failed ones too), was the search space written down before the first trial, were trials scored on grouped folds, and was the winner rerun on more seeds against the default? A setting picked from many trials and not rerun goes no higher than level 1 (ml-lifecycle, "Hyperparameter search") |
+| Confound | Is any recorded variable (device, operator, date, site, batch) linked to the label? Measure the link and store the measurement. Then test whether the model uses it. Report a confound-only baseline (a model given only the confound), and beside it either per-class or balanced metrics within each level that holds several classes, or an evaluation where the link between confound and label is broken (one level held out, or a subset in which every level of the confound has the same class balance, so the confound no longer predicts the label). Overall accuracy at each level is not enough: when each level is nearly all one class, a model that reads only the confound scores well at every level. A model can score well on a cue that is linked to the label in this data and fail where the link breaks; Geirhos et al. 2020 (arXiv:2004.07780) call this shortcut learning |
+| Seed noise | How far does the figure move when only the seed changes? One seed cannot say. When two models or settings are compared, were the runs paired (same seeds, same folds or splits), with at least three seeds per arm? Judge the paired differences, not the two means: report the interval on the paired difference, or the probability that one beats the other with a percentile-bootstrap interval (Bouthillier et al. 2021, arXiv:2103.03098, who also advise varying the split, not only the seed). The gain is stable only if that interval excludes zero, or the probability reaches the threshold named before the runs and the lower end of its interval is above 0.5; with fewer than six pairs, level 1 at most (see ml-lifecycle rule 4) |
+| Small sample | What is the interval on the count of independent units? Would the claim survive its lower end? Are two models compared on the same units, or images nested in specimens or sessions? Step 4 names the procedure for each case |
+| Many comparisons | How many models, subsets or metrics were looked at before this one was reported? Correct for them, or label the comparison exploratory, as step 4 says |
+| Search over settings | Did a hyperparameter search pick this setting? How many trials ran (pruned and failed ones too), was the search space written down before the first trial, were trials scored on grouped folds, and was the winner compared with the default on paired runs? Is the search's best fold mean quoted as performance? It must not be: it is optimistically biased (Cawley & Talbot 2010, JMLR 11:2079-2107; Varma & Simon 2006, DOI 10.1186/1471-2105-7-91). A setting picked from many trials and not compared on paired runs goes no higher than level 1 (ml-lifecycle, "Hyperparameter search") |
 | Proxy mismatch | Was the figure measured on the thing that ships, or on a stand-in (a probe head, a synthetic input, another device)? |
 | Post-hoc rules | Was any rule, gate or tie-break changed after results were seen? Is it labelled so? |
 
-Done when each claim has a line per threat that applies. A threat that cannot be checked is not a failure; a threat that is not named is.
+REFORMS mapping. The REFORMS reporting checklist (Kapoor et al. 2023, arXiv:2308.07832: 32 items in 8 modules) covers the same ground for ML-based science. Where a report must follow it, each threat line answers these items:
+
+- Leakage: 6b (dependencies or duplicates between datasets).
+- Preprocessing fitted on test: 6a (train-test separation, which names normalising before the split and oversampling before the split) and 4c (data transformations).
+- Temporal leakage: 6b (its time-series case: a random split gives training data from the future).
+- Selection on the same data: 5c (evaluation method) and 5d (model selection).
+- Confound: 8a (external validity, which raises shortcut learning). 6c (feature legitimacy) applies only when the confound is itself a model input.
+- Seed noise: 7b (uncertainty, including randomness in training).
+- Small sample: 3e (number of samples) and 7b.
+- Many comparisons: 5d and 7c (appropriate statistical tests).
+- Search over settings: 5e (hyperparameter selection).
+- The group a claim generalises over: 1a (population of the claim), 3g (representative evaluation data), 8a and 8b (contexts where findings are not expected to hold).
+- Proxy mismatch and post-hoc rules: no REFORMS item; keep them as this skill's own.
+
+Each claim also names the group it generalises over (new specimen, session, phone, site or season) and how many such groups the evidence holds. A claim about new phones rests on the number of phones held out, however many photos each one holds.
+
+Done when each claim has a line per threat that applies, and names its group and the number of groups. A threat that cannot be checked is not a failure; a threat that is not named is.
 
 ### 4. Check what can be checked now
 
@@ -77,6 +95,13 @@ Run the cheap checks on data the project already holds: seed repeats, a leave-on
 - A check that costs compute or reads restricted data needs the owner's yes first.
 - Never read a locked test set for an evidence pass, and never use one as evidence for a conjecture.
 - A check that finds nothing is recorded with its size: "no drop larger than 0.04 on 31 units" is a result; "no effect" is not.
+
+For the "Small sample" and "Many comparisons" lines, use these procedures and name the one used:
+
+1. **Two models on the same test units.** Compare them with an exact McNemar test on the discordant units, the ones that one model gets right and the other gets wrong. Do not compare them by whether their intervals overlap (Dietterich 1998, DOI 10.1162/089976698300017197; confirmed second-hand).
+2. **Images nested in specimens or sessions.** Score each unit once, by a vote over its images, or use a cluster bootstrap that resamples units, not images. This follows the blocking by structure in Roberts et al. 2017 (DOI 10.1111/ecog.02881; recalled). For intervals from a few runs, see Agarwal et al. 2021 (arXiv:2108.13264; abstract read), who recommend interval estimates over point estimates when there are few runs.
+3. **A proportion on few units.** Name the interval method before the results are seen, report it for every such proportion, and judge the claim on it. Wilson or Jeffreys suit small n: Brown, Cai & DasGupta 2001 (DOI 10.1214/ss/1009213286; confirmed second-hand) recommend these and call Clopper-Pearson wastefully conservative. Name Clopper-Pearson instead when guaranteed coverage is required; it is exact and conservative. A second method may be reported beside the named one only if both are reported for every proportion.
+4. **Many comparisons.** Apply Holm's correction over every comparison that was run or looked at, reported or not, counted from the run logs; or over a family declared before the results were seen. This controls the family-wise error rate (Holm 1979). Ten comparisons looked at and two reported is a family of ten. If the comparisons looked at cannot be counted, label the reported ones as exploratory.
 
 Done when each open threat from step 3 is checked, waiting on the owner's yes, or recorded as not checkable with the data in hand.
 

@@ -5,7 +5,7 @@ description: Checks whether a project's code does what it claims, by stating its
 
 # Verifier pass
 
-Copied from the verifier-pass skill at agent-workspace 9112931, cleaned for this public repository.
+Copied from the verifier-pass skill at agent-workspace c9b3a47, cleaned for this public repository.
 
 A verifier proves the code follows a rule. It cannot say the rule is the right one, so step 1 matters most. Worked example: this repository's `docs/verifier-pass/README.md`, with its rule list `docs/verifier-pass/rules-2026-12-18.md`.
 
@@ -39,6 +39,14 @@ Done when every rule has a harm, a file and line that enforces it (or "nothing d
 | C or C++: memory safety, assertions | CBMC or ESBMC (bounded model checking: also check the unwinding assertions pass, or bugs past the bound go unseen) |
 | Whether the existing tests notice faults | Mutation testing |
 | Dependencies, secrets, stored data, crash-safe writes, model vs real code | See [INTEGRITY.md](INTEGRITY.md) |
+
+When a rule has no exact expected answer, as with a model's output, state a **metamorphic relation**: a change to the input whose effect on the output is known (Xie et al. 2011, DOI:10.1016/j.jss.2010.11.920, use them to test ML classifiers; Segura et al. 2016, DOI:10.1109/TSE.2016.2532875, survey the method). Each is a candidate for a Hypothesis property:
+
+- Input order: shuffling the items in a batch or a file list leaves each item's predicted class the same and its scores equal within a stated tolerance (batched and threaded kernels can change the last bits), and its split and record exactly equal.
+- Re-encoding: saving an image again without changing its pixels (another lossless encoder or compression level, other metadata) leaves its predicted class the same and its scores equal within a stated tolerance, and any rule keyed on the pixels gives exactly the same answer.
+- Class names: permuting the class-name sidecar together with the label indices and the model's output columns leaves every named prediction unchanged. Permuting one without the others must be caught.
+
+No study found measures how many faults such relations catch in data-pipeline code, so each needs a planted bug in step 5 like any other check.
 
 Most projects need property tests, types and mutation testing. Add a model only where things overlap in time, and Lean only for a rule worth the upkeep. Give a Lean project a `lean-toolchain` file: without one, `lake` follows elan's `stable` and downloads about 3.5 GB whenever a new release is out. Adding a dependency needs a line in the PR saying so.
 
@@ -117,7 +125,9 @@ Reproduce every finding. Run the reviewer's surviving bugs against the **full** 
 
 ### 8. Report
 
-Give the owner: rules checked, defects found, tests before and after, the mutation score with its commit and the files it covers, the integrity baseline counts, what is still unchecked, and what only the owner can confirm. State the model's assumptions as limits.
+Give the owner: rules checked, defects found, tests before and after, the mutation score with its commit and the files it covers, the surviving mutants by name, the integrity baseline counts, what is still unchecked, and what only the owner can confirm. State the model's assumptions as limits.
+
+Say what the mutation score does not show. Most real faults are coupled to simple mutants, but not all: 73% in Just et al. 2014, 27% not (details in [MUTATION.md](MUTATION.md)). A high score does not show the tests would catch real faults, so list the survivors, not only the score.
 
 Record the runs as a table, as in this repository's `docs/verifier-pass/README.md` ("Runs"), and put it in the PR or a `validation.md`:
 

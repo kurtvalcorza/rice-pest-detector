@@ -87,6 +87,35 @@ Offer these as rules when the project has the matching code. Like any rule, each
 | Installs are the versions that were tested | Lockfile with hashes: `uv lock`, `pip-compile --generate-hashes`, `npm ci` from `package-lock.json`. CI fails on drift | Edit every hash of one package in the file the install reads (a package passes if any one of its hashes matches); the install must refuse. For a hashed requirements file, install into a new venv with `uv pip install --require-hashes -r` or `pip install -r`; for `uv.lock`, `uv sync --locked`. Three ways the plant goes unnoticed (uv 0.13.15, 2026-12-16): `uv run --with-requirements` does not check hashes; `uv pip install -r` without `--require-hashes` accepts a line with no hash and fetches a missing dependency unpinned; a venv that already has the package is not checked again |
 | No known insecure patterns in the code | Semgrep with the registry's Python ruleset (`semgrep scan --config p/python --metrics=off --error`; fetched on each run, so not pinned: save the rules to a file and pass that to `--config` when the result must repeat), Bandit for Python (`bandit -r <src> -q`) | Add a `subprocess(..., shell=True)` with user input; the scan must flag it |
 | Shipped artifacts trace back to a commit | Only when the project publishes packages or images: SBOM with Syft, provenance with GitHub `actions/attest-build-provenance`, signing with Sigstore cosign | Verify a rebuilt artifact against a different commit's attestation; it must fail |
+| `torch.load` of weights from outside the project runs no code (other loaders, such as `torch.hub.load`, `torch.jit.load`, `pickle.load`, `joblib.load` and `numpy.load(..., allow_pickle=True)`, are not covered by this rule: list any the project uses and check them by hand) | The Semgrep rule below, which counts only when run on Linux (WSL or CI; it skips on Windows), with `--error` in CI. Bandit 1.9.4's B614 flags `torch.load` without `weights_only=True`, but not a `pickle_module` passed with `weights_only=True` | Add `torch.load(path)`, `torch.load(path, weights_only=False)` or a `pickle_module=` argument on a downloaded file; the scan must flag each |
+
+`torch.load` reads a pickle, and a pickle can run any code while it loads. Models saved with unsafe Python serialisation on Hugging Face can be exploited and shared, and many potentially vulnerable ones were found (Casey et al. 2024, arXiv:2410.04490). Malicious code poisoning of pre-trained model hubs has been measured too (Zhao et al. 2024, arXiv:2409.09368).
+
+The rule: a weight file the project did not make itself is never loaded with `torch.load` unless `weights_only=True` is passed, and never with `weights_only=False` or a `pickle_module`. Prefer safetensors. What PyTorch does (docs read 2026-12-19, https://docs.pytorch.org/docs/2.16/notes/serialization.html and the `torch.load` page):
+
+- From 2.6, `torch.load` uses `weights_only=True` only if `pickle_module` is not passed. Before 2.6 the default is False.
+- `weights_only=True` loads only tensors, primitive types and dictionaries, plus the classes added to the allowlist with `torch.serialization.add_safe_globals` or the `safe_globals` context. Each added class widens what a file can make the loader build, so review it like the rule.
+- `weights_only=False` "can result in arbitrary code execution". The `torch.load` page says never to load data from an untrusted source.
+- `weights_only=True` needs the zipfile format, so a checkpoint saved before 1.6 is refused.
+
+So write `weights_only=True` out even on 2.6 or later: the default does not hold once a `pickle_module` is passed, or on an older install. The rule flags every `torch.load` without it, also one written as `from torch import load`. A file the project made itself is marked on its line with `# nosemgrep: torch-load-pickle` and the reason.
+
+```yaml
+rules:
+  - id: torch-load-pickle
+    languages: [python]
+    severity: ERROR
+    message: >-
+      torch.load runs pickle. On a file the project did not make, pass
+      weights_only=True and no pickle_module, or load safetensors instead.
+    pattern-either:
+      - patterns:
+          - pattern: torch.load(...)
+          - pattern-not: torch.load(..., weights_only=True, ...)
+      - pattern: torch.load(..., pickle_module=$M, ...)
+```
+
+Save it as a file and pass that to `--config`: `semgrep scan --config <rule file> --metrics=off --error <src>`. Checked 2026-12-19 with Semgrep 1.189.0 in WSL: a file with four plants (no `weights_only`, `weights_only=False`, `weights_only=True` with a `pickle_module`, and a bare `load` from `from torch import load`) gave 4 findings and exit 1; a file with only `weights_only=True` loads and a safetensors `load_file` gave none and exit 0. The same Semgrep on Windows stopped with exit 2 (a `socketpair` error) before it scanned anything that day, so run it in WSL or Linux CI. The source skill's own tests run this rule on both files on Linux; those tests are not copied here.
 
 ### Data at rest
 
