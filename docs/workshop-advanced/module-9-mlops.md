@@ -1,6 +1,6 @@
 # Module 9. Operate: the MLOps stages around a model (about 60–90 minutes)
 
-Modules 6 to 8 were about code. This module is about everything around a trained model: the data it learnt from, its labels, its runs, its checks, its release and what happens after. You follow one thread through ten stages, using this repository's real records from its December 2026 MLOps run, and at each stage you check one record against another yourself. You train nothing and download no data.
+Modules 6 to 8 were about code. This module is about everything around a trained model: the data it learnt from, its labels, its runs, its checks, its release and what happens after. You follow one thread through ten stages, from data to the field, using this repository's real records from its December 2026 MLOps run, and at each stage you check one record against another yourself. You train nothing and download no data.
 
 **Passing tests show that the code does what its written contract says. They do not show that the model is accurate, validated in the field or suitable for decisions about crops.** This repository is a teaching demo; nothing here has been validated in the field. The records you read say the same, and a complete set of records does not change it.
 
@@ -26,12 +26,13 @@ This module stands on its own, but it is easier after [Modules 6 and 7](README.m
 - **A release is a record that can fail.** One of the three published models fails its release check, and the record says why.
 - **Seven reusable skills.** This repository carries copies of the skills its run was checked with, in [`.claude/skills/`](../../.claude/skills/ml-lifecycle/SKILL.md) and, byte for byte the same, in `.agents/skills/`. Your agent can read them.
 
-## The ten stages
+## The stages
 
 The map is the [ml-lifecycle skill](../../.claude/skills/ml-lifecycle/SKILL.md). Each stage names the skill that holds its method and the record it left here:
 
 | Stage | Question | Record in this repository | Step |
 | :-- | :-- | :-- | :-- |
+| 0. Requirements | Who is it for, and what counts as done? | [README.md](../../README.md), "Out of scope" | none |
 | 1. Data | Which data, under what terms? | [dataset-card.md](../dataset-card.md) | 1 |
 | 2. Labels | Which labels may be wrong? | [label-audit-2026-12-18.md](../label-audit-2026-12-18.md) | 3 |
 | 3. Compute | Where does training run? | `notebooks/` | 4 |
@@ -42,6 +43,8 @@ The map is the [ml-lifecycle skill](../../.claude/skills/ml-lifecycle/SKILL.md).
 | 8. Release | Is this model fit to ship? | `releases/*/release.json` | 7 |
 | 9. Upstream watch | Has anything it depends on changed? | `models/dependabot/` | 8 |
 | 10. Field | How does it do on real photos? | [designs/field-monitoring.md](../designs/field-monitoring.md) | 8 |
+
+Stage 0 comes first in the skill's map: who the model is for and what counts as done, written before any data work. It has no step here because a teaching demo's requirements are its scope limits, which the README states.
 
 ## Step 1. Data: check the card's hash against the manifest (10 minutes)
 
@@ -54,7 +57,7 @@ git grep -n b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996 -- 
 
 `records.py hash` uses the same rule as `_sha256_json` in `src/rice_pest_detector/train.py`, without importing PyTorch.
 
-**Expected:** the first command prints `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996`. The second finds it twice in the card: line 13 (DC1) and line 157 (the change log, "split v2"). The card describes the data you have. Read the card's "What the hash covers": it is a hash of the manifest's content, not of the file's bytes, so reformatting the file would not change it.
+**Expected:** the first command prints `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996`. The second finds it three times in the card: line 13 (DC1), and lines 169 and 170 (the change log: version 2.0.0, split v2, and the 2.0.1 card edition, which changed no data). The card describes the data you have. Read the card's "What the hash covers": it is a hash of the manifest's content, not of the file's bytes, so reformatting the file would not change it.
 
 ## Step 2. Tracking: follow the hash to the runs and releases (10 minutes)
 
@@ -203,7 +206,7 @@ For example the ledger (dropping an awkward look), a label (fixing a suspect), o
 </details>
 
 <details>
-<summary>7. All ten stages have a record. Is the detector ready for farmers?</summary>
+<summary>7. Stages 1 to 10 all have a record. Is the detector ready for farmers?</summary>
 
 No. The records show what was checked and what was not. No model here has been validated in the field, the published models were trained on a split that lets capture sessions cross, the labels are not yet adjudicated, and no release has been approved. This repository is a teaching demo.
 </details>
