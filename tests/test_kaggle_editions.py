@@ -152,8 +152,9 @@ def test_declaration_hashes_are_recomputable(built):
         assert decl["cell_sources_sha256"] == hashlib.sha256(joined.encode()).hexdigest()
         assert decl["lock"] == {"path": "notebooks/kaggle/requirements-kaggle.lock.txt", "sha256": lock_sha,
                                 "uv": "0.12.15", "python": "3.12.12", "platform": "x86_64-manylinux_2_28"}
+        frozen = {declared: path for path, declared in bn.DECLARED_AS.items()}  # recorded under its run-time path
         for rel, digest in decl["embedded"].items():
-            p = ROOT / rel
+            p = frozen.get(rel, ROOT / rel)
             data = p.read_bytes() if p.parent.name == "data" else p.read_text(encoding="utf-8").encode()
             assert hashlib.sha256(data).hexdigest() == digest, rel
         # The editions carry the package and data frozen for split v1, never the live src/ and data/.
