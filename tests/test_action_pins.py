@@ -61,16 +61,9 @@ def test_checker_reports_a_real_workflow_with_one_pin_turned_into_a_tag():
     assert any(f"uses: {pinned.group(1)}@v4" in line for line in found)
 
 
-_KNOWN_UNPINNED = {"build-apk.yml": "I2: build-apk.yml uses actions/checkout@v7 and actions/setup-java@v5 (tags)"}
-
-
-@pytest.mark.parametrize("path", [
-    pytest.param(p, id=p.name, marks=[pytest.mark.xfail(strict=True, raises=AssertionError,
-                                                         reason=_KNOWN_UNPINNED[p.name])]
-                 if p.name in _KNOWN_UNPINNED else [])
-    for p in WORKFLOWS
-])
+@pytest.mark.parametrize("path", [pytest.param(p, id=p.name) for p in WORKFLOWS])
 def test_every_action_is_pinned_to_a_commit(path: Path):
+    """F4: build-apk.yml used actions/checkout@v7 and actions/setup-java@v5 (tags) until they were pinned."""
     assert unpinned(path.read_text(encoding="utf-8")) == []
 
 

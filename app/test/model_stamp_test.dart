@@ -1,6 +1,7 @@
 // R32: the app installs or loads a model file only when its size and SHA-256 match the pin or manifest,
 // and a failed install never replaces a good model. Covers ModelStore (the pin) and ModelRegistry
-// (imported models), including the verified.json stamp that lets start-up skip re-hashing.
+// (imported models). The registry hashes each model once per launch, the first time it lists it, and trusts
+// no size-and-time stamp saved by an earlier launch (R32 fix). Each new ModelRegistry is a new launch.
 import 'dart:convert';
 import 'dart:io';
 
@@ -116,7 +117,7 @@ void main() {
 
     test('a same-size swap with a new mtime is re-hashed and not loaded', () async {
       final m = await import(good, manifestFor(good));
-      await registry().list(); // stamp written and trusted
+      await registry().list(); // listed once before the swap
       final f = File(m.path);
       final mtime = f.lastModifiedSync();
       f.writeAsBytesSync(flipped(good));
@@ -142,9 +143,59 @@ void main() {
       f.setLastModifiedSync(mtime);
       expect(f.lastModifiedSync().millisecondsSinceEpoch, mtime.millisecondsSinceEpoch);
       expect(await registry().list(), isEmpty);
-    },
-        skip: 'DEFECT R32: ModelRegistry._read trusts verified.json (sha256, bytes, mtime) and skips the hash, '
-            'so a same-size file swapped with its mtime restored loads unverified (model_registry.dart:130-149). '
-            'Reproduced 2026-12-18: list() returned the swapped model. Remove this skip when the app re-hashes.');
+    });
+
+    test('a same-size swap between two launches, size and mtime kept, is re-hashed and not loaded', () async {
+      final m = await import(good, manifestFor(good));
+      final first = registry();
+      expect((await first.list()).single.id, 'stamp-m');
+      final f = File(m.path);
+      final mtime = f.lastModifiedSync();
+      f.writeAsBytesSync(flipped(good));
+      f.setLastModifiedSync(mtime);
+      var hashes = 0;
+      final next = ModelRegistry(first.root, hash: (f) {
+        hashes++;
+        return fileSha256(f);
+      });
+      expect(await next.list(), isEmpty);
+      expect(hashes, 1);
+    });
+
+    test('listing twice in one launch hashes each model once', () async {
+      await import(good, manifestFor(good));
+      await import(other, manifestFor(other, id: 'next-m'), name: 'n');
+      var hashes = 0;
+      final launch = ModelRegistry(registry().root, hash: (f) {
+        hashes++;
+        return fileSha256(f);
+      });
+      expect([for (final m in await launch.list()) m.id], ['next-m', 'stamp-m']);
+      expect([for (final m in await launch.list()) m.id], ['next-m', 'stamp-m']);
+      expect(hashes, 2);
+    });
+
+    test('a model imported in this launch is not hashed again when listed', () async {
+      var hashes = 0;
+      final launch = ModelRegistry(Directory('${root.path}${sep}models'), hash: (f) {
+        hashes++;
+        return fileSha256(f);
+      });
+      await launch.importModel(model: write('m.onnx', good),
+          manifest: write('m.json', utf8.encode(jsonEncode(manifestFor(good)))), check: passes);
+      expect((await launch.list()).single.id, 'stamp-m');
+      expect(hashes, 1);
+    });
+
+    test('deleting a model and importing other bytes under its id in one launch lists the new file', () async {
+      final launch = registry();
+      Future<void> importInto(List<int> bytes, String name) => launch.importModel(model: write('$name.onnx', bytes),
+          manifest: write('$name.json', utf8.encode(jsonEncode(manifestFor(bytes)))), check: passes);
+      await importInto(good, 'm');
+      expect((await launch.list()).single.sha256, sha256.convert(good).toString());
+      await launch.delete('stamp-m');
+      await importInto(other, 'n');
+      expect((await launch.list()).single.sha256, sha256.convert(other).toString());
+    });
   });
 }

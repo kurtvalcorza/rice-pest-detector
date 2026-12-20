@@ -39,9 +39,10 @@ jobs:
       - name: Run pytest
         run: python -m pytest -q --ignore=tests/test_pipeline_smoke.py
 
-      # The whole chain on synthetic data: generate, build the manifest, train the tiny RT-DETR for one
-      # epoch, export to ONNX and check parity. It proves the pipeline still runs, not that a model is any
-      # good, and it runs as its own step so a break shows by name. The dataset is generated in the test,
+      # The whole chain on synthetic data: generate, build the manifest, train a tiny RT-DETR for 30
+      # epochs, check that it learned (falling loss, finite weights, validation mAP50 >= 0.5), export to ONNX
+      # and check parity. It proves the pipeline runs and learns on easy synthetic data, not that a real
+      # model is any good, and it runs as its own step so a break shows by name. The dataset is generated in the test,
       # never downloaded: no real image reaches CI.
       - name: Pipeline smoke test (synthetic data, CPU)
         env:

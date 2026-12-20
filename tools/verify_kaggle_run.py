@@ -49,6 +49,8 @@ TOLERANCE = {"best_val_map50_species": 0.02, "map50_four_class": 0.03, "count_ac
 EXPECTED_OUTPUTS = ("run_summary.json", "val_metrics.json", "val_detections.json", "best.pt", "best.json",
                     "history.jsonl", "model.onnx", "export_record.json", "reload_check.json",
                     "reload_onnx_detections.json", "predictions_val_sample.csv")
+# Outputs whose hash run_summary.json must record (R18); the summary's own list cannot leave one out.
+REQUIRED_ARTIFACTS = ("best.pt", "model.onnx")
 USER_AGENT = "Mozilla/5.0 (compatible; anonymous-visibility-check)"
 # tools/export_onnx.py's parity tolerances (it imports torch, so they are restated; a test keeps them equal).
 RELOAD_TOLERANCES = {"iou_min": 0.99, "score_diff_max": 1e-3}
@@ -159,8 +161,9 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
     if summary.get("status") != "PASS":
         failed.append(f"run status {summary.get('status')!r}")
     result["artifacts"] = {}
-    if not isinstance(summary["artifacts"].get("model.onnx"), dict):  # F5: report it, do not raise later
-        failed.append("model.onnx is not recorded in run_summary.json")
+    for name in REQUIRED_ARTIFACTS:  # F1, F5: an entry left out or null fails, and is reported, not raised
+        if not isinstance(summary["artifacts"].get(name), dict):
+            failed.append(f"{name} is not recorded in run_summary.json")
     for name, rec in summary["artifacts"].items():
         ok = rec is not None and kd.sha256_file(run_dir / name) == rec["sha256"]
         result["artifacts"][name] = "match" if ok else "MISMATCH"

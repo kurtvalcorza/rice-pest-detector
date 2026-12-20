@@ -15,16 +15,16 @@ A verifier pass checks whether the code does what the project says it does. It s
 
 ## Defects found
 
-F1 to F4 are each pinned by a strict xfail, and R32 by a skipped app test marked DEFECT, so fixing one turns its test from expected-fail to pass. F5 was found unpinned (its test counted the crash as "not verified"); it is fixed in `e3c59c8`, and its test now fails on a crash. F2 and F3 are fixed; F1, F4 and R32 stay open. The notebooks keep the run-time `tools/export_onnx.py`, frozen in `notebooks/split-v1/tools/`, so the F2 fix does not change any notebook. Each Kaggle `declaration.json` records the builder that wrote it (`generator`), so it changes when `tools/build_notebook.py` does.
+F1 to F4 were each pinned by a strict xfail, and R32 by a skipped app test marked DEFECT, so fixing one turns its test from expected-fail to pass. F5 was found unpinned (its test counted the crash as "not verified"); it is fixed in `e3c59c8`, and its test now fails on a crash. All six are now fixed and their tests pass: F1, F4 and R32 in `75c698b`, `1a14d6a` and `02cf6fa` (the app hashes each model once per launch), F2 and F3 in `36e9db2` and `27b7861`. The notebooks keep the run-time `tools/export_onnx.py`, frozen in `notebooks/split-v1/tools/`, so the F2 fix does not change any notebook. Each Kaggle `declaration.json` records the builder that wrote it (`generator`), so it changes when `tools/build_notebook.py` does.
 
 | ID | Rule | Defect | Test |
 | :-- | :-- | :-- | :-- |
-| F1 | R18 | A Kaggle `run_summary.json` without its `best.pt` entry still verifies | `tests/test_verify_kaggle_run_artifacts.py` |
+| F1 | R18 | A Kaggle `run_summary.json` without its `best.pt` entry still verifies. Fixed in `75c698b` | `tests/test_verify_kaggle_run_artifacts.py` |
 | F3 | I5 | A crash during writes 2 to 5 of `manifest.prepare` leaves the new split manifest beside the old annotations; a write cut mid-file leaves truncated JSON. Fixed in `27b7861`: all five outputs go to temporary files, then `os.replace` | `tests/test_manifest_crash.py` |
 | F5 | R18 | A summary without the `model.onnx` entry makes the verifier raise `KeyError` instead of reporting FAILED. Fixed in `e3c59c8` (also `null`, which raised `TypeError`): both report FAILED | `tests/test_verify_kaggle_run_artifacts.py` |
 | F2 | R26 | `_iou` returns 1.0 for two zero-area boxes anywhere (`tools/export_onnx.py:92`). Fixed in `36e9db2`: 1.0 only when the corners match, else 0.0 | `tests/test_parity_properties.py` |
-| F4 | I2 | `build-apk.yml` uses `actions/checkout@v7` and `actions/setup-java@v5`, tags not commits (`tests.yml` was pinned in this pass) | `tests/test_action_pins.py` |
-| R32 | R32 | The app loads a model without re-hashing it when its size and modified time match the saved stamp (`app/lib/model/model_registry.dart:131-142`); a file swapped with its time set back loads unverified | `app/test/model_stamp_test.dart` (skipped, DEFECT) |
+| F4 | I2 | `build-apk.yml` uses `actions/checkout@v7` and `actions/setup-java@v5`, tags not commits (`tests.yml` was pinned in this pass). Fixed in `1a14d6a` | `tests/test_action_pins.py` |
+| R32 | R32 | The app loads a model without re-hashing it when its size and modified time match the saved stamp (`app/lib/model/model_registry.dart:131-142` at `862442e`); a file swapped with its time set back loads unverified. Fixed in `02cf6fa`: each model is hashed once per launch and no stamp is trusted | `app/test/model_stamp_test.dart` |
 
 Measured, decision open: **R24.** On split v1 validation, 25 of the 33 capture sessions that hold two or more validation families fall in more than one calibration fold (51 families); grouped the way split v2 groups (near-duplicates and capture sessions together), 33 of 40 groups do (201 families). So the out-of-fold thresholds and Platt fits were partly tuned on photos from the sessions they were scored on.
 
@@ -50,7 +50,7 @@ A first rerun across all 14 modules stopped at its time limit with 660 timeouts 
 ## Integrity baseline
 
 - **Secrets:** gitleaks, files and all 86 commits: none.
-- **Known vulnerabilities (osv-scanner):** `requirements.txt` 12 (httpx and httpcore); the Kaggle lock 30 (filelock 4.2.4); `app/pubspec.lock` 0. Whether any is reachable from the pipeline has not been checked.
+- **Known vulnerabilities (osv-scanner):** `requirements.txt` 12 (httpx and httpcore); the Kaggle lock 30 (filelock 4.2.4); `app/pubspec.lock` 0. Rerun on 2026-12-19 (osv-scanner 2.8.0): `requirements.txt` 0, the Kaggle lock the same 30, `app/pubspec.lock` 0. Reachability of each finding: [`docs/osv-triage-2026-12-19.md`](../osv-triage-2026-12-19.md).
 - **Branch coverage:** not run (pytest-cov is not installed in the test environment).
 
 ## Runs
@@ -64,11 +64,11 @@ A first rerun across all 14 modules stopped at its time limit with 660 timeouts 
 | `pytest` (Windows) | `34881c6`, final | 816 passed, 1 skipped, 12 xfailed | 0 | 697 s |
 | `flutter test` in `app/` | `5d2f00d` | 172 passed | 0 | |
 | `flutter test` in `app/` | `34881c6`, final | 200 passed, 1 skipped | 0 | |
-| `tools/build_notebook.py --check-all` (Windows) | `34881c6`, final | 8 of 14 match; the 6 seed-run folders differ only by line endings | 1 | |
+| `tools/build_notebook.py --check-all` (Windows) | `34881c6`, final | 8 of 14 match; the 6 seed-run folders differ only by line endings. After the `.gitattributes` rule for `notebooks/kaggle/seed-runs/*/*.json`, a fresh Windows clone gives 14 of 14 (exit 0) | 1 | |
 | mutmut | `5d2f00d` | score 0.594 | 0 | 78 min |
 | mutmut, changed functions | `01eee5f` | score 0.675 (forkserver isolation) | 0 | 76 min |
 
-The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Three tests added after `4c48d7e` (a ledger missing a key, and the ledger written as UTF-8 on Windows) bring the count to 774, confirmed by the run at `dc70c7d`; the review fixes and P3 follow-ups add 42 more (816 at `34881c6`). The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
+The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Three tests added after `4c48d7e` (a ledger missing a key, and the ledger written as UTF-8 on Windows) bring the count to 774, confirmed by the run at `dc70c7d`; the review fixes and P3 follow-ups add 42 more (816 at `34881c6`). The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files are checked out with CRLF line endings (they are committed with LF), so they differed from a fresh build until `.gitattributes` gave them `eol=lf`.
 
 ## Independent review
 

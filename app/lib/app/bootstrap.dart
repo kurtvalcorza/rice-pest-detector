@@ -63,8 +63,9 @@ Future<InstalledModel?> _sideloaded(ModelStore demoStore, File demoMeta) async {
       source: ModelSource.sideloaded);
 }
 
-/// The registry lists a model by a size-and-time stamp written when it was verified, so the file is
-/// hashed again before it is opened. (The pin and the side-loaded demo are hashed whenever they are listed.)
+/// The registry hashes each model once per launch, when it first lists it, so the file could have changed
+/// since; it is hashed again before it is opened. (The pin and the side-loaded demo are hashed whenever they
+/// are listed.)
 Future<bool> stillMatches(InstalledModel m) async =>
     m.source != ModelSource.registry || await fileSha256(File(m.path)) == m.sha256;
 
