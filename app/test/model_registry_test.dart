@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rice_pest_app/app/bootstrap.dart' show stillMatches;
 import 'package:rice_pest_app/model/model_manifest.dart';
 import 'package:rice_pest_app/model/model_registry.dart';
 
@@ -171,9 +172,14 @@ void main() {
     final dir = Directory('${r.root.path}${sep}dfine-l')..createSync(recursive: true);
     File('${dir.path}${sep}model.onnx').writeAsBytesSync(payload);
     File('${dir.path}${sep}manifest.json').writeAsStringSync(jsonEncode(manifestFor(payload, id: 'dfine-l')));
-    expect((await r.list()).single.id, 'dfine-l');
+    final listed = (await r.list()).single;
+    expect(listed.id, 'dfine-l');
     File('${dir.path}${sep}model.onnx').writeAsBytesSync([...payload.reversed]); // same size, different bytes
-    expect(await r.list(), isEmpty, reason: 'the stamp records the verified SHA-256, so a changed file is caught');
+    // R32: hashed once per launch, so this launch still lists it, but the file is hashed again before it is
+    // opened, and the next launch hashes it afresh.
+    expect((await r.list()).single.id, 'dfine-l');
+    expect(await stillMatches(listed), isFalse);
+    expect(await registry().list(), isEmpty, reason: 'a new launch re-hashes, so a changed file is caught');
   });
 
   test('folders without a valid manifest or file are skipped, not fatal', () async {
