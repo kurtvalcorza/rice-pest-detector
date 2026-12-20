@@ -80,8 +80,16 @@ List<InstalledModel> sortModels(Iterable<InstalledModel> models) => [...models].
   });
 
 class ModelRegistry {
-  ModelRegistry(this.root, {this.trusted = const {}});
+  ModelRegistry(this.root, {this.trusted = const {}, this.hash = fileSha256});
   final Directory root;
+
+  /// Hashes a model file; a seam so tests can count the hashes.
+  final Future<String> Function(File) hash;
+
+  /// R32: SHA-256 of each model file hashed by this registry, keyed by path. The app makes one registry per
+  /// launch, so each model is hashed once per launch, the first time it is listed, and never on the word of
+  /// a stamp saved by an earlier run.
+  final Map<String, String> _hashed = {};
 
   /// SHA-256s of the bundled catalogue's models whose manifest says validated. Any other manifest is
   /// written by whoever supplied the file, so its "validated" is not believed.
@@ -126,9 +134,10 @@ class ModelRegistry {
     }
     final model = _model(d);
     if (!await model.exists() || await model.length() != manifest.bytes) return null;
-    // R32: hashed on every listing. A stamp of size and modified time cannot be trusted: a same-size file
-    // swapped with its time set back matches it. Costs about 1.1 to 2.1 s per 122-172 MB model on a desktop.
-    if (await fileSha256(model) != manifest.sha256) return null;
+    // R32: hashed once per launch (see [_hashed]). A stamp of size and modified time cannot be trusted: a
+    // same-size file swapped with its time set back matches it. Costs about 1.1 to 2.1 s per 122-172 MB model
+    // on a desktop.
+    if ((_hashed[model.path] ??= await hash(model)) != manifest.sha256) return null;
     return _installed(manifest, model.path);
   }
 
@@ -162,6 +171,7 @@ class ModelRegistry {
     final d = _dir(id);
     if (id == defaultModelId || await _claimsDefault(d)) throw StateError('The default model cannot be deleted');
     if (await d.exists()) await d.delete(recursive: true);
+    _hashed.remove(_model(d).path);
     if (await activeId() == id) await setActive(null);
   }
 
@@ -226,7 +236,7 @@ class ModelRegistry {
       }
       final size = await staged.length();
       if (size != m.bytes) throw ModelImportFailed(ImportFailure.sizeMismatch, 'got $size bytes, expected ${m.bytes}');
-      final digest = await fileSha256(staged);
+      final digest = await hash(staged);
       if (digest != m.sha256) throw ModelImportFailed(ImportFailure.checksumMismatch, 'got $digest');
       try {
         await check(staged.path, m);
@@ -236,6 +246,7 @@ class ModelRegistry {
         throw ModelImportFailed(ImportFailure.selfTestFailed, '$e');
       }
       await staging.rename(target.path);
+      _hashed[_model(target).path] = digest; // hashed just now, in this launch
       return _installed(m, _model(target).path);
     } catch (_) {
       if (await staging.exists()) await staging.delete(recursive: true);
