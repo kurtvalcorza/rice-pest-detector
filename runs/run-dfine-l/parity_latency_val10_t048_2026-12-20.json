@@ -1,0 +1,91 @@
+{
+ "measured_on": "2026-12-20",
+ "code_commit": "9a5cb65e7b52da13ea6e234d22a3984015fd01a8",
+ "checkpoint": "runs/run-dfine-l/best.pt",
+ "checkpoint_sha256": "758e2d12990128aaf5dfec9e135815fcf1c2eb0fcdf4609087b89f84aec765a5",
+ "checkpoint_epoch": 3,
+ "base_model": "ustc-community/dfine-large-coco",
+ "revision": "aa8f8211545e4cff5adf52ea512f9ac74a9824ec",
+ "photos_from": "runs/run-dfine-l/parity_val10_t048.json",
+ "split": "val",
+ "images": [
+  "20251107_142740_jpg.rf.08e47993e5fcad35a6f6c1edb4dd3c2b.jpg",
+  "20251107_150932_jpg.rf.0f3a40c06f56026176bda651c76ce201.jpg",
+  "20251107_151424_jpg.rf.10c180aa54500166f493448713682c66.jpg",
+  "20251107_152904_jpg.rf.689a40e9ab47c4a0e2204e487e86c708.jpg",
+  "20251107_154448_jpg.rf.2b7355909609dff019e53d99f62bcd12.jpg",
+  "20251107_154514_jpg.rf.1df12c35ef455864c184b4607d610fe7.jpg",
+  "20251107_154924_jpg.rf.66156a141f295dfe0cd55d19dbea0fde.jpg",
+  "20251107_163254_jpg.rf.1d70a39508e492f0c372aad2f813d2f7.jpg",
+  "6095710224539913194_jpg.rf.48cf3f165a3c3c3967090e57de35d44a.jpg",
+  "6095710224539913284_jpg.rf.45a6baee2874d805952d3297b69995c7.jpg"
+ ],
+ "threshold": 0.48,
+ "input_size": 640,
+ "parity": {
+  "images": 10,
+  "threshold": 0.48,
+  "max_score_diff": 0.002473626813935814,
+  "min_box_iou": 0.9999855461576974,
+  "detections_compared": 153,
+  "failures": [
+   {
+    "image": 5,
+    "reason": "score diff 2.47e-03, iou 1.0000"
+   },
+   {
+    "image": 6,
+    "reason": "score diff 2.19e-03, iou 1.0000"
+   }
+  ],
+  "unmatched_detections": 0
+ },
+ "latency": {
+  "method": "end to end per photo: open + preprocess + session.run + postprocess; session created before timing; 1 warm-up photo(s) dropped; each photo timed once",
+  "provider": "CPUExecutionProvider",
+  "intra_op_num_threads": 0,
+  "warmup_photos": 1,
+  "seconds": [
+   0.24553880000166828,
+   0.21872070000245003,
+   0.2984154999940074,
+   0.2663599000006798,
+   0.24154420000559185,
+   0.24234509999951115,
+   0.18301250000513392,
+   0.20176460000220686,
+   0.20593299999745796,
+   0.21661309999763034
+  ],
+  "median_seconds": 0.23013245000402094
+ },
+ "onnx_sha256": "3cf578df735d12269bde78bc9e7765fdf016f410585c3eb46e939c6e0e46b9cf",
+ "onnx_bytes": 125611873,
+ "precision": "fp32",
+ "runtime": "onnxruntime 1.28.0",
+ "device": "Intel(R) Core(TM) Ultra 9 275HX (CPU)",
+ "logical_cpus": 24,
+ "threads": "onnxruntime default (intra_op_num_threads 0)",
+ "os": "Windows-11-10.0.26300-SP0",
+ "python": "3.12.14",
+ "parity_at_other_thresholds": [
+  {
+   "images": 10,
+   "threshold": 0.5,
+   "max_score_diff": 0.002473626813935814,
+   "min_box_iou": 0.9999855461576974,
+   "detections_compared": 149,
+   "failures": [
+    {
+     "image": 5,
+     "reason": "score diff 2.47e-03, iou 1.0000"
+    },
+    {
+     "image": 6,
+     "reason": "score diff 2.19e-03, iou 1.0000"
+    }
+   ],
+   "unmatched_detections": 0
+  }
+ ]
+}
