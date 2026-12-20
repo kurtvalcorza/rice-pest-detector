@@ -89,7 +89,10 @@ def _iou(a, b) -> float:
     iy = max(0.0, min(a.y1, b.y1) - max(a.y0, b.y0))
     inter = ix * iy
     union = (a.x1 - a.x0) * (a.y1 - a.y0) + (b.x1 - b.x0) * (b.y1 - b.y0) - inter
-    return inter / union if union > 0 else 1.0
+    if union > 0:
+        return inter / union
+    # Both boxes have zero area (F2): the same box only when every corner matches.
+    return 1.0 if (a.x0, a.y0, a.x1, a.y1) == (b.x0, b.y0, b.x1, b.y1) else 0.0
 
 
 def _pair(a, b):
