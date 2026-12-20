@@ -89,7 +89,7 @@ Training ran on hosted GPUs from the notebooks in `notebooks/`; that costs money
 git grep -n test_pipeline_smoke -- .github/workflows/tests.yml
 ```
 
-**Expected:** two lines. Line 40 runs the main suite with `--ignore=tests/test_pipeline_smoke.py`; line 51 runs `python -m pytest -q --durations=5 tests/test_pipeline_smoke.py` as its own step, "Pipeline smoke test (synthetic data, CPU)". Read the docstring at the top of `tests/test_pipeline_smoke.py`: generate, build the manifest, train a tiny model for one epoch, export, check parity. It proves the chain runs. It says nothing about accuracy.
+**Expected:** two lines. Line 40 runs the main suite with `--ignore=tests/test_pipeline_smoke.py`; line 51 runs `python -m pytest -q --durations=5 tests/test_pipeline_smoke.py` as its own step, "Pipeline smoke test (synthetic data, CPU)". Read the docstring at the top of `tests/test_pipeline_smoke.py`: generate, build the manifest, train a tiny model for 30 epochs, check that it learned (the loss falls, no weight is NaN, validation mAP50 reaches at least 0.5), export, check parity. It proves the chain runs and learns on easy synthetic data. It says nothing about accuracy on real photos.
 
 **Optional, needs PyTorch.** If you have installed `requirements.txt` ([setup.md, Python tools and tests](../setup.md#python-tools-and-tests)), run it yourself. It downloads nothing beyond that install.
 
