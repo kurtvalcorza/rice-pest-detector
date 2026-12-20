@@ -5,6 +5,8 @@ Synthetic runs and ledgers in temporary folders; the two anonymous Kaggle reques
 
 import datetime
 import json
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -36,7 +38,9 @@ def _ledger(tmp_path: Path) -> Path:
     ledger.write_text(LEDGER
                       + f"| 2026-10-21 | {VARIANT} | 1 | 1111111 | aaaaaaaaaaaa… | Tesla T4 | 6.4 h | VERIFIED | r50v5/a.json |\n"
                       + f"| 2026-10-22 | {VARIANT} | 2 | 2222222 | bbbbbbbbbbbb… | Tesla T4 | 6.4 h | VERIFIED-REMOTE | r50v5/b.json |\n"
-                      + f"| 2026-10-23 | {VARIANT} | 3 | 3333333 | cccccccccccc… | Tesla T4 | 6.4 h | DIFFERS | r50v5/c.json |\n",
+                      + f"| 2026-10-23 | {VARIANT} | 3 | 3333333 | cccccccccccc… | Tesla T4 | 6.4 h | VERIFIED | r50v5/c.json |\n"
+                      + f"| 2026-10-24 | {VARIANT} | 4 | 4444444 | dddddddddddd… | Tesla T4 | 6.4 h | DIFFERS | r50v5/d.json |\n"
+                      + "| 2026-10-25 | dfine-l-kaggle | 1 | 5555555 | eeeeeeeeeeee… | Tesla T4 | 6.4 h | VERIFIED | x.json |\n",
                       encoding="utf-8")
     return ledger
 
@@ -51,6 +55,13 @@ def _receipt(tmp_path: Path, ledger: Path, out: Path) -> int:
 
 def test_receipt_cli_writes_the_receipt_and_a_public_row_on_the_last_verified_run(tmp_path, monkeypatch, capsys):
     _kaggle(monkeypatch)
+    late_utc = datetime.datetime(2026, 12, 31, 23, 30, tzinfo=datetime.UTC)
+
+    class Clock(datetime.datetime):  # the row is dated in UTC, not in the machine's time zone
+        @classmethod
+        def now(cls, tz=None):
+            return late_utc if tz is datetime.UTC else datetime.datetime(2027, 1, 1, 7, 30)
+    monkeypatch.setattr(vk, "datetime", types.SimpleNamespace(datetime=Clock, UTC=datetime.UTC))
     ledger, out = _ledger(tmp_path), tmp_path / "docs" / "r50v5" / "receipt.json"
     before = ledger.read_text(encoding="utf-8")
     assert _receipt(tmp_path, ledger, out) == 0
@@ -62,8 +73,8 @@ def test_receipt_cli_writes_the_receipt_and_a_public_row_on_the_last_verified_ru
     after = ledger.read_text(encoding="utf-8")
     assert after.startswith(before) and len(after.splitlines()) == len(before.splitlines()) + 1
     row = vk.ledger_rows(after)[-1]
-    assert row == {"date": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d"), "edition": VARIANT,
-                   "version": "4", "commit": "2222222", "source": "bbbbbbbbbbbb…", "gpu": "-", "time": "-",
+    assert row == {"date": "2026-12-31", "edition": VARIANT,
+                   "version": "4", "commit": "3333333", "source": "cccccccccccc…", "gpu": "-", "time": "-",
                    "verdict": "PUBLIC", "evidence": "r50v5/receipt.json"}
 
 
@@ -129,6 +140,14 @@ def test_receipt_cli_reads_the_public_version_as_a_number(tmp_path, monkeypatch)
     assert json.loads(out.read_text(encoding="utf-8"))["public_version"] == 4
 
 
+def test_cli_reads_its_arguments_from_the_command_line_when_none_are_passed(tmp_path, monkeypatch):
+    _kaggle(monkeypatch)
+    ledger, out = _ledger(tmp_path), tmp_path / "receipt.json"
+    monkeypatch.setattr(sys, "argv", ["verify_kaggle_run.py", "receipt", f"owner/{SLUG}", "--authorized",
+                                      "2026-10-25", "--public-version", "4", "--out", str(out), "--ledger", str(ledger)])
+    assert vk.main() == 0 and json.loads(out.read_text(encoding="utf-8"))["public_version"] == 4
+
+
 # ------------------------------------------------------------------ verify form
 
 
@@ -170,7 +189,7 @@ def test_verify_cli_passes_the_notebook_and_images_through(run, tmp_path, monkey
                     "--images", str(tmp_path), "--kernel-version", "7", "--code-commit", "abcdef0123", "--out",
                     str(out)])
     result = json.loads(out.read_text(encoding="utf-8"))
-    assert code == 0 and result["verdict"] == "VERIFIED" and seen["images"] == tmp_path
+    assert code == 0 and result["verdict"] == "VERIFIED" and Path(seen["images"]) == tmp_path
     assert result["kernel_version"] == 7 and result["code_commit"] == "abcdef0123"
 
 
