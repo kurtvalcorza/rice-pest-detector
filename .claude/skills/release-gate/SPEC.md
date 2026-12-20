@@ -1,8 +1,8 @@
 # release.json spec
 
-Version 0.3 (draft, 2026-12-19). Changed from 0.2: RG6 fails a `weights_sha256` that names a checkpoint (safetensors or pickle) when an exported weight ships; RG14 gains `look`, a note when it is absent and a warning when its `split` names no test split; RG15 gains `identity_provider` and refuses a bundle that is a URL, a shipped file, the record, or not JSON with `mediaType`. `release.json` is the record of one released version of one model. It sits next to the files it describes and travels with them to the registry. [scripts/release.py](scripts/release.py) checks it; its docstring lists the same fields by the same numbers.
+Version 0.4 (draft, 2026-12-19). Changed from 0.3: RG1 schema 2; RG16 requirements snapshot; RG17 gate results; RG14 must match a gate when RG16 is present; check --git. `release.json` is the record of one released version of one model. It sits next to the files it describes and travels with them to the registry. [scripts/release.py](scripts/release.py) checks it; its docstring lists the same fields by the same numbers.
 
-A fact that does not apply is written as `not_applicable` with a reason, where the item allows it, and nothing else may stand beside it. Anywhere else, a missing or empty fact makes `check` fail, except RG14 and RG15, which are optional. `check` warns in RG6, RG7, RG14 and RG15 only: in RG6, each missing `runtime`, `precision`, `device` or `weights_sha256`; in RG7, a calibration hash that matches no shipped weight, missing calibration evidence, doubts about the calibration errors (an after-fit error not below the before-fit error, and the others listed under "Calibration evidence"), a calibration marked stale; in RG14, a `split` that names no test split and a missing `look`; and, in RG15, a missing `signature`. A warning never changes its exit code. Fields not named here, at the top level or inside any object, also make it fail, so a typo cannot hide a required field.
+A fact that does not apply is written as `not_applicable` with a reason, where the item allows it, and nothing else may stand beside it. Anywhere else, a missing or empty fact makes `check` fail, except RG14 and RG15, which are optional, and RG16, which is warned about when missing at review and required at publish (RG17 is required with it). `check` warns in RG1, RG6, RG7, RG14, RG15, RG16 and RG17 only: in RG1, a `schema_version` of 1; in RG6, each missing `runtime`, `precision`, `device` or `weights_sha256`; in RG7, a calibration hash that matches no shipped weight, missing calibration evidence, doubts about the calibration errors (an after-fit error not below the before-fit error, and the others listed under "Calibration evidence"), a calibration marked stale; in RG14, a `split` that names no test split and a missing `look`; in RG15, a missing `signature`; in RG16, a missing `requirements` at review, a `path` not found under the root (the live record is not compared), a snapshot gate no longer in the live record, a live gate not in the snapshot, a live gate tighter than its snapshot entry, and, with `--git`, `--git: nothing to compare` or `--git: not compared: <reason>` (no git, a shallow clone, an uncommitted record); and, in RG17, a result read on its gate's `fixed_date` and a non-blocking gate that misses. A warning never changes its exit code. Fields not named here, at the top level or inside any object, also make it fail, so a typo cannot hide a required field.
 
 `check` has two stages. `--stage review` (the default) checks every item except the approval and the registry choice (RG12 target and handle, RG12.1, RG13). `--stage publish` checks those too.
 
@@ -10,9 +10,9 @@ Local paths are relative to the root: `--root DIR`, by default the folder that h
 
 ## RG1 schema_version
 
-The integer `1`. `true`, `1.0` and `"1"` are refused, and so is any other number.
+The integer `2`. `true`, `2.0` and `"2"` are refused, and so is any other number except `1`.
 
-It stays `1` in spec version 0.3, because every field 0.3 adds (RG14 `look`, RG15 `identity_provider`) is optional: a record written before them still passes, with the warnings.
+A `1` is accepted at review with a warning, `schema_version: 1 has no requirements link; use 2`: a record written before RG16 still reads. At publish a `1` fails, so nothing ships without the link to its requirements record.
 
 ## RG2 model
 
@@ -140,6 +140,8 @@ Optional. A minimum predictive quality the release must reach, written before th
 
 The floor is measured on the locked test set by design, so the test-split rule of RG7 does not apply to its `split`. The reverse holds instead: `split` should name a test split, by the same word rule RG7 uses (a word that starts with `test`), and `check` warns when it does not, since a floor met on training or validation data says nothing about the release. Reading the floor is a test look: enter it in the test-look ledger before reading, and write the entry number as `look`. Set `minimum` before the test set is read, or the floor is chosen to fit the result.
 
+When RG16 is present, the floor must match a snapshot gate (`op` `>=`, the same `metric` text and `split`, and a `threshold` equal to `minimum`), or `check` fails: that gate's `fixed_date` is what shows `minimum` was set before the test set was read.
+
 Passing the floor does not approve the release. Breck et al. 2017 (DOI 10.1109/BigData.2017.8258038) ask for an automated check that blesses or vetoes a model before it serves, and give half credit when a person checks by hand; this field automates the veto on one number only. A person still reads the evidence-pass result (RG8) and decides (RG13).
 
 ```json
@@ -165,4 +167,53 @@ The bundle covers the files phase 1 of the publish plan uploads, the RG5 weights
 "signature": {"bundle": "model.sig", "tool": "model_signing 1.1.1",
   "identity": "https://github.com/<owner>/<repo>/.github/workflows/release.yml@refs/heads/main",
   "identity_provider": "https://accounts.example.com"}
+```
+
+## RG16 requirements
+
+Optional at review, required at publish. Links the release to the project's requirements record (stage 0, the requirements-record skill, not copied into this repository; here `docs/requirements.md`) and carries a frozen snapshot of its gates, so the release can show each gate was fixed before its result was read. The snapshot travels in `release.json`, so an old release stays checkable after the live record changes. Its fingerprints cover each gate's rule fields only, not `fixed_commit`, `fixed_date` or `fixed_from`, and anyone can recompute them: they catch an edited rule, not a moved date. `check --git` recomputes the dates from history and catches a moved one; the signature (RG15), when its signed files include `release.json`, covers the whole record. It is a copy for this release, not a second source of gates.
+
+- `path`: the record, relative to the root and under the same path rules as every pointer: a file under the root, not absolute, not a directory. By convention `release.json` sits at the project repo root, so `docs/requirements.md` is under it.
+- `gates`: a non-empty list, the `requirements.py fixed` output pasted as it stood when the release was assembled. Each entry holds the gate's own fields (a metric gate: `id`, `metric`, `op`, `threshold`, `split`, `unit`, `basis`, `blocking`; a manual gate: `id`, `kind`, `description`, `blocking`; either may carry `fixed_from`, whose `date` is a `YYYY-MM-DD` string here, as `fixed` prints it) and four more: `fingerprint` (SHA-256 of the gate's canonical form), `fixed_commit` (40 lowercase hex), `fixed_date` (YYYY-MM-DD, the committer date as a UTC calendar day) and `reason` (why that commit and date).
+
+`check` fails when:
+
+- a gate in `gates` is malformed (the same rules as the requirements record: ids match `[a-z0-9-]+` and are unique, `op` is `>=` or `<=`, `threshold` is a finite number, `basis` is `point`, `ci_lower` or `ci_upper`), or lacks one of the four added fields;
+- a gate's `fingerprint` does not match its own fields, which means the snapshot was edited by hand;
+- the file at `path` exists but holds no valid `toml gates` block, or gates that fail the same rules;
+- a live gate is looser than its snapshot entry, or changes what it measures (a different `op`, `metric`, `split`, `unit`, `basis` or `kind`, a threshold moved the easier way, or `blocking` going from true to false). Such a change resets the gate's clock, so the snapshot no longer says when the rule was fixed: re-run `requirements.py fixed`.
+
+`check` warns when a live gate is tighter than its snapshot entry, a gate is only in the live record or only in the snapshot. A `path` that is absolute or resolves outside the root fails the path rules above, but a relative in-root `path` whose file does not exist only warns (`requirements.path: ... not found under the root; the live record was not compared`), and the snapshot is still checked. A change of whitespace, comments, or `1` against `1.0` changes no fingerprint and gives neither.
+
+The fingerprint and comparison are copies of the functions in `requirements.py`, kept here so the skills stay independent; a test runs both on the same gates. By default `check` does not run git: it trusts the snapshot's dates, and `requirements.py fixed` computed them on full history. `check --git` (optional, never required at publish) recomputes each snapshot gate's clock from the history of the repository holding the root (found with `git rev-parse --show-toplevel`), using a copy of the `requirements.py fixed` walk, and fails when a gate's `fixed_commit` or `fixed_date` differs. It also fails (`--git: <reason>`) when the history itself stops the clocks being worked out, as `fixed` refuses: a `fixed_from` commit that does not exist, did not touch its file or was committed on another UTC day; a version of the record git cannot read or whose text is not UTF-8; or a last version walked whose gates differ from the committed file. With no git, outside a repository, on a shallow clone, with an uncommitted record, or with nothing to compare (no RG16, or the file at `path` missing), it prints one `--git:` warning and does not fail.
+
+```json
+"requirements": {"path": "docs/requirements.md", "gates": [
+  {"id": "licence", "kind": "manual", "description": "Apache-2.0 weights", "blocking": true,
+   "fingerprint": "<64 hex>", "fixed_commit": "<40 hex>", "fixed_date": "2026-10-02", "reason": "first appearance"}]}
+```
+
+## RG17 gate_results
+
+Required with RG16 (a record with no `requirements` fails if it carries `gate_results`: `gate_results: needs requirements (RG16)`). A list with one result per gate of the snapshot, each naming its gate by `gate` (the id). It records what each gate measured, so `check` can judge every gate against its own fixed date.
+
+- A metric gate's result: `value` (finite), `split` (must equal the gate's `split`), `read_on` (the day the result was read, a real YYYY-MM-DD), `look` (a positive integer, the test-look ledger entry, checked whenever present; required when `split` names a test split by RG7's word rule), and `interval` `[low, high]` (finite, low ≤ high; required when the gate's basis is `ci_lower` or `ci_upper`, and `value` must lie inside it).
+- A manual gate's result: `met` (true or false), `by` (a person) and `date` (a real YYYY-MM-DD). A manual gate has no `read_on` timing check; only metric results are compared with `fixed_date`.
+
+`check` compares the figure the gate's basis names (`value` for `point`, `interval[0]` for `ci_lower`, `interval[1]` for `ci_upper`) with the threshold in the gate's direction (`>=` or `<=`).
+
+`check` fails when:
+
+- a blocking gate has no result, or misses (a metric figure on the wrong side of the threshold, or a manual `met: false`);
+- a result names an id that is not in the snapshot, or two results name the same gate;
+- a result's `split` differs from its gate's, `value` lies outside `interval`, a required `look` or `interval` is missing, or a field is missing, malformed or unknown;
+- `read_on` is before that gate's `fixed_date`: the rule was set after the result was read. Each gate is judged on its own clock, so one late gate does not fail the others;
+- `gate_results` is not a list, or an entry is not an object (reported once, without per-entry checks).
+
+`check` warns when `read_on` equals `fixed_date` (dates alone cannot order them), or when a non-blocking gate misses.
+
+```json
+"gate_results": [
+  {"gate": "macro-f1", "value": 0.93, "split": "test", "read_on": "2026-10-05", "look": 3, "interval": [0.91, 0.95]},
+  {"gate": "licence", "met": true, "by": "A Person", "date": "2026-10-03"}]
 ```

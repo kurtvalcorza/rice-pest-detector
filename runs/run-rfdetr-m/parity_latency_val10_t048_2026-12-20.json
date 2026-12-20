@@ -1,0 +1,62 @@
+{
+ "measured_on": "2026-12-20",
+ "code_commit": "9a5cb65e7b52da13ea6e234d22a3984015fd01a8",
+ "checkpoint": "runs/run-rfdetr-m/best.pt",
+ "checkpoint_sha256": "5122c68aa6f0bbeade141f607a6a19fd732ad933d109e8ea701d6b4d5715cdbe",
+ "checkpoint_epoch": 3,
+ "base_model": "Roboflow/rf-detr-medium",
+ "revision": "1b5b672408f86dd38e05dd3cf3f2e0834e545a59",
+ "photos_from": "runs/run-rfdetr-m/parity_val10_t048.json",
+ "split": "val",
+ "images": [
+  "20251107_142740_jpg.rf.08e47993e5fcad35a6f6c1edb4dd3c2b.jpg",
+  "20251107_150932_jpg.rf.0f3a40c06f56026176bda651c76ce201.jpg",
+  "20251107_151424_jpg.rf.10c180aa54500166f493448713682c66.jpg",
+  "20251107_152904_jpg.rf.689a40e9ab47c4a0e2204e487e86c708.jpg",
+  "20251107_154448_jpg.rf.2b7355909609dff019e53d99f62bcd12.jpg",
+  "20251107_154514_jpg.rf.1df12c35ef455864c184b4607d610fe7.jpg",
+  "20251107_154924_jpg.rf.66156a141f295dfe0cd55d19dbea0fde.jpg",
+  "20251107_163254_jpg.rf.1d70a39508e492f0c372aad2f813d2f7.jpg",
+  "6095710224539913194_jpg.rf.48cf3f165a3c3c3967090e57de35d44a.jpg",
+  "6095710224539913284_jpg.rf.45a6baee2874d805952d3297b69995c7.jpg"
+ ],
+ "threshold": 0.48,
+ "input_size": 576,
+ "parity": {
+  "images": 10,
+  "threshold": 0.48,
+  "max_score_diff": 1.3943754863632307e-05,
+  "min_box_iou": 0.9999867252497922,
+  "detections_compared": 127,
+  "failures": [],
+  "unmatched_detections": 0
+ },
+ "latency": {
+  "method": "end to end per photo: open + preprocess + session.run + postprocess; session created before timing; 1 warm-up photo(s) dropped; each photo timed once",
+  "provider": "CPUExecutionProvider",
+  "intra_op_num_threads": 0,
+  "warmup_photos": 1,
+  "seconds": [
+   0.3974538999973447,
+   0.24092080000264104,
+   0.19251939999958267,
+   0.20159869999770308,
+   0.18488390000129584,
+   0.17826369999966118,
+   0.2136439000023529,
+   0.24360309999610763,
+   0.22555819999979576,
+   0.2116385999979684
+  ],
+  "median_seconds": 0.21264125000016065
+ },
+ "onnx_sha256": "07161f11d2bfc390510627ddff72a8436045b1f79cccd00682f19359fe5c660f",
+ "onnx_bytes": 121956743,
+ "precision": "fp32",
+ "runtime": "onnxruntime 1.28.0",
+ "device": "Intel(R) Core(TM) Ultra 9 275HX (CPU)",
+ "logical_cpus": 24,
+ "threads": "onnxruntime default (intra_op_num_threads 0)",
+ "os": "Windows-11-10.0.26300-SP0",
+ "python": "3.12.14"
+}
