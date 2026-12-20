@@ -68,6 +68,7 @@ def test_receipt_cli_writes_the_receipt_and_a_public_row_on_the_last_verified_ru
     rec = json.loads(out.read_text(encoding="utf-8"))
     assert rec["ref"] == f"owner/{SLUG}" and rec["public_version"] == 4
     assert rec["anonymous_api_is_private"] is False
+    assert rec["authorized_by"].startswith("owner, 2026-10-25 ")  # the --authorized date reaches the receipt
     assert out.read_text(encoding="utf-8") == json.dumps(rec, indent=1, ensure_ascii=False) + "\n"  # the committed layout
     assert json.loads(capsys.readouterr().out) == rec
     after = ledger.read_text(encoding="utf-8")

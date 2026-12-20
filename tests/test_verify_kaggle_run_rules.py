@@ -350,6 +350,13 @@ def test_the_checker_reads_every_text_file_as_utf8(run, monkeypatch):
     assert seen and all(encoding == "utf-8" for _, encoding, _ in seen), seen
 
 
+def test_the_local_onnx_check_reads_the_notebook_detections_as_utf8(local_check, manifest, tmp_path, monkeypatch):
+    run_dir, decl, _ = local_check
+    seen = _spy_text_io(monkeypatch)
+    assert vk.local_onnx_check(run_dir, manifest, decl, str(tmp_path)) == "PASS"
+    assert ("read", "utf-8", None) in seen and all(encoding == "utf-8" for _, encoding, _ in seen), seen
+
+
 def test_ledger_row_defaults_when_the_run_left_fields_out():
     row = vk._row({"variant": VARIANT, "source": {"observed": None}, "verdict": "FAILED"}, "e/v.json")
     assert {k: row[k] for k in ("version", "commit", "source", "gpu", "time")} == {
