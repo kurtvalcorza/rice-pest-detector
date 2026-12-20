@@ -6,8 +6,8 @@ record restates those gates in a checkable form; it changes no threshold and no 
 
 ## Identity
 
-Project: rice-pest-detector. Record owner (approves changes): Kurt Valcorza. First approved: not yet (draft of
-2026-12-19, awaiting the owner).
+Project: rice-pest-detector. Record owner (approves changes): Kurt Valcorza. First approved: 2026-12-20 (as drafted on
+2026-12-19).
 
 ## Users and use
 
@@ -201,6 +201,7 @@ offline. Data terms: see the [dataset card](dataset-card.md) (DC2); not restated
   `1febbb9`, so git cannot show that these rules were written before those looks; the evaluation record dates them to
   the model spec and owner decisions made before the repository existed. A clock of 2026-10-18 for a result read on
   2026-10-18 is the same day, which release-gate 0.4 reports as a warning, not a pass.
+- 2026-12-20: approved by the record owner as drafted. No gate changed.
 
 ## Links
 
