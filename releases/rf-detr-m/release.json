@@ -19,9 +19,13 @@
     }
   ],
   "export_parity": {
-    "reference": "PyTorch checkpoint best.pt, 10 validation photos, threshold 0.48, detections paired by class and box IoU (runs/run-rfdetr-m/parity_val10_t048.json)",
-    "max_abs_diff": 5.0597197717161535e-06,
-    "tolerance": 0.001
+    "reference": "PyTorch checkpoint runs/run-rfdetr-m/best.pt (sha256 5122c68a) vs the shipped ONNX, 10 validation photos, threshold 0.48, detections paired by class and box IoU (runs/run-rfdetr-m/parity_latency_val10_t048_2026-12-20.json)",
+    "max_abs_diff": 1.3943754863632307e-05,
+    "tolerance": 0.001,
+    "runtime": "onnxruntime 1.28.0",
+    "precision": "fp32",
+    "device": "Intel(R) Core(TM) Ultra 9 275HX (CPU)",
+    "weights_sha256": "07161f11d2bfc390510627ddff72a8436045b1f79cccd00682f19359fe5c660f"
   },
   "calibration": {
     "method": "platt",
@@ -381,31 +385,31 @@
       "gate": "onnx-size",
       "value": 121.956743,
       "split": "none (a property of the exported file)",
-      "read_on": "2026-12-18"
+      "read_on": "2026-12-20"
     },
     {
       "gate": "parity-iou",
-      "value": 0.9999961717005409,
+      "value": 0.9999867252497922,
       "split": "validation",
-      "read_on": "2026-10-17"
+      "read_on": "2026-12-20"
     },
     {
       "gate": "parity-score-delta",
-      "value": 5.0597197717161535e-06,
+      "value": 1.3943754863632307e-05,
       "split": "validation",
-      "read_on": "2026-10-17"
+      "read_on": "2026-12-20"
     },
     {
       "gate": "parity-unmatched",
       "value": 0,
       "split": "validation",
-      "read_on": "2026-10-17"
+      "read_on": "2026-12-20"
     },
     {
       "gate": "cpu-latency",
-      "value": 0.33,
+      "value": 0.21264125000016065,
       "split": "validation",
-      "read_on": "2026-10-17"
+      "read_on": "2026-12-20"
     }
   ]
 }
