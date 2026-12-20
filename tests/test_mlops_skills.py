@@ -134,3 +134,11 @@ def test_the_module_helper_reads_the_first_suspect_and_every_look():
     assert lines[0].endswith(
         f"{len(json.loads((ROOT / 'data' / 'test_looks.json').read_text(encoding='utf-8'))['looks'])} looks"
     )
+
+
+def test_label_audit_cites_northcutt_for_what_the_paper_measured():
+    # Northcutt et al. (2021) report ImageNet and CIFAR-10 rankings unchanged on corrected labels.
+    text = (CLAUDE / "label-audit" / "SKILL.md").read_text(encoding="utf-8")
+    assert "can change which model ranks first" not in text
+    for needle in ("unchanged", "5 to 6 percentage points", "arXiv:2103.14749"):
+        assert needle in text, f"label-audit must say {needle!r} about Northcutt et al."
