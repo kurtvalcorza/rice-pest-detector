@@ -43,12 +43,16 @@ jobs:
       # epochs, check that it learned (falling loss, finite weights, validation mAP50 >= 0.5), export to ONNX
       # and check parity. It proves the pipeline runs and learns on easy synthetic data, not that a real
       # model is any good, and it runs as its own step so a break shows by name. The dataset is generated in the test,
-      # never downloaded: no real image reaches CI.
+      # never downloaded: no real image reaches CI. The CPU kernels are pinned to AVX2, which every hosted
+      # runner has: the seeded run's last-epoch mAP50 depends on which kernels run (0.804 with AVX2, 0.875
+      # with the generic kernels, 0.466 on some runners), and without the pin the same commit passed and failed.
       - name: Pipeline smoke test (synthetic data, CPU)
         env:
           CUDA_VISIBLE_DEVICES: ""
           HF_HUB_OFFLINE: "1"
           OMP_NUM_THREADS: "2"
+          ATEN_CPU_CAPABILITY: avx2
+          ONEDNN_MAX_CPU_ISA: AVX2
         run: python -m pytest -q --durations=5 tests/test_pipeline_smoke.py
 
       # Every committed notebook (five Colab, three Kaggle editions with their metadata and declaration) must
