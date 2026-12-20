@@ -15,14 +15,14 @@ A verifier pass checks whether the code does what the project says it does. It s
 
 ## Defects found
 
-F1 to F4 are each pinned by a strict xfail, and R32 by a skipped app test marked DEFECT, so fixing one turns its test from expected-fail to pass. F5 was found unpinned (its test counted the crash as "not verified"); it is fixed in `e3c59c8`, and its test now fails on a crash. F1 to F4 and R32 stay open.
+F1 to F4 are each pinned by a strict xfail, and R32 by a skipped app test marked DEFECT, so fixing one turns its test from expected-fail to pass. F5 was found unpinned (its test counted the crash as "not verified"); it is fixed in `e3c59c8`, and its test now fails on a crash. F2 and F3 are fixed; F1, F4 and R32 stay open. The notebooks keep the run-time `tools/export_onnx.py`, frozen in `notebooks/split-v1/tools/`, so the F2 fix does not change any notebook. Each Kaggle `declaration.json` records the builder that wrote it (`generator`), so it changes when `tools/build_notebook.py` does.
 
 | ID | Rule | Defect | Test |
 | :-- | :-- | :-- | :-- |
 | F1 | R18 | A Kaggle `run_summary.json` without its `best.pt` entry still verifies | `tests/test_verify_kaggle_run_artifacts.py` |
-| F3 | I5 | A crash during writes 2 to 5 of `manifest.prepare` leaves the new split manifest beside the old annotations; a write cut mid-file leaves truncated JSON | `tests/test_manifest_crash.py` |
+| F3 | I5 | A crash during writes 2 to 5 of `manifest.prepare` leaves the new split manifest beside the old annotations; a write cut mid-file leaves truncated JSON. Fixed in `27b7861`: all five outputs go to temporary files, then `os.replace` | `tests/test_manifest_crash.py` |
 | F5 | R18 | A summary without the `model.onnx` entry makes the verifier raise `KeyError` instead of reporting FAILED. Fixed in `e3c59c8` (also `null`, which raised `TypeError`): both report FAILED | `tests/test_verify_kaggle_run_artifacts.py` |
-| F2 | R26 | `_iou` returns 1.0 for two zero-area boxes anywhere (`tools/export_onnx.py:92`) | `tests/test_parity_properties.py` |
+| F2 | R26 | `_iou` returns 1.0 for two zero-area boxes anywhere (`tools/export_onnx.py:92`). Fixed in `36e9db2`: 1.0 only when the corners match, else 0.0 | `tests/test_parity_properties.py` |
 | F4 | I2 | `build-apk.yml` uses `actions/checkout@v7` and `actions/setup-java@v5`, tags not commits (`tests.yml` was pinned in this pass) | `tests/test_action_pins.py` |
 | R32 | R32 | The app loads a model without re-hashing it when its size and modified time match the saved stamp (`app/lib/model/model_registry.dart:131-142`); a file swapped with its time set back loads unverified | `app/test/model_stamp_test.dart` (skipped, DEFECT) |
 
