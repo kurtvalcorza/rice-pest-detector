@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "model": {
     "id": "rice-pest-detector/r50-v5",
     "version": "kaggle-onnx-v3"
@@ -19,9 +19,13 @@
     }
   ],
   "export_parity": {
-    "reference": "PyTorch checkpoint best.pt, 10 validation photos, threshold 0.48, detections paired by class and box IoU (runs/run-r50v5/parity_val10_t048.json)",
-    "max_abs_diff": 4.937807547511497e-06,
-    "tolerance": 0.001
+    "reference": "PyTorch checkpoint runs/run-r50v5/best.pt (sha256 e0ae635d) vs the shipped ONNX, 10 validation photos, threshold 0.48, detections paired by class and box IoU (runs/run-r50v5/parity_latency_val10_t048_2026-12-20.json)",
+    "max_abs_diff": 3.3099579603845797e-06,
+    "tolerance": 0.001,
+    "runtime": "onnxruntime 1.28.0",
+    "precision": "fp32",
+    "device": "Intel(R) Core(TM) Ultra 9 275HX (CPU)",
+    "weights_sha256": "dc3927ae0967f6553721e18eec826305cca66c7fb5c8cd1789a8187d74f069c1"
   },
   "calibration": {
     "method": "platt",
@@ -52,5 +56,360 @@
   "approval": {
     "approved_by": null,
     "date": null
-  }
+  },
+  "quality_floor": {
+    "metric": "species-grouped mAP50",
+    "minimum": 0.8,
+    "value": 0.9427300292511281,
+    "split": "test",
+    "look": 3
+  },
+  "requirements": {
+    "path": "docs/requirements.md",
+    "gates": [
+      {
+        "id": "species-map50-test",
+        "metric": "species-grouped mAP50",
+        "op": ">=",
+        "threshold": 0.8,
+        "split": "test",
+        "unit": "image",
+        "basis": "point",
+        "blocking": true,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "be1fe462ea195f9cc4fbbf2ce2ad6b2f97620f6dbab3f750e708ea0e8205ad51",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "count-accuracy-test",
+        "metric": "count accuracy at the validation-chosen threshold (share of images with correct species counts)",
+        "op": ">=",
+        "threshold": 0.8,
+        "split": "test",
+        "unit": "image",
+        "basis": "point",
+        "blocking": true,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "bbb4ea6b9cf7eff9e386f6aabcd6e53734b11a0dd1e9f828dd25f4c1b1b36052",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "sex-map50-rbb-female-test",
+        "metric": "RBB_FEMALE mAP50",
+        "op": ">=",
+        "threshold": 0.7,
+        "split": "test",
+        "unit": "image",
+        "basis": "point",
+        "blocking": false,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "957c748067c2160b268519c4668418aac3ef652c50d7b2243baf05427dd74cca",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "sex-map50-rbb-male-test",
+        "metric": "RBB_MALE mAP50",
+        "op": ">=",
+        "threshold": 0.7,
+        "split": "test",
+        "unit": "image",
+        "basis": "point",
+        "blocking": false,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "0ca70a3f7414ab31590c32f79c4d5aa0869714dae1ab89b7bb93d1861f8f8d10",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "sex-map50-wsb-female-test",
+        "metric": "WSB_FEMALE mAP50",
+        "op": ">=",
+        "threshold": 0.7,
+        "split": "test",
+        "unit": "image",
+        "basis": "point",
+        "blocking": false,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "113c33a40f0b9834e2c41c7a3acf2fab55422cc92b82d94b6683dcc0b9d99219",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "sex-map50-wsb-male-test",
+        "metric": "WSB_MALE mAP50",
+        "op": ">=",
+        "threshold": 0.7,
+        "split": "test",
+        "unit": "image",
+        "basis": "point",
+        "blocking": false,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "1687153c53eddd1a8e2c7df8238ddb00f15a53e88cba2cbd97fed4991c76f21d",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "onnx-size",
+        "metric": "ONNX file size in MB",
+        "op": "<=",
+        "threshold": 200,
+        "split": "none (a property of the exported file)",
+        "unit": "file",
+        "basis": "point",
+        "blocking": true,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "cdce62dbfe315ea215aa89d61dc90cae30fb37a55dc7feb0957e505c7575008b",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "parity-iou",
+        "metric": "ONNX vs PyTorch box IoU, minimum over paired kept detections, 10 validation photos",
+        "op": ">=",
+        "threshold": 0.99,
+        "split": "validation",
+        "unit": "detection",
+        "basis": "point",
+        "blocking": true,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "9dd38fd92c69adf4042f50e8737b476b18508e6e7ab968a0f0d13939b9adb28b",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "parity-score-delta",
+        "metric": "ONNX vs PyTorch score difference, maximum over paired kept detections, 10 validation photos",
+        "op": "<=",
+        "threshold": 0.001,
+        "split": "validation",
+        "unit": "detection",
+        "basis": "point",
+        "blocking": true,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "f5f762dbfa2a269d3cfad3babc7754d80fb3813aa4ce5227122102fb3f563723",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "parity-unmatched",
+        "metric": "kept detections with no partner of the same class between ONNX and PyTorch, 10 validation photos",
+        "op": "<=",
+        "threshold": 0,
+        "split": "validation",
+        "unit": "detection",
+        "basis": "point",
+        "blocking": true,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "af1ecec05e3351f4df0929aaffe7f430447f09875b9de9f499e69d78067bec1e",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "cpu-latency",
+        "metric": "median seconds per photo on the reference laptop CPU, 10 photos",
+        "op": "<=",
+        "threshold": 5,
+        "split": "validation",
+        "unit": "image",
+        "basis": "point",
+        "blocking": true,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "2d616e4133a526c7eb89b6cd9a74e9595ced53dbf79148337ddbe000d07e8075",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "field-validation",
+        "kind": "manual",
+        "description": "Consented phone photos taken in the field, labelled by experts and scored with count_errors",
+        "blocking": false,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "61afa7906c6ac8d98c37d734e889f653787c0068765409308067858d36583f32",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "wording-review",
+        "kind": "manual",
+        "description": "App text in English, and the Filipino draft by a native speaker, checked so nothing reads as agronomic advice",
+        "blocking": false,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "c70a4a0438d521ee18a19aeb6673c3015f004815fb0778dced98b1760ebb51fe",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "data-protection",
+        "kind": "manual",
+        "description": "Review of the in-app privacy notice and of consent for any photos collected",
+        "blocking": false,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "af208132ce5d61530a2dbfbc54971a22835d1fbfead01606c1dc06dd484d4ddf",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      },
+      {
+        "id": "phone-latency",
+        "kind": "manual",
+        "description": "A per-photo target on a reference low-end phone, set and then met (proposed: 5 s or less)",
+        "blocking": false,
+        "fixed_from": {
+          "file": "README.md",
+          "commit": "1febbb9",
+          "date": "2026-10-18"
+        },
+        "fingerprint": "4cdc890d4313c5166ab7f3c9c4536aa10fb8278f6a2b0c2e7345aa1a9c40a7cd",
+        "fixed_commit": "1febbb9f61a4673b0eb0d6074751061cfdb38ed6",
+        "fixed_date": "2026-10-18",
+        "reason": "fixed_from"
+      }
+    ]
+  },
+  "gate_results": [
+    {
+      "gate": "species-map50-test",
+      "value": 0.9427300292511281,
+      "split": "test",
+      "read_on": "2026-10-18",
+      "look": 3
+    },
+    {
+      "gate": "count-accuracy-test",
+      "value": 0.8492063492063492,
+      "split": "test",
+      "read_on": "2026-10-18",
+      "look": 3
+    },
+    {
+      "gate": "sex-map50-rbb-female-test",
+      "value": 0.8938801808083887,
+      "split": "test",
+      "read_on": "2026-10-18",
+      "look": 3
+    },
+    {
+      "gate": "sex-map50-rbb-male-test",
+      "value": 0.7977600853440345,
+      "split": "test",
+      "read_on": "2026-10-18",
+      "look": 3
+    },
+    {
+      "gate": "sex-map50-wsb-female-test",
+      "value": 0.8744926197897666,
+      "split": "test",
+      "read_on": "2026-10-18",
+      "look": 3
+    },
+    {
+      "gate": "sex-map50-wsb-male-test",
+      "value": 0.8757048830318449,
+      "split": "test",
+      "read_on": "2026-10-18",
+      "look": 3
+    },
+    {
+      "gate": "onnx-size",
+      "value": 171.74497,
+      "split": "none (a property of the exported file)",
+      "read_on": "2026-12-20"
+    },
+    {
+      "gate": "parity-iou",
+      "value": 0.9999875216592572,
+      "split": "validation",
+      "read_on": "2026-12-20"
+    },
+    {
+      "gate": "parity-score-delta",
+      "value": 3.3099579603845797e-06,
+      "split": "validation",
+      "read_on": "2026-12-20"
+    },
+    {
+      "gate": "parity-unmatched",
+      "value": 0,
+      "split": "validation",
+      "read_on": "2026-12-20"
+    },
+    {
+      "gate": "cpu-latency",
+      "value": 0.4390641499958292,
+      "split": "validation",
+      "read_on": "2026-12-20"
+    }
+  ]
 }
