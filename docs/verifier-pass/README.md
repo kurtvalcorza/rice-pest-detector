@@ -68,7 +68,7 @@ A first rerun across all 14 modules stopped at its time limit with 660 timeouts 
 | mutmut | `5d2f00d` | score 0.594 | 0 | 78 min |
 | mutmut, changed functions | `01eee5f` | score 0.675 (forkserver isolation) | 0 | 76 min |
 
-The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Three tests added after `4c48d7e` (a ledger missing a key, and the ledger written as UTF-8 on Windows) bring the count to 774, confirmed by the run at `dc70c7d`; the review fixes and P3 follow-ups add 42 more (816 at `34881c6`). The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files, committed with CRLF line endings, differ from a fresh build.
+The one skipped Python test needs a GPU. The 12 xfailed tests are the strict expected failures that pin defects F1 to F4 above. Three tests added after `4c48d7e` (a ledger missing a key, and the ledger written as UTF-8 on Windows) bring the count to 774, confirmed by the run at `dc70c7d`; the review fixes and P3 follow-ups add 42 more (816 at `34881c6`). The skipped app test is the R32 defect. `--check-all` passes on Linux CI; on Windows with `core.autocrlf` the six seed-run JSON files are checked out with CRLF line endings (they are committed with LF), so they differed from a fresh build until `.gitattributes` gave them `eol=lf`.
 
 ## Independent review
 
