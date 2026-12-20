@@ -61,9 +61,10 @@ void main() {
     }));
   }
 
-  Future<ModelChoice> choose({ModelPin? p, bool withRegistry = true}) => chooseModel(
+  /// Each call is a new launch (a new registry) unless [launch] passes the registry of a running one.
+  Future<ModelChoice> choose({ModelPin? p, bool withRegistry = true, ModelRegistry? launch}) => chooseModel(
       pin: p ?? const ModelPin('', '', 0), store: store('model'), demoStore: store('demo'), demoMeta: demoMeta(),
-      registry: withRegistry ? registry() : null, load: load);
+      registry: withRegistry ? launch ?? registry() : null, load: load);
 
   test('an installed demo pin runs in demo mode at the pin threshold, under its label', () async {
     final s = store('model');
@@ -208,12 +209,16 @@ void main() {
     await register('rfdetr-m', [1, 2, 3, 4]);
     await registry().setActive('rfdetr-m');
     await install(store('model'));
-    expect((await choose()).active!.id, 'rfdetr-m');
+    final launch = registry();
+    expect((await choose(launch: launch)).active!.id, 'rfdetr-m');
     final f = File('${registry().root.path}${sep}rfdetr-m${sep}model.onnx');
     final modified = f.lastModifiedSync();
-    f.writeAsBytesSync([4, 3, 2, 1]); // same size, and the time put back, so the stamp still matches
+    f.writeAsBytesSync([4, 3, 2, 1]); // same size, and the time put back
     f.setLastModifiedSync(modified);
-    final c = await choose(p: pin(label: 'pinned'));
+    // Same launch: the registry lists the hash it took at the first listing, so only the re-hash before
+    // opening catches the change.
+    expect((await launch.list()).single.id, 'rfdetr-m');
+    final c = await choose(p: pin(label: 'pinned'), launch: launch);
     expect(c.active!.source, ModelSource.pin);
   });
 
