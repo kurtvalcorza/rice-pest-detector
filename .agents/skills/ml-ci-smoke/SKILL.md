@@ -43,7 +43,7 @@ Done when the project's manifest builder accepts the generated tree with every s
 
 ### 3. Write the project's smoke test
 
-Start from this repository's `tests/test_pipeline_smoke.py`. Keep its order and add the learning check: generate, build manifest, train tiny, check that it learned, export, check parity and the export's manifest. That file predates the learning check: it trains a tiny model on noise images and asserts nothing about accuracy, so it has no such check yet. Assert on facts the pipeline writes (history epochs, a parity verdict, class names in the sidecar).
+Start from this repository's `tests/test_pipeline_smoke.py`. Keep its order and add the learning check: generate, build manifest, train tiny, check that it learned, export, check parity and the export's manifest. That file has the learning check: it trains a tiny model for 30 epochs on large synthetic boxes and asserts a validation mAP50 of at least 0.5, which shuffled labels (0.26) and a learning rate of 0 (0.00) do not reach. Assert on facts the pipeline writes (history epochs, a parity verdict, class names in the sidecar).
 
 A run that executes can still be wrong. A wrong label mapping crashes nothing and gives worse numbers. Wrong labels and wrong preprocessing are among the most reported faults in deep learning code (Humbatova et al. 2020, arXiv:1910.11015), and silent bugs give wrong behaviour without a crash (Tambon et al. 2021, arXiv:2112.13314). So the test also asserts that the seeded run learns something:
 
