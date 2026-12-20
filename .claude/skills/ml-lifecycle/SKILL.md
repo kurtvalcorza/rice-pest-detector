@@ -5,7 +5,7 @@ description: Map of an ML engineering (MLOps) workflow, stage by stage, naming t
 
 # ML lifecycle
 
-Copied from the ml-lifecycle skill at agent-workspace c9b3a47, cleaned for this public repository.
+Copied from the ml-lifecycle skill at agent-workspace c32f979, cleaned for this public repository.
 
 This is an index, not a method. Each stage names the skill or repo that holds the method; load that one to do the work. This version of MLOps is light on automation and heavy on evidence: every claim traces to a record, test sets are locked, and a check only counts once it has caught a planted fault.
 
@@ -13,7 +13,7 @@ This is an index, not a method. Each stage names the skill or repo that holds th
 
 | Stage | Question it answers | Owner | In this repository |
 | :-- | :-- | :-- | :-- |
-| 0. Requirements | Who will use it, for what, and what counts as done? | the project's decision log; not yet a skill. Before data work starts, record the intended users and use, the accuracy and latency gates and what counts as done. CRISP-ML(Q) begins with business and data understanding, success criteria included (Studer et al. 2021, arXiv:2003.05155) | no record made before data work; the model cards' "Intended Use and Limitations" sections (`docs/model-cards/`) record users and use after training |
+| 0. Requirements | Who will use it, for what, and what counts as done? | the requirements-record skill (not copied into this repository). Before data work starts, record the intended users and use, the accuracy and latency gates and what counts as done. CRISP-ML(Q) begins with business and data understanding, success criteria included (Studer et al. 2021, arXiv:2003.05155) | `docs/requirements.md`, drafted on 2026-12-19, after training, from the README's gate tables; no record was made before data work |
 | 1. Data | Which data, under what terms, with what known faults? | [dataset-card](../dataset-card/SKILL.md) | `docs/dataset-card.md` |
 | 2. Labels | How many labels are wrong, and which? | [label-audit](../label-audit/SKILL.md) | `docs/label-audit-2026-12-18.md` |
 | 3. Compute | Where does training run, reproducibly? | the project's training notebooks, run on a hosted GPU | `notebooks/` |
@@ -21,7 +21,7 @@ This is an index, not a method. Each stage names the skill or repo that holds th
 | 5. CI smoke | Does the pipeline still run end to end before a GPU hour is spent? | [ml-ci-smoke](../ml-ci-smoke/SKILL.md) | `tests/test_pipeline_smoke.py` |
 | 6. Code checks | Does the code do what it claims? | [verifier-pass](../verifier-pass/SKILL.md) | `docs/verifier-pass/README.md` |
 | 7. Claim checks | Do the results support what we say about them? | [evidence-pass](../evidence-pass/SKILL.md) | `docs/evidence-register.md` |
-| 8. Release | Is this model fit to ship, and where is it published? | [release-gate](../release-gate/SKILL.md) | `releases/*/release.json` |
+| 8. Release | Is this model fit to ship, and where is it published? | [release-gate](../release-gate/SKILL.md); its check includes that each requirements gate was fixed before its result was read | `releases/*/release.json` |
 | 9. Upstream watch | Has anything the model depends on been withdrawn, relicensed or found vulnerable? | model-dependabot | `models/dependabot/` |
 | 10. Field | How does it do on real users' photos, and when must it be retrained? | [field monitoring design](designs/field-monitoring.md) | `docs/designs/field-monitoring.md` (design only) |
 
