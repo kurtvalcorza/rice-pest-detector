@@ -247,3 +247,33 @@ def test_new_colab_variants_pin_the_scientific_packages_and_the_recorded_ones_do
     recorded = nbformat.read(bn.committed_path("r50v5"), as_version=4)
     assert env(pinned).endswith("pycocotools==2.0.11 scipy==1.16.3")
     assert env(recorded).endswith("pycocotools scipy")
+
+
+def test_frozen_export_tool_is_the_one_every_declaration_records():
+    import json
+
+    import tools.build_notebook as bn
+
+    frozen = hashlib.sha256(bn._text_bytes(bn.EXPORT_ONNX)).hexdigest()
+    declarations = sorted((ROOT / "notebooks" / "kaggle").rglob("declaration.json"))
+    assert len(declarations) == 9  # 3 published editions and 6 seed runs
+    for path in declarations:
+        assert json.loads(path.read_text(encoding="utf-8"))["embedded"]["tools/export_onnx.py"] == frozen, path
+
+
+def test_a_change_to_the_live_export_tool_changes_no_notebook_build(tmp_path: Path, monkeypatch):
+    import tools.build_notebook as bn
+
+    live = (ROOT / "tools" / "export_onnx.py").resolve()
+    variants = [*bn.COLAB_VARIANTS, *bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS]
+    before = {v: bn.build(tmp_path / "before" / v / "nb.ipynb", variant=v).parent for v in variants}
+    read_text, read_bytes = Path.read_text, Path.read_bytes
+    monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: read_text(self, *a, **k)
+                        + ("# changed\n" if self.resolve() == live else ""))
+    monkeypatch.setattr(Path, "read_bytes", lambda self: read_bytes(self)
+                        + (b"# changed\n" if self.resolve() == live else b""))
+    assert live.read_text(encoding="utf-8").endswith("# changed\n")  # the change is visible to any reader
+    for v in variants:
+        after = bn.build(tmp_path / "after" / v / "nb.ipynb", variant=v).parent
+        for f in sorted(before[v].iterdir()):
+            assert read_bytes(after / f.name) == read_bytes(f), (v, f.name)

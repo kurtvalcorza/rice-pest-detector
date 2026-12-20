@@ -26,9 +26,15 @@ ROOT = Path(__file__).resolve().parents[1]
 # and data files exactly as they were for those runs, frozen in notebooks/split-v1/ (commit 7b96426), not the live
 # src/ and data/, which moved to split v2 on 2026-12-02. A notebook for a split v2 run needs a new variant built
 # from the live files: see "Split v2" in docs/evaluation-record.md.
+# The Kaggle editions also carry tools/export_onnx.py as those runs used it (main 862442e, SHA-256 e384068f...,
+# the value every declaration records), frozen in notebooks/split-v1/tools/, so a later fix to the live tool (F2)
+# does not change a notebook that records a run.
 FROZEN = ROOT / "notebooks" / "split-v1"
 PACKAGE_DIR = FROZEN / "rice_pest_detector"
 DATA_DIR = FROZEN / "data"
+EXPORT_ONNX = FROZEN / "tools" / "export_onnx.py"
+# Declarations name the frozen export tool by the path it had when the runs were made.
+DECLARED_AS = {EXPORT_ONNX: "tools/export_onnx.py"}
 
 FETCH_SOURCE = """\
 import sys, json, shutil, hashlib
@@ -342,7 +348,7 @@ def carried_files() -> list[tuple[str, Path, bool]]:
     """(path under the work folder, repository file, is text) for everything a Kaggle edition carries."""
     files = [(f"rice_pest_detector/{m.name}", m, True)
              for m in sorted(PACKAGE_DIR.glob("*.py"))]
-    files += [("rpd_tools/export_onnx.py", ROOT / "tools" / "export_onnx.py", True),
+    files += [("rpd_tools/export_onnx.py", EXPORT_ONNX, True),
               ("kaggle_driver.py", ROOT / "tools" / "kaggle_driver.py", True),
               ("requirements-kaggle.lock.txt", LOCK_PATH, True)]
     files += [(f"data/{d.name}", d, False) for d in sorted(DATA_DIR.glob("*.json"))]
@@ -462,7 +468,7 @@ def declaration(variant: str, revision: str, notebook: Path) -> dict:
     edition = kaggle_edition(variant, revision)
     meta = kernel_metadata(variant)
     data = notebook.read_bytes()
-    embedded = {path.relative_to(ROOT).as_posix(): _sha(_text_bytes(path) if is_text else path.read_bytes())
+    embedded = {DECLARED_AS.get(path, path.relative_to(ROOT).as_posix()): _sha(_text_bytes(path) if is_text else path.read_bytes())
                 for _, path, is_text in carried_files()}
     return {
         "variant": variant,
