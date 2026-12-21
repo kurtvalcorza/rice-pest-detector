@@ -142,3 +142,11 @@ def test_label_audit_cites_northcutt_for_what_the_paper_measured():
     assert "can change which model ranks first" not in text
     for needle in ("at least 3.3%", "unchanged", "5 to 6 percentage points", "arXiv:2103.14749"):
         assert needle in text, f"label-audit must say {needle!r} about Northcutt et al."
+
+
+def test_beyer_is_not_cited_for_reviewers_taking_suggestions() -> None:
+    # Beyer et al. (2020) had people judge model-proposed labels; they did not test whether a suggestion sways them.
+    text = (CLAUDE / "label-audit" / "SKILL.md").read_text(encoding="utf-8")
+    rule = next(s for s in text.splitlines() if "Flags for test units come from other models" in s)
+    assert "2006.07159" not in rule
+    assert "2507.15821, preprint; not checked against the paper" in rule
