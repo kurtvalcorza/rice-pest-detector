@@ -5,7 +5,7 @@ description: Gives an ML repo a cheap CPU-only CI job that proves the pipeline s
 
 # ML CI smoke test
 
-Copied from the ml-ci-smoke skill at agent-workspace 154cfeb, cleaned for this public repository.
+Copied from the ml-ci-smoke skill at agent-workspace a221165, cleaned for this public repository.
 
 A rented GPU session is the expensive place to find out that a refactor broke the data loader. This skill moves that discovery to a free CPU runner: on every push the job builds a synthetic dataset, runs the project's own manifest builder, trains for a few tiny epochs, exports, and checks that the export matches the PyTorch model. It proves the pipeline runs and learns on easy synthetic classes. It says nothing about accuracy on real data.
 

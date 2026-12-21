@@ -25,7 +25,7 @@ SKILLS = (
 CLAUDE = ROOT / ".claude" / "skills"
 SHARED = ROOT / ".agents" / "skills"
 MODULE = ROOT / "docs" / "workshop-advanced" / "module-9-mlops.md"
-SOURCE_COMMIT = "154cfeb"
+SOURCE_COMMIT = "a221165"
 
 FENCE = re.compile(r"^(```|~~~).*?^\1", re.DOTALL | re.MULTILINE)
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")

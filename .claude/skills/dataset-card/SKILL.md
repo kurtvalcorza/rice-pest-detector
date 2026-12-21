@@ -5,7 +5,7 @@ description: 'Writes or updates a dataset card for an ML project''s training dat
 
 # Dataset card
 
-Copied from the dataset-card skill at agent-workspace 154cfeb, cleaned for this public repository.
+Copied from the dataset-card skill at agent-workspace a221165, cleaned for this public repository.
 
 The model card says what a model does. This skill writes the matching record for the data it learnt from, so that a claim, a run or a model can be traced to the exact data version behind it. Worked example: this repository's `docs/dataset-card.md`, filled from the manifest that `src/rice_pest_detector/manifest.py` builds and the hash that `_sha256_json` in `src/rice_pest_detector/train.py` computes.
 
