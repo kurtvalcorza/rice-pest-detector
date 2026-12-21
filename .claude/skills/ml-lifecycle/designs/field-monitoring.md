@@ -1,6 +1,6 @@
 # Field monitoring design (draft)
 
-Copied from the ml-lifecycle skill's field monitoring design at agent-workspace c32f979, cleaned for this public repository. The original applied the method to another project's app; that application is left out here, and only the method is kept. This repository's own application of it is `docs/designs/field-monitoring.md`.
+Copied from the ml-lifecycle skill's field monitoring design at agent-workspace 154cfeb, cleaned for this public repository. The original applied the method to another project's app; that application is left out here, and only the method is kept. This repository's own application of it is `docs/designs/field-monitoring.md`.
 
 Status: design only. Nothing in this document is built into any app. Every decision it asks for belongs to the project owner, and to the data owner for anything its terms govern.
 

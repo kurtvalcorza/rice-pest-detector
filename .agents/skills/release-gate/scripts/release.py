@@ -70,8 +70,11 @@ Fields (SPEC.md holds the full text; RG numbers match):
                                    gate). Manual gate: met, by, date. Fails when a blocking gate has no result or
                                    misses (the figure its basis names, in its direction), an id is unknown, a split
                                    differs, value lies outside interval, or read_on is before the gate's fixed_date
-                                   (equal warns); a non-blocking miss warns. With RG16, RG14's floor must match a
-                                   snapshot gate (op >=, metric, split, threshold = minimum)
+                                   (equal warns); a non-blocking miss warns. Optional source on either result: a
+                                   file under the root (relative, no ..), on a metric result optionally #/json/pointer
+                                   to a number equal to value; fails when malformed, missing or unequal, or when a
+                                   manual result has a pointer; never warned when absent. With RG16, RG14's floor
+                                   must match a snapshot gate (op >=, metric, split, threshold = minimum)
 
 Local paths are relative to --root (default: the folder holding release.json). Each must name a file, not a
 directory, and stay under the root once resolved; "../x" and every absolute path fail, so the release can move.
@@ -135,8 +138,8 @@ KEYS = {
     "signature": {"bundle", "tool", "identity", "identity_provider"},
     "requirements": {"path", "gates"},
     # RG17: a metric gate's result and a manual gate's result take different keys.
-    "gate_results_metric": {"gate", "value", "split", "read_on", "look", "interval"},
-    "gate_results_manual": {"gate", "met", "by", "date"},
+    "gate_results_metric": {"gate", "value", "split", "read_on", "look", "interval", "source"},
+    "gate_results_manual": {"gate", "met", "by", "date", "source"},
 }
 # RG16: the keys `requirements.py fixed` adds to each gate it prints; the rest of an entry is the gate itself.
 SNAPSHOT_ONLY = ("fingerprint", "fixed_commit", "fixed_date", "reason")
@@ -229,6 +232,28 @@ def _names_test(value: str) -> bool:
     and "latest" do not count."""
     words = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", value)
     return any(word.startswith(TEST_PREFIX) for word in re.split(r"[^0-9a-z]+", words.lower()))
+
+
+def _resolve_pointer(document: object, pointer: str) -> tuple[bool, object]:
+    """Resolve a JSON Pointer (RFC 6901) by hand: (True, the value) or (False, None). "" is the whole document."""
+    if pointer == "":
+        return True, document
+    if not pointer.startswith("/"):
+        return False, None
+    current = document
+    for token in pointer[1:].split("/"):
+        token = token.replace("~1", "/").replace("~0", "~")
+        if isinstance(current, dict):
+            if token not in current:
+                return False, None
+            current = current[token]
+        elif isinstance(current, list):
+            if not re.fullmatch(r"0|[1-9][0-9]*", token) or int(token) >= len(current):
+                return False, None
+            current = current[int(token)]
+        else:
+            return False, None
+    return True, current
 
 
 def load(path: Path) -> dict:
@@ -1017,6 +1042,8 @@ class _Checker:
                 self._manual_result(label, entry, gate)
             else:
                 self._metric_result(label, entry, gate)
+            if "source" in entry:
+                self._result_source(label, entry, metric=gate.get("kind") != "manual")
         for gate_id, gate in gates.items():
             if gate.get("blocking") is True and gate_id not in seen:
                 self.fail(f"gate_results: no result for blocking gate {gate_id}")
@@ -1027,6 +1054,44 @@ class _Checker:
             self.fail(message)
         else:
             self.warnings.append(message)
+
+    def _result_source(self, label: str, entry: dict, *, metric: bool) -> None:
+        """RG17 `source`: the file a result was read from, relative to the root, optionally `#` and a JSON Pointer
+        (RFC 6901) to the figure inside it. The file must be under the root; a pointer must resolve, and on a metric
+        result to a number equal to `value` (the figure is copied, not recomputed). A manual result takes no pointer."""
+        field = f"{label}.source"
+        source = entry["source"]
+        if not _text(source):
+            self.fail(f"{field}: must be a non-empty string, a path under the root with an optional #/json/pointer")
+            return
+        path, has_pointer, pointer = source.partition("#")
+        if has_pointer and not metric:
+            self.fail(f"{field}: a pointer needs a metric result")
+        if not path.strip():
+            self.fail(f"{field}: no path before the pointer; name the file the result was read from")
+            return
+        if URL.match(path):
+            self.fail(f"{field}: {path} is a URL; a source must be a file under the root")
+            return
+        if ".." in re.split(r"[/\\]", path):
+            self.fail(f"{field}: {path!r} uses ..; a source path must stay under the root")
+            return
+        full = self.local(field, path)
+        if full is None or not has_pointer or not metric:
+            return
+        try:
+            document = json.loads(full.read_bytes().decode("utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            self.fail(f"{field}: {path} is not valid UTF-8 JSON, so the pointer cannot be read")
+            return
+        found, figure = _resolve_pointer(document, pointer)
+        if not found:
+            self.fail(f"{field}: pointer {pointer!r} does not resolve in {path}")
+        elif not _number(figure):
+            self.fail(f"{field}: {source} holds {figure!r}, not a finite number")
+        elif _number(entry.get("value")) and figure != entry["value"]:
+            self.fail(f"{field}: {source} holds {figure!r}, not the value {entry['value']!r} (the figure is copied, "
+                      "not recomputed)")
 
     def _manual_result(self, label: str, entry: dict, gate: dict) -> None:
         for extra in sorted(set(entry) - KEYS["gate_results_manual"]):

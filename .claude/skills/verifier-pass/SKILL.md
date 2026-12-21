@@ -5,7 +5,7 @@ description: Checks whether a project's code does what it claims, by stating its
 
 # Verifier pass
 
-Copied from the verifier-pass skill at agent-workspace c32f979, cleaned for this public repository.
+Copied from the verifier-pass skill at agent-workspace 154cfeb, cleaned for this public repository.
 
 A verifier proves the code follows a rule. It cannot say the rule is the right one, so step 1 matters most. Worked example: this repository's `docs/verifier-pass/README.md`, with its rule list `docs/verifier-pass/rules-2026-12-18.md`.
 
