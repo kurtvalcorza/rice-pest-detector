@@ -5,7 +5,7 @@ description: Map of an ML engineering (MLOps) workflow, stage by stage, naming t
 
 # ML lifecycle
 
-Copied from the ml-lifecycle skill at agent-workspace c32f979, cleaned for this public repository.
+Copied from the ml-lifecycle skill at agent-workspace 154cfeb, cleaned for this public repository.
 
 This is an index, not a method. Each stage names the skill or repo that holds the method; load that one to do the work. This version of MLOps is light on automation and heavy on evidence: every claim traces to a record, test sets are locked, and a check only counts once it has caught a planted fault.
 

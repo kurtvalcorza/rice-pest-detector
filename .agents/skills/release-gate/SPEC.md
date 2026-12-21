@@ -1,6 +1,6 @@
 # release.json spec
 
-Version 0.4 (draft, 2026-12-19). Changed from 0.3: RG1 schema 2; RG16 requirements snapshot; RG17 gate results; RG14 must match a gate when RG16 is present; check --git. `release.json` is the record of one released version of one model. It sits next to the files it describes and travels with them to the registry. [scripts/release.py](scripts/release.py) checks it; its docstring lists the same fields by the same numbers.
+Version 0.5 (draft, 2026-12-20). Changed from 0.4: RG17 optional `source`. Changed from 0.3: RG1 schema 2; RG16 requirements snapshot; RG17 gate results; RG14 must match a gate when RG16 is present; check --git. `release.json` is the record of one released version of one model. It sits next to the files it describes and travels with them to the registry. [scripts/release.py](scripts/release.py) checks it; its docstring lists the same fields by the same numbers.
 
 A fact that does not apply is written as `not_applicable` with a reason, where the item allows it, and nothing else may stand beside it. Anywhere else, a missing or empty fact makes `check` fail, except RG14 and RG15, which are optional, and RG16, which is warned about when missing at review and required at publish (RG17 is required with it). `check` warns in RG1, RG6, RG7, RG14, RG15, RG16 and RG17 only: in RG1, a `schema_version` of 1; in RG6, each missing `runtime`, `precision`, `device` or `weights_sha256`; in RG7, a calibration hash that matches no shipped weight, missing calibration evidence, doubts about the calibration errors (an after-fit error not below the before-fit error, and the others listed under "Calibration evidence"), a calibration marked stale; in RG14, a `split` that names no test split and a missing `look`; in RG15, a missing `signature`; in RG16, a missing `requirements` at review, a `path` not found under the root (the live record is not compared), a snapshot gate no longer in the live record, a live gate not in the snapshot, a live gate tighter than its snapshot entry, and, with `--git`, `--git: nothing to compare` or `--git: not compared: <reason>` (no git, a shallow clone, an uncommitted record); and, in RG17, a result read on its gate's `fixed_date` and a non-blocking gate that misses. A warning never changes its exit code. Fields not named here, at the top level or inside any object, also make it fail, so a typo cannot hide a required field.
 
@@ -173,7 +173,7 @@ The bundle covers the files phase 1 of the publish plan uploads, the RG5 weights
 
 Optional at review, required at publish. Links the release to the project's requirements record (stage 0, the requirements-record skill, not copied into this repository; here `docs/requirements.md`) and carries a frozen snapshot of its gates, so the release can show each gate was fixed before its result was read. The snapshot travels in `release.json`, so an old release stays checkable after the live record changes. Its fingerprints cover each gate's rule fields only, not `fixed_commit`, `fixed_date` or `fixed_from`, and anyone can recompute them: they catch an edited rule, not a moved date. `check --git` recomputes the dates from history and catches a moved one; the signature (RG15), when its signed files include `release.json`, covers the whole record. It is a copy for this release, not a second source of gates.
 
-- `path`: the record, relative to the root and under the same path rules as every pointer: a file under the root, not absolute, not a directory. By convention `release.json` sits at the project repo root, so `docs/requirements.md` is under it.
+- `path`: the record, relative to the root and under the same path rules as every pointer: a file under the root, not absolute, not a directory. By convention `release.json` sits at the project repo root, so the project's docs/requirements.md is under it.
 - `gates`: a non-empty list, the `requirements.py fixed` output pasted as it stood when the release was assembled. Each entry holds the gate's own fields (a metric gate: `id`, `metric`, `op`, `threshold`, `split`, `unit`, `basis`, `blocking`; a manual gate: `id`, `kind`, `description`, `blocking`; either may carry `fixed_from`, whose `date` is a `YYYY-MM-DD` string here, as `fixed` prints it) and four more: `fingerprint` (SHA-256 of the gate's canonical form), `fixed_commit` (40 lowercase hex), `fixed_date` (YYYY-MM-DD, the committer date as a UTC calendar day) and `reason` (why that commit and date).
 
 `check` fails when:
@@ -199,6 +199,7 @@ Required with RG16 (a record with no `requirements` fails if it carries `gate_re
 
 - A metric gate's result: `value` (finite), `split` (must equal the gate's `split`), `read_on` (the day the result was read, a real YYYY-MM-DD), `look` (a positive integer, the test-look ledger entry, checked whenever present; required when `split` names a test split by RG7's word rule), and `interval` `[low, high]` (finite, low ≤ high; required when the gate's basis is `ci_lower` or `ci_upper`, and `value` must lie inside it).
 - A manual gate's result: `met` (true or false), `by` (a person) and `date` (a real YYYY-MM-DD). A manual gate has no `read_on` timing check; only metric results are compared with `fixed_date`.
+- Either result may carry `source`, optional: the file the result was read from, as a path relative to the root, followed on a metric result, optionally, by `#` and a JSON Pointer (RFC 6901) to the figure inside a JSON file, for example runs/run-1/test_metrics.json#/map50. The path is everything before the first `#`. Name it whenever the figure comes from a file in the repository, so a reader can find it without a separate table. `check` confirms that the file is under the root and, with a pointer, that the pointer resolves to a number exactly equal to `value`: the figure is copied from the file, not recomputed, so no tolerance applies. The pointer is read by hand (split on `/`, then `~1` becomes `/` and `~0` becomes `~`; a list index is a non-negative integer without leading zeros); an empty pointer after `#` names the whole file. A missing `source` is never warned about, at review or at publish.
 
 `check` compares the figure the gate's basis names (`value` for `point`, `interval[0]` for `ci_lower`, `interval[1]` for `ci_upper`) with the threshold in the gate's direction (`>=` or `<=`).
 
@@ -208,12 +209,14 @@ Required with RG16 (a record with no `requirements` fails if it carries `gate_re
 - a result names an id that is not in the snapshot, or two results name the same gate;
 - a result's `split` differs from its gate's, `value` lies outside `interval`, a required `look` or `interval` is missing, or a field is missing, malformed or unknown;
 - `read_on` is before that gate's `fixed_date`: the rule was set after the result was read. Each gate is judged on its own clock, so one late gate does not fail the others;
-- `gate_results` is not a list, or an entry is not an object (reported once, without per-entry checks).
+- `gate_results` is not a list, or an entry is not an object (reported once, without per-entry checks);
+- a `source` is not a non-empty string (`must be a non-empty string`); its path part is empty, a URL, absolute or uses `..` anywhere (even when it would resolve inside the root), or is not a file under the root; a pointer is given on a file that is not valid UTF-8 JSON (`is not valid UTF-8 JSON`) or does not resolve (`does not resolve`); on a metric result, the pointer resolves to something that is not a finite number (`not a finite number`) or to a number not equal to `value` (`not the value ...`); or a manual result's `source` has a pointer (`gate_results[<id>].source: a pointer needs a metric result`). Each message starts `gate_results[<id>].source:`.
 
 `check` warns when `read_on` equals `fixed_date` (dates alone cannot order them), or when a non-blocking gate misses.
 
 ```json
 "gate_results": [
-  {"gate": "macro-f1", "value": 0.93, "split": "test", "read_on": "2026-10-05", "look": 3, "interval": [0.91, 0.95]},
+  {"gate": "macro-f1", "value": 0.93, "split": "test", "read_on": "2026-10-05", "look": 3, "interval": [0.91, 0.95],
+   "source": "runs/run-1/test_metrics.json#/macro_f1"},
   {"gate": "licence", "met": true, "by": "A Person", "date": "2026-10-03"}]
 ```
