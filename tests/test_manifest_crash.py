@@ -95,23 +95,19 @@ def test_previous_output_is_consistent_and_seeds_differ(dataset, tmp_path):
     assert {i["file_name"] for i in a} != {i["file_name"] for i in b}
 
 
-_PLAIN_WRITES = "I5: manifest.prepare writes its five outputs in place one after another (manifest.py:123-130)"
-
-
 @pytest.mark.parametrize(("k", "truncate"), [
-    pytest.param(1, False, id="k1-before-write"),
-    *[pytest.param(k, False, id=f"k{k}-before-write",
-                   marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=_PLAIN_WRITES))
-      for k in range(2, 6)],
-    *[pytest.param(k, True, id=f"k{k}-truncated",
-                   marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=_PLAIN_WRITES))
-      for k in range(1, 6)],
+    *[pytest.param(k, False, id=f"k{k}-before-write") for k in range(1, 6)],
+    *[pytest.param(k, True, id=f"k{k}-truncated") for k in range(1, 6)],
 ])
 def test_crash_at_kth_write_leaves_nothing_misleading(dataset, tmp_path, monkeypatch, k, truncate):
+    """F3: every output goes to a temporary file first, so a crash at any write keeps the old set whole."""
     out = tmp_path / "out"
     prepare(dataset, out, seed=1)
+    before = {name: (out / name).read_bytes() for name in OUTPUTS}
     _crash_at(monkeypatch, out, k, truncate)
     with pytest.raises(OSError, match="simulated crash"):
         prepare(dataset, out, seed=2)
     monkeypatch.undo()
     assert _problems(out) == []
+    assert {name: (out / name).read_bytes() for name in OUTPUTS} == before
+    assert sorted(p.name for p in out.iterdir()) == sorted(OUTPUTS)  # no temporary file left behind

@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -79,6 +80,23 @@ def _coco(records: list[dict]) -> dict:
     return {"images": images, "annotations": annotations, "categories": categories}
 
 
+def _write_all(out: Path, outputs: dict[str, str]) -> None:
+    """Write every file to a temporary name first, then move each into place with os.replace (I5).
+
+    A crash during any write leaves the previous files untouched and no temporary file behind. The moves
+    themselves are not one atomic step: a crash between two os.replace calls can still mix old and new files."""
+    out.mkdir(parents=True, exist_ok=True)
+    temps = {name: out / f".{name}.tmp" for name in outputs}
+    try:
+        for name, text in outputs.items():
+            temps[name].write_text(text, encoding="utf-8", newline="\n")
+        for name, tmp in temps.items():
+            os.replace(tmp, out / name)
+    finally:
+        for tmp in temps.values():
+            tmp.unlink(missing_ok=True)
+
+
 def prepare(dataset_root: Path, out_dir: Path, seed: int = 20261013, num_queries: int = 300) -> dict:
     root = Path(dataset_root)
     families, exclusions = _scan(root)
@@ -120,14 +138,12 @@ def prepare(dataset_root: Path, out_dir: Path, seed: int = 20261013, num_queries
                 "boxes": [[b.class_id, b.cx, b.cy, b.w, b.h] for b in item["boxes"]],
             })
 
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "split_manifest.json").write_text(json.dumps({"split_version": SPLIT_VERSION, "seed": seed, "images": records}, indent=1),
-                                             encoding="utf-8", newline="\n")
-    (out / "exclusions.json").write_text(json.dumps(exclusions, indent=1), encoding="utf-8", newline="\n")
+    outputs = {"split_manifest.json": json.dumps({"split_version": SPLIT_VERSION, "seed": seed, "images": records},
+                                                 indent=1),
+               "exclusions.json": json.dumps(exclusions, indent=1)}
     for split in ("train", "val", "test"):
-        coco = _coco([r for r in records if r["split"] == split])
-        (out / f"annotations_{split}.json").write_text(json.dumps(coco), encoding="utf-8", newline="\n")
+        outputs[f"annotations_{split}.json"] = json.dumps(_coco([r for r in records if r["split"] == split]))
+    _write_all(Path(out_dir), outputs)
     counts = {s: sum(r["split"] == s for r in records) for s in ("train", "val", "test")}
     return {"images": counts, "families": len(families), "sessions": len(sessions), "groups": len(groups),
             "excluded_families": len(exclusions)}

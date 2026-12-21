@@ -28,6 +28,8 @@ LR = 3e-3  # raised from train.py's 1e-4 so the tiny model learns within EPOCHS
 # Validation mAP50 over the 4 classes at the last epoch. Measured at SEED: an untrained model (learning rate
 # 0) scores 0.000, a run on shuffled training labels 0.260, and the seeded run 0.804, the same in 5 runs
 # (seeds 1 and 7: 0.875 and 0.793). Chance for 4 classes with well-placed boxes is about 0.25.
+# The seeded figure holds for one set of CPU kernels only: the same seed gave 0.875 with
+# ATEN_CPU_CAPABILITY=default and 0.466 on some CI runners (2026-12-20), so CI pins the kernels to AVX2.
 LEARNED_MAP50 = 0.5
 
 

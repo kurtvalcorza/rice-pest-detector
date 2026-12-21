@@ -5,7 +5,7 @@ description: Audits the labels of an ML dataset, both class labels (species, pes
 
 # Label audit
 
-Copied from the label-audit skill at agent-workspace c9b3a47, cleaned for this public repository.
+Copied from the label-audit skill at agent-workspace 154cfeb, cleaned for this public repository.
 
 A model can only be as right as its labels, and an evaluation only as fair as the metadata it slices by. This skill finds the labels most likely to be wrong, gets them decided by someone entitled to decide, and records the outcome as a new version of the data. It never relabels anything itself.
 

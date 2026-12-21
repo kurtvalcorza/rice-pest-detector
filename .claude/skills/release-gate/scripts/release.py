@@ -4,12 +4,17 @@ Stdlib only, Python 3.12. Four subcommands:
 
     init   write a skeleton release.json from arguments (unknown facts stay null, so `check` fails on them)
     hash   fill SHA-256, format and size for weight files
-    check  validate a release.json against the files under --root; exit 1 with every problem listed
+    check  validate a release.json against the files under --root; exit 1 with every problem listed.
+           `check --git` also recomputes each RG16 gate's fixed_commit and fixed_date from the git history of
+           the repository holding --root and fails when they differ, or when the history cannot give them (a
+           bad fixed_from, a version git cannot read); without git, on a shallow clone or with an uncommitted
+           record it only warns. Without --git, git is never run
     plan   print and write the two-phase commands a person would run to publish to one registry. Runs nothing.
 
 Fields (SPEC.md holds the full text; RG numbers match):
 
-    RG1    schema_version          the integer 1
+    RG1    schema_version          the integer 2 (1 is accepted at review with a warning that it has no requirements
+                                   link; publish requires 2)
     RG2    model                   id, version: non-empty strings
     RG3    code_commit             40 hex characters
     RG4    dataset                 content_sha256 (64 hex, dataset-card DC1); card: optional path whose text holds the hash
@@ -50,6 +55,26 @@ Fields (SPEC.md holds the full text; RG numbers match):
                                    object with a mediaType key), tool (name and version), identity, and optional
                                    identity_provider (a URL); fails when malformed. check does not verify the
                                    signature; the publish plan's verify step does
+    RG16   requirements            path (the project's requirements record, a local file) and gates, a snapshot of the
+                                   record's `toml gates` block as `requirements.py fixed` printed it (each gate's own
+                                   fields plus fingerprint, fixed_commit, fixed_date, reason). Warned when missing at
+                                   review, failed at publish. The path follows the local path rules, except
+                                   that a file not found under the root only warns (the live record is not compared).
+                                   Fails when a fingerprint does not match its gate's
+                                   fields, a gate is malformed, or the live record loosened a gate (or changed what it
+                                   measures) after the snapshot; warns when the live record tightened, added or removed
+                                   a gate
+    RG17   gate_results            one result per gate of the RG16 snapshot (needs RG16), by `gate` id. Metric gate:
+                                   value, split (the gate's), read_on (YYYY-MM-DD), look (a positive integer, needed
+                                   on a test split) and interval [low, high] (needed for a ci_lower or ci_upper
+                                   gate). Manual gate: met, by, date. Fails when a blocking gate has no result or
+                                   misses (the figure its basis names, in its direction), an id is unknown, a split
+                                   differs, value lies outside interval, or read_on is before the gate's fixed_date
+                                   (equal warns); a non-blocking miss warns. Optional source on either result: a
+                                   file under the root (relative, no ..), on a metric result optionally #/json/pointer
+                                   to a number equal to value; fails when malformed, missing or unequal, or when a
+                                   manual result has a pointer; never warned when absent. With RG16, RG14's floor
+                                   must match a snapshot gate (op >=, metric, split, threshold = minimum)
 
 Local paths are relative to --root (default: the folder holding release.json). Each must name a file, not a
 directory, and stay under the root once resolved; "../x" and every absolute path fail, so the release can move.
@@ -68,12 +93,15 @@ import json
 import math
 import re
 import shlex
+import subprocess
 import sys
-from datetime import date
+import tomllib
+from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+ACCEPTED_SCHEMA = (1, 2)
 TARGETS = ("kaggle", "hf", "github", "drive")
 STAGES = ("review", "publish")
 SAFE_FORMATS = ("safetensors", "onnx")
@@ -93,7 +121,7 @@ FORMAT_BY_SUFFIX = {
 TOP_LEVEL = (
     "schema_version", "model", "code_commit", "dataset", "weights", "export_parity", "calibration",
     "evidence_pass", "verifier_pass", "model_card", "licence", "registry", "approval", "quality_floor",
-    "signature",
+    "signature", "requirements", "gate_results",
 )
 KEYS = {
     "model": {"id", "version"},
@@ -108,7 +136,13 @@ KEYS = {
     "approval": {"approved_by", "date"},
     "quality_floor": {"metric", "minimum", "value", "split", "look"},
     "signature": {"bundle", "tool", "identity", "identity_provider"},
+    "requirements": {"path", "gates"},
+    # RG17: a metric gate's result and a manual gate's result take different keys.
+    "gate_results_metric": {"gate", "value", "split", "read_on", "look", "interval", "source"},
+    "gate_results_manual": {"gate", "met", "by", "date", "source"},
 }
+# RG16: the keys `requirements.py fixed` adds to each gate it prints; the rest of an entry is the gate itself.
+SNAPSHOT_ONLY = ("fingerprint", "fixed_commit", "fixed_date", "reason")
 # RG15: the signing tool's README (github.com/sigstore/model-transparency), read 2026-12-19.
 SIGNING_README = "https://github.com/sigstore/model-transparency#model-signing-cli"
 # The CLI version the plan's sign and verify lines are written for. At tag v1.1.1 the verify option is spelled
@@ -200,6 +234,28 @@ def _names_test(value: str) -> bool:
     return any(word.startswith(TEST_PREFIX) for word in re.split(r"[^0-9a-z]+", words.lower()))
 
 
+def _resolve_pointer(document: object, pointer: str) -> tuple[bool, object]:
+    """Resolve a JSON Pointer (RFC 6901) by hand: (True, the value) or (False, None). "" is the whole document."""
+    if pointer == "":
+        return True, document
+    if not pointer.startswith("/"):
+        return False, None
+    current = document
+    for token in pointer[1:].split("/"):
+        token = token.replace("~1", "/").replace("~0", "~")
+        if isinstance(current, dict):
+            if token not in current:
+                return False, None
+            current = current[token]
+        elif isinstance(current, list):
+            if not re.fullmatch(r"0|[1-9][0-9]*", token) or int(token) >= len(current):
+                return False, None
+            current = current[int(token)]
+        else:
+            return False, None
+    return True, current
+
+
 def load(path: Path) -> dict:
     record = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(record, dict):
@@ -213,12 +269,317 @@ def dump(record: dict, path: Path) -> None:
     tmp.replace(path)
 
 
+# ------------------------------------------------------------------- RG16 gates (copy of requirements.py)
+# The functions below are copies of the ones in skills/requirements-record/scripts/requirements.py, kept here
+# because skills are copied into other repos on their own and must not import each other. A parity test
+# (tests/test_requirements_gates.py) runs both copies on the same fixtures and fails when they differ.
+GATE_INFO = "toml gates"
+GATE_OPS = (">=", "<=")
+GATE_BASES = ("point", "ci_lower", "ci_upper")
+METRIC_GATE_KEYS = {"id", "metric", "op", "threshold", "split", "unit", "basis", "blocking", "fixed_from"}
+MANUAL_GATE_KEYS = {"id", "kind", "description", "blocking", "fixed_from"}
+FIXED_FROM_KEYS = {"file", "commit", "date"}
+RESET_FIELDS = ("op", "metric", "split", "unit", "basis", "kind")
+
+
+class _GatesError(Exception):
+    """The record cannot be read as a requirements record (no or several gates blocks, bad TOML)."""
+
+
+class _GitError(Exception):
+    """`check --git` cannot compute the gate clocks (no git, not a repository, shallow clone, record not committed)."""
+
+
+class _GitContentError(_GitError):
+    """The history itself stops the clocks being worked out: a version git cannot read, a bad fixed_from, or a last
+    version that does not hold the committed gates. `check --git` fails on it rather than warn."""
+
+
+def _gate_number(value: object) -> bool:
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(float(value))  # an int too big for a float overflows: not a finite number
+    except OverflowError:
+        return False
+
+
+def _gates_block(text: str) -> str:
+    """Return the body of the one fence whose info string is exactly `toml gates`."""
+    blocks: list[str] = []
+    fence = ""  # the opening backtick run while inside any fence
+    info = ""
+    body: list[str] = []
+    for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        if not fence:
+            opened = re.match(r"^ {0,3}(`{3,})(.*)$", line)
+            if opened and "`" not in opened.group(2):
+                fence, info, body = opened.group(1), opened.group(2).strip(), []
+        elif re.fullmatch(r" {0,3}`{%d,}\s*" % len(fence), line):
+            if info == GATE_INFO:
+                blocks.append("\n".join(body) + "\n")
+            fence = ""
+        else:
+            body.append(line)
+    if len(blocks) != 1:
+        raise _GatesError(f"gates: found {len(blocks)} fenced blocks with the info string `{GATE_INFO}`, need exactly 1"
+                          if blocks else f"gates: no fenced block with the info string `{GATE_INFO}`")
+    return blocks[0]
+
+
+def _parse_gates(block: str) -> list[dict]:
+    try:
+        data = tomllib.loads(block)
+    except tomllib.TOMLDecodeError as err:
+        raise _GatesError(f"gates: not valid TOML: {err}") from err
+    gates = data.get("gate")
+    if not isinstance(gates, list) or not all(isinstance(g, dict) for g in gates):
+        raise _GatesError("gates: need at least one [[gate]] table")
+    return gates
+
+
+def _validate_fixed_from(label: str, value: object) -> list[str]:
+    if not isinstance(value, dict):
+        return [f"{label}.fixed_from: must be a table with file, commit and date"]
+    problems = [f"{label}.fixed_from: unknown key {k!r}" for k in sorted(value.keys() - FIXED_FROM_KEYS)]
+    if not _text(value.get("file")):
+        problems.append(f"{label}.fixed_from.file: must be a non-empty string")
+    commit = value.get("commit")
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{7,40}", commit):
+        problems.append(f"{label}.fixed_from.commit: must be 7 to 40 hex characters")
+    when = value.get("date")
+    if not isinstance(when, date) or isinstance(when, datetime):
+        problems.append(f"{label}.fixed_from.date: must be a TOML date like 2026-10-02, not quoted")
+    return problems
+
+
+def _validate_gates(gates: list[dict]) -> list[str]:
+    """Every problem with the gates, as "field: what is wrong"; empty when they are valid."""
+    problems: list[str] = []
+    seen: set[str] = set()
+    if not gates:
+        return ["gates: need at least one gate"]
+    for index, gate in enumerate(gates, start=1):
+        gate_id = gate.get("id")
+        label = f"gate {gate_id}" if _text(gate_id) else f"gate #{index}"
+        if not isinstance(gate_id, str) or not re.fullmatch(r"[a-z0-9-]+", gate_id):
+            problems.append(f"{label}.id: must match [a-z0-9-]+")
+        elif gate_id in seen:
+            problems.append(f"{label}.id: duplicate id")
+        else:
+            seen.add(gate_id)
+        manual = "kind" in gate
+        allowed = MANUAL_GATE_KEYS if manual else METRIC_GATE_KEYS
+        problems += [f"{label}: unknown key {k!r}" for k in sorted(gate.keys() - allowed)]
+        if manual:
+            if gate["kind"] != "manual":
+                problems.append(f"{label}.kind: must be \"manual\" when present")
+            if not _text(gate.get("description")):
+                problems.append(f"{label}.description: must be a non-empty string")
+        else:
+            for key in ("metric", "split", "unit"):
+                if not _text(gate.get(key)):
+                    problems.append(f"{label}.{key}: must be a non-empty string")
+            if gate.get("op") not in GATE_OPS:
+                problems.append(f"{label}.op: must be \">=\" or \"<=\"")
+            if not _gate_number(gate.get("threshold")):
+                problems.append(f"{label}.threshold: must be a finite number")
+            if gate.get("basis") not in GATE_BASES:
+                problems.append(f"{label}.basis: must be one of {', '.join(GATE_BASES)}")
+        if not isinstance(gate.get("blocking"), bool):
+            problems.append(f"{label}.blocking: must be true or false")
+        if "fixed_from" in gate:
+            problems += _validate_fixed_from(label, gate["fixed_from"])
+    return problems
+
+
+def _gate_canonical(gate: dict) -> dict:
+    """The gate without fixed_from and with threshold as a float (-0.0 as 0.0), the form that is fingerprinted.
+    Call it on validated gates only: a threshold too big for a float raises OverflowError."""
+    out = {k: v for k, v in gate.items() if k != "fixed_from"}
+    if "threshold" in out:
+        out["threshold"] = float(out["threshold"]) + 0.0  # + 0.0 turns -0.0 into 0.0
+    return out
+
+
+def _gate_fingerprint(gate: dict) -> str:
+    text = json.dumps(_gate_canonical(gate), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _gate_change(old: dict, new: dict) -> str:
+    """How an edit treats a gate's clock: "same", "tighter" (keeps it) or "reset" (results must be re-read)."""
+    if _gate_fingerprint(old) == _gate_fingerprint(new):
+        return "same"
+    if any(old.get(k) != new.get(k) for k in RESET_FIELDS):
+        return "reset"
+    if old.get("blocking") is True and new.get("blocking") is False:
+        return "reset"
+    if "threshold" in old and "threshold" in new:
+        before, after = float(old["threshold"]), float(new["threshold"])
+        if (new["op"] == ">=" and after < before) or (new["op"] == "<=" and after > before):
+            return "reset"
+    return "tighter"
+
+
+# ------------------------------------------------------------------------------------------ git clocks
+# A minimal copy of the history walk in requirements.py (`fixed_gates`), kept here so the skills stay independent;
+# a parity test pins the two together.
+def _git(repo: Path, *args: str) -> str:
+    """Run git with paths shown as they are (core.quotePath=false); its output must be UTF-8."""
+    try:
+        done = subprocess.run(["git", "-c", "core.quotePath=false", *args], cwd=repo, capture_output=True,
+                              check=False)
+    except OSError as err:
+        raise _GitError(f"cannot run git ({err})") from err
+    if done.returncode != 0:
+        raise _GitError(f"git {' '.join(args)}: {done.stderr.decode('utf-8', 'replace').strip()}")
+    try:
+        return done.stdout.decode("utf-8")
+    except UnicodeDecodeError as err:
+        raise _GitContentError(f"git {' '.join(args)}: the output is not UTF-8 text ({err.reason} at byte "
+                               f"{err.start})") from err
+
+
+def _unquote(name: str) -> str:
+    """A path as git prints it: names with a quote, a backslash or a control character come C-quoted even with
+    core.quotePath=false."""
+    if not (len(name) >= 2 and name[0] == name[-1] == '"'):
+        return name
+    escapes = {"a": 7, "b": 8, "t": 9, "n": 10, "v": 11, "f": 12, "r": 13, '"': 34, "\\": 92}
+    out, body, i = bytearray(), name[1:-1], 0
+    while i < len(body):
+        if body[i] == "\\" and i + 1 < len(body):
+            if re.fullmatch(r"[0-7]{3}", body[i + 1:i + 4]):
+                out.append(int(body[i + 1:i + 4], 8))
+                i += 4
+                continue
+            if body[i + 1] in escapes:
+                out.append(escapes[body[i + 1]])
+                i += 2
+                continue
+        out += body[i].encode("utf-8")
+        i += 1
+    return out.decode("utf-8", "surrogateescape")
+
+
+def _utc_day(iso: str) -> str:
+    return datetime.fromisoformat(iso.strip()).astimezone(UTC).date().isoformat()
+
+
+def _record_versions(repo: Path, rel: str) -> list[tuple[str, str, str]]:
+    """(sha, UTC day, path at that commit) for every mainline commit that changed the record, oldest first. The
+    walk follows first parents only and diffs a merge against its first parent, so a merge that changes the record
+    is a version of its own, dated when the change reached the mainline."""
+    out = _git(repo, "log", "--first-parent", "--diff-merges=first-parent", "--follow", "--name-only",
+               "--format=%H%x09%cI", "--", rel)
+    found: list[tuple[str, str, str]] = []
+    for line in out.split("\n"):
+        if re.fullmatch(r"[0-9a-f]{40}\t\S+", line):
+            sha, when = line.split("\t")
+            found.append((sha, _utc_day(when), ""))
+        elif line and found and not found[-1][2]:
+            found[-1] = (*found[-1][:2], _unquote(line))
+    for sha, _, path in found:
+        if not path:
+            raise _GitContentError(f"git log: no path of {rel} listed for commit {sha[:7]}")
+    return found[::-1]
+
+
+def _verify_fixed_from(repo: Path, label: str, ref: dict) -> tuple[str, str]:
+    """The full sha and UTC day of a fixed_from commit, after checking it exists, touched the file and was
+    committed on the stated day."""
+    try:
+        commit = _git(repo, "rev-parse", "--verify", "--quiet", f"{ref['commit']}^{{commit}}").strip()
+    except _GitError as err:
+        raise _GitContentError(f"{label}.fixed_from: commit {ref['commit']} does not exist in this history") from err
+    touched = _git(repo, "show", "--diff-merges=first-parent", "--name-only", "--format=", commit).split("\n")
+    if ref["file"] not in (_unquote(name) for name in touched):
+        raise _GitContentError(f"{label}.fixed_from: commit {ref['commit']} did not touch {ref['file']}")
+    day = _utc_day(_git(repo, "show", "-s", "--format=%cI", commit))
+    if day != ref["date"].isoformat():
+        raise _GitContentError(f"{label}.fixed_from: commit {ref['commit']} was committed on {day} (UTC), "
+                               f"not {ref['date'].isoformat()}")
+    return commit, day
+
+
+def _gate_clocks(repo: Path, record: Path) -> dict[str, tuple[str, str]]:
+    """Each current gate's (commit, UTC day) its current rule took effect, from git history; the same answer as
+    `requirements.py fixed`. Raises _GitError rather than guess (no git, shallow clone, record not committed)."""
+    repo = Path(repo).resolve()
+    record = Path(record)
+    record = (record if record.is_absolute() else repo / record).resolve()
+    try:
+        rel = record.relative_to(repo).as_posix()
+    except ValueError as err:
+        raise _GitError(f"{record} is not inside {repo}") from err
+    if _git(repo, "rev-parse", "--is-shallow-repository").strip() == "true":
+        raise _GitError("shallow clone: the history is incomplete (git fetch --depth=1000 origin <branch>, or a "
+                        "full clone, gives the full history)")
+    if _git(repo, "status", "--porcelain", "--", rel).strip():
+        raise _GitError(f"{rel} has uncommitted changes (or is untracked)")
+    versions = _record_versions(repo, rel)
+    if not versions:
+        raise _GitError(f"{rel} was never committed")
+
+    prev: dict[str, dict] = {}
+    # id -> (commit, day, fixed_from to verify or None, whether the clock was set by a reset)
+    clocks: dict[str, tuple[str, str, dict | None, bool]] = {}
+    last: list[dict] | None = None  # the gates of the last version walked
+    for sha, day, path in versions:
+        try:
+            text = _git(repo, "show", f"{sha}:{path}")
+        except _GitError as err:
+            raise _GitContentError(f"{sha[:7]}: cannot read {path} at this commit, so its gates cannot be "
+                                   f"compared: {err}") from err
+        try:
+            gates = _parse_gates(_gates_block(text))
+        except _GatesError:
+            continue  # a version that is not a valid record is skipped for the clocks, as `fixed` does
+        if _validate_gates(gates):
+            continue
+        last = gates
+        now = {g["id"]: g for g in gates}
+        new_clocks: dict[str, tuple[str, str, dict | None, bool]] = {}
+        for gate_id, gate in now.items():
+            if gate_id not in prev:
+                new_clocks[gate_id] = (sha, day, gate.get("fixed_from"), False)
+            elif _gate_change(prev[gate_id], gate) == "reset":
+                new_clocks[gate_id] = (sha, day, None, True)
+            elif clocks[gate_id][3]:
+                new_clocks[gate_id] = clocks[gate_id]
+            else:  # no reset since the gate was added: its latest fixed_from, if any, dates it
+                added_sha, added_day = clocks[gate_id][:2]
+                new_clocks[gate_id] = (added_sha, added_day, gate.get("fixed_from"), False)
+        prev, clocks = now, new_clocks
+
+    try:
+        current = _parse_gates(_gates_block(record.read_text(encoding="utf-8")))
+    except (_GatesError, OSError, UnicodeDecodeError) as err:
+        raise _GitError(f"{rel}: {err}") from err
+    problems = _validate_gates(current)
+    if problems:
+        raise _GitError(f"{rel}: " + "; ".join(problems))
+    if last != current:
+        raise _GitContentError(f"{rel}: the last version walked in the history does not hold the gates of the "
+                               "committed file, so the clocks cannot be worked out")
+    result: dict[str, tuple[str, str]] = {}
+    for gate in current:
+        sha, day, ref, _ = clocks[gate["id"]]
+        if ref is not None:
+            sha, day = _verify_fixed_from(repo, f"gate {gate['id']}", ref)
+        result[gate["id"]] = (sha, day)
+    return result
+
+
 # ---------------------------------------------------------------------------------------------- check
 class _Checker:
-    def __init__(self, record: dict, root: Path, stage: str, record_path: Path | None = None) -> None:
+    def __init__(self, record: dict, root: Path, stage: str, record_path: Path | None = None,
+                 git: bool = False) -> None:
         if stage not in STAGES:
             raise ValueError(f"unknown stage {stage!r}")
-        self.record, self.root, self.stage = record, root, stage
+        self.record, self.root, self.stage, self.git = record, root, stage, git
+        self.live_file: Path | None = None  # the live requirements record, once it has been read and is valid
         self.record_path = record_path if record_path is not None else root / "release.json"
         self.problems: list[str] = []
         self.notes: list[str] = []
@@ -236,7 +597,7 @@ class _Checker:
         for key in sorted(set(value) - allowed):
             self.fail(f"{where}.{key}: unknown field (a typo hides a required one)")
 
-    def local(self, field: str, value: object) -> Path | None:
+    def local(self, field: str, value: object, missing_ok: bool = False) -> Path | None:
         """The file `value` names under the root, or None (missing, URL, refused or absent; problems noted).
 
         Every local path must be relative, stay under the root once resolved and name a file, so the file travels
@@ -263,7 +624,10 @@ class _Checker:
                       "with the release")
             return None
         if not full.exists():
-            self.fail(f"{field}: {value} does not exist under {self.root}")
+            if missing_ok:
+                self.warnings.append(f"{field}: {value} not found under the root; the live record was not compared")
+            else:
+                self.fail(f"{field}: {value} does not exist under {self.root}")
             return None
         if not full.is_file():
             self.fail(f"{field}: {value} is not a file")
@@ -508,6 +872,297 @@ class _Checker:
             if isinstance(look, bool) or not isinstance(look, int) or look < 1:
                 self.fail(f"quality_floor.look: {look!r} is not a positive integer (the test-look ledger entry)")
 
+    def requirements(self) -> dict[str, dict]:
+        """RG16: a snapshot of the requirements record's gates, warned when missing at review and failed at publish.
+
+        Returns the snapshot's well-formed gates by id (for the per-gate results), empty when absent or malformed."""
+        if "requirements" not in self.record:
+            message = ("requirements: missing; link the project's requirements record and paste the gates "
+                       "`requirements.py fixed` prints, so each gate's fixed date travels with the release")
+            if self.stage == "publish":
+                self.fail(message)
+            else:
+                self.warnings.append(message)
+            return {}
+        req = self.record.get("requirements")
+        if not isinstance(req, dict):
+            self.fail("requirements: must be an object with path and gates")
+            return {}
+        for extra in sorted(set(req) - KEYS["requirements"]):
+            self.fail(f"requirements.{extra}: unknown field (a typo hides a required one)")
+        if not _text(req.get("path")):
+            self.fail("requirements.path: missing or not a non-empty string")
+            full = None
+        else:
+            full = self.local("requirements.path", req.get("path"), missing_ok=True)
+        entries = req.get("gates")
+        if not isinstance(entries, list) or not entries or not all(isinstance(e, dict) for e in entries):
+            self.fail("requirements.gates: must be a non-empty list of gates (the `requirements.py fixed` output)")
+            return {}
+
+        snapshot: dict[str, dict] = {}
+        for index, entry in enumerate(entries, start=1):
+            label = f"requirements.gates[{entry['id']}]" if _text(entry.get("id")) else f"requirements.gates[#{index}]"
+            gate = {k: v for k, v in entry.items() if k not in SNAPSHOT_ONLY}
+            problems = []
+            origin = gate.get("fixed_from")
+            if isinstance(origin, dict) and isinstance(origin.get("date"), str):
+                # `fixed` prints fixed_from.date as an ISO string (JSON has no date type); the record holds a TOML date.
+                if _date(origin["date"]):
+                    gate["fixed_from"] = {**origin, "date": date.fromisoformat(origin["date"])}
+                else:
+                    gate["fixed_from"] = {**origin, "date": date.min}  # placeholder; reported just below
+                    problems.append(f"gate {gate.get('id')}.fixed_from.date: must be a real date as YYYY-MM-DD")
+            problems += _validate_gates([gate])  # one gate at a time; a repeated id is caught below
+            for problem in problems:
+                self.fail(f"{label}: {problem}")
+            if problems:
+                continue
+            if _gate_fingerprint(gate) != entry.get("fingerprint"):
+                self.fail(f"{label}.fingerprint: does not match its fields (edited by hand?)")
+            commit = entry.get("fixed_commit")
+            if not isinstance(commit, str) or not COMMIT.fullmatch(commit):
+                self.fail(f"{label}.fixed_commit: must be 40 lowercase hex characters")
+            if not _date(entry.get("fixed_date")):
+                self.fail(f"{label}.fixed_date: must be a real date as YYYY-MM-DD")
+            if not _text(entry.get("reason")):
+                self.fail(f"{label}.reason: missing or not a non-empty string")
+            if gate["id"] in snapshot:
+                self.fail(f"{label}.id: duplicate id")
+            else:
+                snapshot[gate["id"]] = entry
+        if full is None:
+            return snapshot
+
+        try:
+            live_gates = _parse_gates(_gates_block(full.read_text(encoding="utf-8")))
+        except (_GatesError, OSError, UnicodeDecodeError) as err:
+            self.fail(f"requirements.path: {req['path']}: {err}")
+            return snapshot
+        live_problems = _validate_gates(live_gates)
+        if live_problems:
+            self.fail(f"requirements.path: {req['path']} holds invalid gates: " + "; ".join(live_problems))
+            return snapshot
+        self.live_file = full
+        live = {g["id"]: g for g in live_gates}
+        for gate_id, entry in snapshot.items():
+            if gate_id not in live:
+                self.warnings.append(f"requirements: gate {gate_id} is in the snapshot but no longer in "
+                                     f"{req['path']}")
+                continue
+            old = {k: v for k, v in entry.items() if k not in SNAPSHOT_ONLY}
+            kind = _gate_change(old, live[gate_id])
+            if kind == "reset":
+                self.fail(f"requirements: gate {gate_id} was loosened or changed in {req['path']} after this "
+                          "release was assembled; re-run requirements.py fixed")
+            elif kind == "tighter":
+                self.warnings.append(f"requirements: gate {gate_id} is tighter in {req['path']} than in the "
+                                     "snapshot; re-run requirements.py fixed to record it")
+        for gate_id in live:
+            if gate_id not in snapshot:
+                self.warnings.append(f"requirements: gate {gate_id} is in {req['path']} but not in the snapshot")
+        return snapshot
+
+    def git_clocks(self, snapshot: dict[str, dict]) -> None:
+        """`check --git`: recompute each snapshot gate's clock from history. A difference, or a history that stops the
+        clocks being worked out (an unreadable version, a bad fixed_from), fails; no git, not a repository, a
+        shallow clone or an uncommitted record only warn."""
+        if self.live_file is None or not snapshot:
+            self.warnings.append("--git: nothing to compare")
+            return
+        try:
+            top = Path(_git(self.root, "rev-parse", "--show-toplevel").strip())
+            clocks = _gate_clocks(top, self.live_file)
+        except _GitContentError as err:
+            self.fail(f"--git: {err}")
+            return
+        except _GitError as err:
+            self.warnings.append(f"--git: not compared: {err}")
+            return
+        for gate_id, entry in snapshot.items():
+            if gate_id not in clocks:
+                continue  # no longer in the live record; already warned
+            commit, day = clocks[gate_id]
+            label = f"requirements.gates[{gate_id}]"
+            if entry.get("fixed_commit") != commit:
+                self.fail(f"{label}: fixed_commit {entry.get('fixed_commit')} differs from the history ({commit})")
+            if entry.get("fixed_date") != day:
+                self.fail(f"{label}: fixed_date {entry.get('fixed_date')} differs from the history ({day})")
+
+    def quality_floor_gate(self, snapshot: dict[str, dict]) -> None:
+        """RG14 against RG16: when a snapshot exists, the floor must be one of its `>=` gates (same metric text,
+        split and threshold = minimum), so the minimum has a fixed date. A malformed floor is already failed."""
+        floor = self.record.get("quality_floor")
+        if not snapshot or not isinstance(floor, dict):
+            return
+        metric, split, minimum = floor.get("metric"), floor.get("split"), floor.get("minimum")
+        if not (_text(metric) and _text(split) and _number(minimum)):
+            return
+        for gate in snapshot.values():
+            if (gate.get("op") == ">=" and gate.get("metric") == metric and gate.get("split") == split
+                    and _number(gate.get("threshold")) and float(gate["threshold"]) == float(minimum)):
+                return
+        self.fail("quality_floor: no gate in the requirements snapshot has op >=, this metric, this split and a "
+                  "threshold equal to minimum")
+
+    def gate_results(self, gates: dict[str, dict]) -> None:
+        """RG17: one result per gate, checked against the snapshot's gates (empty when RG16 is absent or malformed).
+
+        Each gate is judged on its own clock: a result read before its gate's fixed_date fails. A metric result must
+        meet the gate in the gate's direction on the figure its basis names; a manual result must be met. A blocking
+        gate that misses fails, a non-blocking one warns."""
+        present = "gate_results" in self.record
+        if not gates:
+            if present:
+                self.fail("gate_results: needs requirements (RG16)")
+            return
+        entries = self.record.get("gate_results", [])
+        if not isinstance(entries, list):
+            self.fail("gate_results: must be a list of results, one object per gate")
+            return
+        if not all(isinstance(e, dict) for e in entries):
+            self.fail("gate_results: every entry must be an object")
+            return
+        seen: set[str] = set()
+        for entry in entries:
+            gate_id = entry.get("gate")
+            if not _text(gate_id):
+                self.fail("gate_results: an entry has no gate (the id of the gate it answers)")
+                continue
+            label = f"gate_results[{gate_id}]"
+            if gate_id not in gates:
+                self.fail(f"{label}: not a gate in the requirements snapshot")
+                continue
+            if gate_id in seen:
+                self.fail(f"{label}: more than one result for this gate")
+                continue
+            seen.add(gate_id)
+            gate = gates[gate_id]
+            if gate.get("kind") == "manual":
+                self._manual_result(label, entry, gate)
+            else:
+                self._metric_result(label, entry, gate)
+            if "source" in entry:
+                self._result_source(label, entry, metric=gate.get("kind") != "manual")
+        for gate_id, gate in gates.items():
+            if gate.get("blocking") is True and gate_id not in seen:
+                self.fail(f"gate_results: no result for blocking gate {gate_id}")
+
+    def _miss(self, gate: dict, message: str) -> None:
+        """A gate that is missed fails when it blocks and warns when it does not."""
+        if gate.get("blocking") is True:
+            self.fail(message)
+        else:
+            self.warnings.append(message)
+
+    def _result_source(self, label: str, entry: dict, *, metric: bool) -> None:
+        """RG17 `source`: the file a result was read from, relative to the root, optionally `#` and a JSON Pointer
+        (RFC 6901) to the figure inside it. The file must be under the root; a pointer must resolve, and on a metric
+        result to a number equal to `value` (the figure is copied, not recomputed). A manual result takes no pointer."""
+        field = f"{label}.source"
+        source = entry["source"]
+        if not _text(source):
+            self.fail(f"{field}: must be a non-empty string, a path under the root with an optional #/json/pointer")
+            return
+        path, has_pointer, pointer = source.partition("#")
+        if has_pointer and not metric:
+            self.fail(f"{field}: a pointer needs a metric result")
+        if not path.strip():
+            self.fail(f"{field}: no path before the pointer; name the file the result was read from")
+            return
+        if URL.match(path):
+            self.fail(f"{field}: {path} is a URL; a source must be a file under the root")
+            return
+        if ".." in re.split(r"[/\\]", path):
+            self.fail(f"{field}: {path!r} uses ..; a source path must stay under the root")
+            return
+        full = self.local(field, path)
+        if full is None or not has_pointer or not metric:
+            return
+        try:
+            document = json.loads(full.read_bytes().decode("utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            self.fail(f"{field}: {path} is not valid UTF-8 JSON, so the pointer cannot be read")
+            return
+        found, figure = _resolve_pointer(document, pointer)
+        if not found:
+            self.fail(f"{field}: pointer {pointer!r} does not resolve in {path}")
+        elif not _number(figure):
+            self.fail(f"{field}: {source} holds {figure!r}, not a finite number")
+        elif _number(entry.get("value")) and figure != entry["value"]:
+            self.fail(f"{field}: {source} holds {figure!r}, not the value {entry['value']!r} (the figure is copied, "
+                      "not recomputed)")
+
+    def _manual_result(self, label: str, entry: dict, gate: dict) -> None:
+        for extra in sorted(set(entry) - KEYS["gate_results_manual"]):
+            self.fail(f"{label}.{extra}: unknown field (a typo hides a required one)")
+        if not isinstance(entry.get("met"), bool):
+            self.fail(f"{label}.met: missing or not true or false")
+        if not _text(entry.get("by")):
+            self.fail(f"{label}.by: missing or not a non-empty string")
+        if not _date(entry.get("date")):
+            self.fail(f"{label}.date: missing or not a real date as YYYY-MM-DD")
+        if entry.get("met") is False:
+            self._miss(gate, f"{label}: manual gate is not met")
+
+    def _metric_result(self, label: str, entry: dict, gate: dict) -> None:
+        for extra in sorted(set(entry) - KEYS["gate_results_metric"]):
+            self.fail(f"{label}.{extra}: unknown field (a typo hides a required one)")
+        ok = True
+        value = entry.get("value")
+        if not _number(value):
+            self.fail(f"{label}.value: missing or not a finite number")
+            ok = False
+        split = entry.get("split")
+        if not _text(split):
+            self.fail(f"{label}.split: missing or not a non-empty string")
+        elif split != gate.get("split"):
+            self.fail(f"{label}.split: {split!r} differs from the gate's split {gate.get('split')!r}")
+        look = entry.get("look")
+        if "look" in entry:
+            if isinstance(look, bool) or not isinstance(look, int) or look < 1:
+                self.fail(f"{label}.look: must be a positive integer (the test-look ledger entry)")
+        elif _text(split) and _names_test(split):
+            self.fail(f"{label}.look: required on a test split, a positive integer (the test-look ledger entry)")
+        basis = gate.get("basis")
+        interval = entry.get("interval")
+        bounds: list[float] | None = None
+        if interval is None:
+            if basis in ("ci_lower", "ci_upper"):
+                self.fail(f"{label}.interval: required when the gate's basis is {basis}")
+                ok = False
+        elif (not isinstance(interval, list) or len(interval) != 2 or not all(_number(x) for x in interval)
+              or interval[0] > interval[1]):
+            self.fail(f"{label}.interval: must be [low, high], two finite numbers with low <= high")
+            ok = False
+        else:
+            bounds = interval
+            if _number(value) and not interval[0] <= value <= interval[1]:
+                self.fail(f"{label}.value: {value} lies outside interval [{interval[0]}, {interval[1]}]")
+                ok = False
+        read_on = entry.get("read_on")
+        if not _date(read_on):
+            self.fail(f"{label}.read_on: missing or not a real date as YYYY-MM-DD")
+        elif _date(gate.get("fixed_date")):
+            read, fixed = date.fromisoformat(read_on), date.fromisoformat(gate["fixed_date"])
+            if read < fixed:
+                self.fail(f"{label}.read_on: {read_on} is before the gate's fixed_date {gate['fixed_date']} "
+                          "(the rule was set after the result was read)")
+            elif read == fixed:
+                self.warnings.append(f"{label}.read_on: {read_on} is the gate's fixed_date; dates alone cannot "
+                                     "say which came first")
+        if not ok or not _number(gate.get("threshold")):
+            return
+        if basis == "ci_lower" and bounds:
+            name, figure = "interval[0]", bounds[0]
+        elif basis == "ci_upper" and bounds:
+            name, figure = "interval[1]", bounds[1]
+        else:
+            name, figure = "value", value
+        threshold, op = gate["threshold"], gate["op"]
+        if (op == ">=" and figure < threshold) or (op == "<=" and figure > threshold):
+            self._miss(gate, f"{label}: {name} {figure} misses the gate ({op} {threshold})")
+
     def signature(self) -> None:
         """RG15: optional, warned when missing. When present, a bundle file under the root, a tool and an identity.
 
@@ -591,8 +1246,15 @@ class _Checker:
             self.fail(f"{key}: unknown field (a typo hides a required one)")
 
         # RG1: bool is an int in Python (True == 1), so test the type exactly.
-        if type(record.get("schema_version")) is not int or record.get("schema_version") != SCHEMA_VERSION:
+        version = record.get("schema_version")
+        if type(version) is not int or version not in ACCEPTED_SCHEMA:
             self.fail(f"schema_version: must be the integer {SCHEMA_VERSION}")
+        elif version != SCHEMA_VERSION:
+            message = f"schema_version: {version} has no requirements link; use {SCHEMA_VERSION}"
+            if publish:
+                self.fail(message)
+            else:
+                self.warnings.append(message)
 
         # RG2
         model = record.get("model")
@@ -704,6 +1366,14 @@ class _Checker:
         # RG14: optional; checked before RG13, which may return early at review.
         self.quality_floor()
 
+        # RG16: warned when missing at review, required at publish; checked before RG13 for the same reason.
+        snapshot = self.requirements()
+        if self.git:
+            self.git_clocks(snapshot)
+        # RG14 against RG16, and RG17: both need the snapshot, so they follow it.
+        self.quality_floor_gate(snapshot)
+        self.gate_results(snapshot)
+
         # RG15: optional with a warning; checked before RG13, which may return early at review.
         self.signature()
 
@@ -755,12 +1425,13 @@ class _Checker:
                 self.fail("approval.date: must be a real date as YYYY-MM-DD")
 
 
-def check_report(record: dict, root: Path, stage: str = "review",
-                 record_path: Path | None = None) -> tuple[list[str], list[str], list[str]]:
+def check_report(record: dict, root: Path, stage: str = "review", record_path: Path | None = None,
+                 git: bool = False) -> tuple[list[str], list[str], list[str]]:
     """(problems, notes, warnings) for `record` at `stage`. Only problems make it fail.
 
-    `record_path` is the record's own file (default: release.json under `root`), which a bundle may not name."""
-    checker = _Checker(record, root, stage, record_path)
+    `record_path` is the record's own file (default: release.json under `root`), which a bundle may not name.
+    `git` also recomputes the RG16 gate clocks from git history; without it git is never run."""
+    checker = _Checker(record, root, stage, record_path, git)
     checker.run()
     return checker.problems, checker.notes, checker.warnings
 
@@ -986,7 +1657,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         print(f"FAIL {path}: cannot read: {exc}")
         return 1
     root = Path(args.root) if args.root else path.parent
-    problems, notes, warnings = check_report(record, root, args.stage, path)
+    problems, notes, warnings = check_report(record, root, args.stage, path, args.git)
     for note in notes:
         print(f"note: {note}")
     for warning in warnings:
@@ -1044,6 +1715,9 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("release")
     c.add_argument("--stage", choices=STAGES, default="review")
     c.add_argument("--root", help="folder local paths are relative to (default: the record's folder)")
+    c.add_argument("--git", action="store_true",
+                   help="also recompute each RG16 gate's fixed_commit and fixed_date from git history (warns only "
+                        "without git, on a shallow clone or with an uncommitted record)")
     c.set_defaults(func=cmd_check)
 
     pl = sub.add_parser("plan", help="write the publish commands for one registry; runs nothing")

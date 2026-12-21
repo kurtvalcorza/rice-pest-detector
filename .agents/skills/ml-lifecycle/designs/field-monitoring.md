@@ -1,6 +1,6 @@
 # Field monitoring design (draft)
 
-Copied from the ml-lifecycle skill's field monitoring design at agent-workspace c9b3a47, cleaned for this public repository. The original applied the method to another project's app; that application is left out here, and only the method is kept. This repository's own application of it is `docs/designs/field-monitoring.md`.
+Copied from the ml-lifecycle skill's field monitoring design at agent-workspace 154cfeb, cleaned for this public repository. The original applied the method to another project's app; that application is left out here, and only the method is kept. This repository's own application of it is `docs/designs/field-monitoring.md`.
 
 Status: design only. Nothing in this document is built into any app. Every decision it asks for belongs to the project owner, and to the data owner for anything its terms govern.
 
@@ -98,6 +98,8 @@ Pick the lowest rung that gives the signals the next decision needs, and say why
 3. Which signals that matter for retraining can be computed from fields the app already stores?
 4. How many users are there? With few users, manual export costs little and an upload service is more machinery than data.
 5. Only level 4 gives labelled field data, which is what a retrain needs. Prefer a path where an image leaves only when a person already chooses to send it.
+
+**The ladder is per project.** Each project names its current rung, and the rung it aims for, in its requirements record (the Constraints section; in this repository `docs/requirements.md`), so a later project reuses this design and picks its own rung. Levels 2 and 3 are used only where the data owner's terms allow them.
 
 ## 6. Decision triggers
 
