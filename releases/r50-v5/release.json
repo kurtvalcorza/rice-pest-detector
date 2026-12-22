@@ -411,5 +411,29 @@
       "split": "validation",
       "read_on": "2026-12-20"
     }
-  ]
+  ],
+  "valid_for": {
+    "tested_on": [
+      "Test figures: 252 photos of split v1, one per photo family, from one public dataset of light-trap trays, scored with the PyTorch checkpoint at threshold 0.48",
+      "Capture sessions already seen in training: 248 of the 252 test photos share a session with training photos, so the figures are for new photos of familiar trays",
+      "Trays holding rice black bug, white stemborer or both, 1 to 81 insects per photo; error is highest on trays with 30 or more",
+      "Photos stretched to 640x640 before the dataset was published",
+      "Export parity and CPU latency: 10 validation photos on the shipped ONNX file, onnxruntime 1.28.0, one laptop CPU"
+    ],
+    "not_tested": [
+      "Trays from capture sessions not seen in training, beyond the 4 such photos in the test split",
+      "Accuracy of the shipped ONNX file on the test split: only the PyTorch checkpoint was scored there",
+      "The demo app on an Android phone: accuracy, parity, latency and memory use",
+      "Trays with neither species: every photo in the dataset has at least one labelled insect",
+      "Photos that are not square, which the app stretches to the model's input size"
+    ],
+    "ends_when": [
+      "The model is used on photos from another trap design, camera, crop or region, or on phone photos taken in the field",
+      "The weights file changes, including a new export or another precision",
+      "The preprocessing in docs/inference-contract.md changes: orientation, resize, colour order or scaling",
+      "The counting threshold (0.48) or the calibration changes",
+      "Labels in the split v1 test set are corrected",
+      "The runtime or device changes from the one in export_parity (ends the parity and latency results only)"
+    ]
+  }
 }
