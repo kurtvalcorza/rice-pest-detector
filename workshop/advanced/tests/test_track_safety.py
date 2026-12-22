@@ -8,6 +8,7 @@ that the teaching scripts use only the standard library.
 
 import ast
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -108,6 +109,26 @@ def test_the_assumed_list_is_not_empty_and_gives_reasons():
     assumed = _mutants()["assumed"]
     assert assumed
     assert all(entry["item"].strip() and entry["reason"].strip() for entry in assumed)
+
+
+
+def _module_8():
+    return (ROOT / "docs" / "workshop-advanced" / "module-8-automate.md").read_text(encoding="utf-8")
+
+
+def test_module_8_names_every_job_of_the_tests_workflow():
+    workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    jobs = re.findall(r"^    name: (.+)$", workflow, flags=re.MULTILINE)
+    assert jobs, "no job names found in tests.yml"
+    missing = [job for job in jobs if f"`{job}`" not in _module_8() or f"| CI, {job} |" not in _module_8()]
+    assert missing == [], "step 7 and the receipt template must list every CI job"
+
+
+def test_module_8_gives_gh_pr_commands_a_number_when_they_name_a_repository():
+    """`gh pr checks --repo X` without a number exits 1: "argument required when using the `--repo` flag"."""
+    commands = re.findall(r"^gh pr (?:checks|edit|merge|view|diff) .*--repo.*$", _module_8(), flags=re.MULTILINE)
+    assert commands
+    assert [c for c in commands if not re.match(r"gh pr \w+ <pull-request-number> ", c)] == []
 
 
 def _imported_top_level_modules(source):

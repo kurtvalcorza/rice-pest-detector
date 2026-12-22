@@ -12,7 +12,7 @@ In this module you run the whole path in your own fork. You file an issue, appro
 
 ## Before you start
 
-This is the last module of the optional [advanced track](README.md). **You need** Modules 6 and 7, the tools from [setup.md](../setup.md) ([Git](../setup.md#git), [`uv`](../setup.md#uv-and-spec-kit), [a coding agent](../setup.md#an-ai-coding-agent)), a GitHub account and the [GitHub CLI](../setup.md#install-commands-by-operating-system), signed in with `gh auth login`. A free account and a public fork are enough. **Without a GitHub account** you can read this page and compare your thinking with the reflection answers; the steps that use GitHub cannot be done.
+This is the third module of the optional [advanced track](README.md). **You need** Modules 6 and 7, the tools from [setup.md](../setup.md) ([Git](../setup.md#git), [`uv`](../setup.md#uv-and-spec-kit), [a coding agent](../setup.md#an-ai-coding-agent)), a GitHub account and the [GitHub CLI](../setup.md#install-commands-by-operating-system), signed in with `gh auth login`. A free account and a public fork are enough. **Without a GitHub account** you can read this page and compare your thinking with the reflection answers; the steps that use GitHub cannot be done.
 
 **Agents.** Any coding agent you are allowed to use works. Where this page names agents, it names them only as examples, in alphabetical order (for example Antigravity, Claude Code, Codex). Naming them is not a recommendation or an endorsement; see the note in [setup.md, "An AI coding agent"](../setup.md#an-ai-coding-agent).
 
@@ -26,7 +26,7 @@ rpd-m8/                 the worktree you create in step 4 (removed in step 9)
 
 If you already have a clone of the original repository in that folder, make the fork's clone somewhere else, with `agents-practice` beside it, or move the old clone aside first.
 
-**Tested with:** the reference answer, the verifier and the mutation check were run on Windows 11 on 7 November 2026. **The GitHub steps have not yet been walked in a real fork**, so GitHub's screens and messages may differ from this page, and the facts about forks below are still to be confirmed. If something differs, see [Getting help](../workshop-setup.md#getting-help).
+**Tested with:** the reference answer, the verifier and the mutation check were run on Windows 11 on 7 November 2026, and the local parts of steps 4 and 5 again on 22 December 2026 (PowerShell 7.7.1, `uv` 0.14.0, GitHub CLI 2.108.0). **The GitHub steps have not yet been walked in a real fork**, so GitHub's screens and messages may differ from this page, and the facts about forks below are still to be confirmed. If something differs, see [Getting help](../workshop-setup.md#getting-help).
 
 ## What you will learn
 
@@ -48,6 +48,8 @@ gh repo edit <you>/rice-pest-detector --enable-issues
 ```
 
 The commands are the same in PowerShell. Then open `https://github.com/<you>/rice-pest-detector/actions` in your browser and turn workflows on: on a new fork they start switched off, and nothing will run on your pull request until you do. Forks do not receive the original repository's secrets, and this exercise needs none.
+
+**If you own the original repository,** you cannot fork it to the same account. Fork it to an organization where you may create repositories (a free one is enough): add `--org <organization>` to `gh repo fork`, and use the organization's name wherever this page says `<you>/`. This route has not been tried yet.
 
 **Expected:** `git remote -v` shows `origin` pointing at your fork and `upstream` at the original.
 
@@ -134,10 +136,10 @@ gh pr create --repo <you>/rice-pest-detector --base main --head m8-tests --title
 ## Step 7. Watch independent CI (10 minutes, or come back later)
 
 ```bash
-gh pr checks --repo <you>/rice-pest-detector --watch
+gh pr checks <pull-request-number> --repo <you>/rice-pest-detector --watch
 ```
 
-**Expected:** the fork runs the repository's existing `Tests` workflow, with the jobs `Python tests` and `Flutter app tests`. You added no workflow. The Flutter job can take a while; move on and come back. No checks at all? Actions are not on yet (step 1). Add the run's link to `links.md`, and put the result in your receipt with `gh pr edit`.
+**Expected:** the fork runs the repository's existing `Tests` workflow, with three jobs: `Python tests`, `Flutter app tests` and `Lean proofs`. You added no workflow. The Python job takes the longest, about 7 to 10 minutes; move on and come back. No checks at all? Actions are not on yet (step 1). Add the run's link to `links.md`, and put the result in your receipt with `gh pr edit`.
 
 ## Step 8. Review, and decide by hand (10 minutes)
 
@@ -169,6 +171,7 @@ gh pr list --repo kurtvalcorza/rice-pest-detector --author "@me"
 - **`gh` says you are not signed in.** Run `gh auth login`.
 - **`gh repo fork` says the repository already exists.** You have a fork already. Use it, or delete it first if it holds nothing you need.
 - **`gh issue create` fails.** Issues are off on the fork. Run the `gh repo edit` command from step 1.
+- **`argument required when using the --repo flag`.** `gh pr checks` needs the pull request's number when you name a repository. The number is at the end of the link from step 6.
 - **No checks appear on the pull request.** Actions are off on the fork. Turn them on in its Actions tab, then push a commit.
 - **`NOT JUDGED (this is the main clone ...)`.** Run the mutation check from `rpd-m8`, not the clone.
 - **`NOT JUDGED (the worktree is not clean ...)`.** Commit your test first, then run the check.
@@ -283,6 +286,7 @@ Approved in <link to your comment>, before the first commit.
 | Mutation check, after this change | 6 checked, exit 0 | local, mutation-report.json |
 | CI, Python tests | <result> | <link> |
 | CI, Flutter app tests | <result> | <link> |
+| CI, Lean proofs | <result> | <link> |
 
 ## What stays assumed
 Pillow, NumPy, the trained weights, ONNX Runtime, the app's Dart port, and the
