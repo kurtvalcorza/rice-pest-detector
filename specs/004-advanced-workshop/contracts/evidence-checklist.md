@@ -34,7 +34,7 @@ The learner's copy is `docs/workshop-advanced/evidence-checklist.md`. Every item
 - [ ] Your approved intent record is a comment on the issue, dated before the branch's first commit.
 - [ ] `mutation-report.json` from the branch shows all 6 requirements `checked`, exit 0.
 - [ ] The pull-request description is a receipt: intent, labels before and after, `assumed` items, verifier and CI results, reviewer.
-- [ ] The fork's CI run shows the Python tests and Flutter app tests jobs, with their result.
+- [ ] The fork's CI run shows the Python tests, Flutter app tests and Lean proofs jobs, with their results.
 - [ ] `review.md` records your review: what you read, what you checked, and your decision; any merge was done by you, by hand.
 - [ ] `reflection.md` answers: which text in the issue or pull request the agent read as instructions; what a malicious issue could ask for; why forks have no secrets and why this exercise needs none.
 - [ ] Nothing in the folder holds a token, key, password or personal data.
