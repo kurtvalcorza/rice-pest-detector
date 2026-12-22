@@ -16,11 +16,14 @@ trained, evaluated, calibrated and put behind an app ([model card](model-cards/r
 Settings: teaching, self-study and research, on a laptop with ONNX Runtime or in the demonstration Android app. No
 real pest-management decision rests on the model.
 
+Inputs: photos of light-trap trays, including phone photos taken in the field. No result covers field phone photos yet;
+the `field-validation` gate is where they would be measured.
+
 ## Out of scope
 
 As the README warning and the model card's "Out-of-scope use cases" state: any pest-management or spraying decision;
 field pest surveillance or alerts; use by farmers; species other than rice black bug and white stemborer; reporting by
-sex; tasks other than box detection; photos from other trap designs, cameras or crops.
+sex; tasks other than box detection; photos from other trap designs or crops, or from cameras other than a phone's.
 
 ## Gates
 
@@ -202,6 +205,8 @@ offline. Data terms: see the [dataset card](dataset-card.md) (DC2); not restated
   the model spec and owner decisions made before the repository existed. A clock of 2026-10-18 for a result read on
   2026-10-18 is the same day, which release-gate 0.4 reports as a warning, not a pass.
 - 2026-12-20: approved by the record owner as drafted. No gate changed.
+- 2026-12-22: owner decision: phone photos taken in the field are an intended input, not yet tested. They were out of
+  scope before ("other cameras"). No gate, threshold or result changed.
 
 ## Links
 

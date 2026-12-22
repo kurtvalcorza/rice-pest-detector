@@ -58,7 +58,7 @@ git grep -n b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996 -- 
 
 `records.py hash` uses the same rule as `_sha256_json` in `src/rice_pest_detector/train.py`, without importing PyTorch.
 
-**Expected:** the first command prints `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996`. The second finds it four times in the card: line 13 (DC1), and lines 169 to 171 (the change log: version 2.0.0, split v2, and the 2.0.1 and 2.0.2 card editions, which changed no data). The card describes the data you have. Read the card's "What the hash covers": it is a hash of the manifest's content, not of the file's bytes, so reformatting the file would not change it.
+**Expected:** the first command prints `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996`. The second finds it five times in the card: line 13 (DC1), and lines 169 to 172 (the change log: version 2.0.0, split v2, and the 2.0.1, 2.0.2 and 2.0.3 card editions, which changed no data). The card describes the data you have. Read the card's "What the hash covers": it is a hash of the manifest's content, not of the file's bytes, so reformatting the file would not change it.
 
 ## Step 2. Data engineering: see how the photos became a dataset (15 minutes)
 

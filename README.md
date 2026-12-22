@@ -291,7 +291,7 @@ Crowded trays remain the weakest case: on test, white stemborer counts on trays 
 These are held by the project owner. Until all are met, the app stays a demo and shows the not-validated notice.
 
 1. **Model.** Passes the model quality gates above with a threshold chosen on validation; ONNX export and parity done. **Met by r50-v5 (2026-10-18).**
-2. **Field validation on phone photos.** The model card excludes images from other trap designs, cameras or crops. A consented set of phone photos taken in the field, labelled by experts and scored with `count_errors`, is needed first.
+2. **Field validation on phone photos.** Phone photos taken in the field are an intended input that nothing has measured. A consented set of phone photos taken in the field, labelled by experts and scored with `count_errors`, is needed first.
 3. **Weights.** Published on [Kaggle](https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector) as a teaching demo, and `app/assets/model_pin.json` points at r50-v5 there (`"kind": "demo"`, threshold 0.48). **Met (2026-10-18).**
 4. **Wording review.** The app's English text, and its Filipino draft (to be reviewed by a native speaker), checked so that nothing reads as agronomic advice.
 5. **Data protection.** Review of the in-app privacy notice and of consent for any photos collected.
@@ -705,7 +705,7 @@ The notice at the top sets out what this project is for. It is not for:
 - Use by farmers, or as a field tool.
 - Official or institutional use, or any use that implies an endorsement.
 - Species other than rice black bug and white stemborer.
-- Images from other trap designs, cameras, crops or regions, including phone photos taken in the field, until a field validation set exists.
+- Images from other trap designs, crops or regions, or from cameras other than a phone's. Phone photos of light-trap trays taken in the field are an intended input for teaching and demonstration, but **nothing has measured the models on them**: treat such counts as untested until a field validation set exists.
 - Reporting by sex: the app reports species only.
 - Counts on crowded trays without review: trays with 30 or more insects have the largest errors.
 - Using the earlier runs r18-1 or r50-1 as current models.
