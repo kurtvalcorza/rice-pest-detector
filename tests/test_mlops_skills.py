@@ -25,7 +25,7 @@ SKILLS = (
 CLAUDE = ROOT / ".claude" / "skills"
 SHARED = ROOT / ".agents" / "skills"
 MODULE = ROOT / "docs" / "workshop-advanced" / "module-9-mlops.md"
-SOURCE_COMMIT = "a221165"
+SOURCE_COMMIT = "c106650"
 
 FENCE = re.compile(r"^(```|~~~).*?^\1", re.DOTALL | re.MULTILINE)
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -144,9 +144,19 @@ def test_label_audit_cites_northcutt_for_what_the_paper_measured():
         assert needle in text, f"label-audit must say {needle!r} about Northcutt et al."
 
 
-def test_beyer_is_not_cited_for_reviewers_taking_suggestions() -> None:
+def test_reviewers_taking_suggestions_is_cited_to_schroeder_not_beyer() -> None:
     # Beyer et al. (2020) had people judge model-proposed labels; they did not test whether a suggestion sways them.
     text = (CLAUDE / "label-audit" / "SKILL.md").read_text(encoding="utf-8")
     rule = next(s for s in text.splitlines() if "Flags for test units come from other models" in s)
     assert "2006.07159" not in rule
-    assert "2507.15821, preprint; not checked against the paper" in rule
+    assert "not checked against the paper" not in rule
+    # Schroeder et al. (2025), sections 5.3, 5.4 and 8: crowd workers, subjective text labels, no experts or images.
+    for needle in (
+        "81 to 87%",
+        "about 40%",
+        "0.79",
+        "0.47",
+        "2507.15821, preprint",
+        "did not test images or domain experts",
+    ):
+        assert needle in rule, f"the test-flags rule must say {needle!r} about Schroeder et al."
