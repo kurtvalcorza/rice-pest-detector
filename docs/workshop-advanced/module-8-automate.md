@@ -49,8 +49,6 @@ gh repo edit <you>/rice-pest-detector --enable-issues
 
 The commands are the same in PowerShell. Then open `https://github.com/<you>/rice-pest-detector/actions` in your browser and turn workflows on: on a new fork they start switched off, and nothing will run on your pull request until you do. Forks do not receive the original repository's secrets, and this exercise needs none.
 
-**If you own the original repository,** you cannot fork it to the same account. Fork it to an organization where you may create repositories (a free one is enough): add `--org <organization>` to `gh repo fork`, and use the organization's name wherever this page says `<you>/`. This route has not been tried yet.
-
 **Expected:** `git remote -v` shows `origin` pointing at your fork and `upstream` at the original.
 
 ## Step 2. File the issue in your fork (5 minutes)
