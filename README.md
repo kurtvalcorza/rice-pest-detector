@@ -156,7 +156,7 @@ flowchart TB
     end
     subgraph TRAIN["Training"]
         T1["Google Colab T4<br/>+ Google Drive"]
-        T2["PyTorch<br/>transformers 5.20.1"]
+        T2["PyTorch<br/>transformers 5.25.0"]
         T3["Base models<br/>PekingU/rtdetr_r18vd · PekingU/rtdetr_r50vd<br/>Roboflow/rf-detr-medium · ustc-community/dfine-large-coco"]
     end
     subgraph EXPORT["Export"]
@@ -314,7 +314,7 @@ Optional dependency groups (`pyproject.toml`):
 | Extra | Adds | Needed for |
 | :-- | :-- | :-- |
 | `dev` | pytest, ruff, pycocotools, nbformat, hypothesis | tests (including the property-based tests), notebook build |
-| `train` | torch, transformers 5.20.1, pycocotools, scipy | training code, export. Must be 5.18 or later (see [Models](#models)) |
+| `train` | torch, transformers 5.25.0, pycocotools, scipy | training code, export. Must be 5.18 or later (see [Models](#models)) |
 | `export` | onnx, onnxruntime | ONNX export, parity, calibration |
 
 Tests that need torch or onnx are marked `torch` / `onnx` and are skipped when the libraries are absent.
