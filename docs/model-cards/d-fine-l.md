@@ -18,7 +18,7 @@ date_published: "2026-10-18"
 
 #### Description
 
-This model is D-FINE at the large size, fine-tuned from the Hugging Face checkpoint `ustc-community/dfine-large-coco` at revision `aa8f8211545e4cff5adf52ea512f9ac74a9824ec`. The upstream authors report that checkpoint as trained on COCO 2017 only; the Objects365 variants were not used. This card describes the fine-tuned model published as Kaggle version 3, identified as `dfine-l` in this repository.
+This model is D-FINE at the large size, fine-tuned from the Hugging Face checkpoint `ustc-community/dfine-large-coco` at revision `aa8f8211545e4cff5adf52ea512f9ac74a9824ec`. The upstream authors report that checkpoint as trained on COCO 2017 only; the Objects365 variants were not used. This card describes the fine-tuned model published as Kaggle version 4, identified as `dfine-l` in this repository.
 
 D-FINE is a real-time detector in the DETR family. A convolutional backbone (HGNetV2 in the pinned `config.json`) extracts image features, an encoder mixes them across scales and a transformer decoder refines 300 object queries over 6 layers. The upstream authors describe two additions. Each box edge is predicted as a probability distribution and refined layer by layer (Fine-grained Distribution Refinement). Later decoder layers also teach earlier ones during training (self-distillation).
 
@@ -179,7 +179,7 @@ Presence recall, the other density bins and the confusion counts are not recorde
 
 Validation counts are out-of-fold. The 253 validation photos were split into 5 folds grouped by family (fold seed `20261016`). For each fold, the threshold and the Platt fit were chosen on the other four folds and applied to the held-out fold. Two caveats apply (2026-11-01). The folds group photos by family, not by the near-duplicate group the split uses: two such groups, holding 16 of the 253 families, have families in more than one fold, so some held-out photos have near-duplicates in the folds the threshold was chosen on; how much this flatters the out-of-fold figures has not been estimated. And the detector itself, through its checkpoint, was chosen on these same validation photos, so the out-of-fold figures measure the threshold and calibration choice for this fixed detector, not the whole selection procedure. The test figures are the separate estimate.
 
-The test figures come from one post-hoc evaluation of 252 photos at threshold 0.50. It went beyond the prospectively documented rule, which allowed one test evaluation for one model, and that evaluation went to r50-v5. This test split had already been evaluated three times for other models.
+The test figures come from one post-hoc evaluation of 252 photos at threshold 0.50. It went beyond the prospectively documented rule, which allowed one test evaluation for one model, and that evaluation went to r50-v5. This test split had already been evaluated four times for other models.
 
 **Dispersion.** No confidence interval is reported for mAP, count accuracy or MAE. The only interval is from a paired bootstrap on the 18 validation photos with 30 or more white stemborers: 10,000 resamples of photos, seed `20261017`. Against r50-v5, the mean paired difference in white stemborer absolute error (this model minus r50-v5) was −0.11, with a 95% interval of [−0.89, +0.72]: a tie. This model was better on 8 of those photos and worse on 5.
 
@@ -199,7 +199,7 @@ No external ethics board reviewed this model, and it was not tested with any gro
 
 **Fine-tuning.** The model was fine-tuned on the Deleña et al. light-trap dataset (Zenodo, doi:10.5281/zenodo.20066074, CC BY 4.0). The split used 4,948 training, 253 validation and 252 test photos. The photos show insects on trap trays and are not intended to contain people. Their capture metadata is blank. This repository did not audit every image for incidental personal content, so it is not known to contain none; no such content was observed.
 
-**What this repository distributes.** It distributes code, the split manifest, COCO-format labels derived from the dataset, generated notebooks and model manifests with SHA-256 digests. It does not distribute images: the notebooks download the archive from Zenodo and check every image. It does not contain the model weights: ONNX and PyTorch files are excluded from version control. The ONNX file is published on Kaggle at [https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector/Onnx/d-fine-l](https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector/Onnx/d-fine-l), with a manifest and a copy of this card. The PyTorch checkpoint is not distributed.
+**What this repository distributes.** It distributes code, the split manifest, COCO-format labels derived from the dataset, generated notebooks and model manifests with SHA-256 digests. It does not distribute images: the notebooks download the archive from Zenodo and check every image. It does not contain the model weights: ONNX and PyTorch files are excluded from version control. The ONNX file is published on Kaggle at [https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector/Onnx/d-fine-l](https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector/Onnx/d-fine-l), with a manifest and a copy of this card. The PyTorch checkpoint is published there too, as `best.pt` and `best.safetensors`, at [https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector/PyTorch/d-fine-l](https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector/PyTorch/d-fine-l).
 
 **Operator obligation.** Photos supplied at inference may contain people, faces or location data in their EXIF fields. The model does not check for any of these. The demo app keeps photos and history in the app's own storage on the phone and makes no network call except an explicit model download. Before sharing photos or counts, the operator must check them for personal, sensitive or proprietary content.
 
@@ -264,7 +264,7 @@ Each mitigation below is implemented in this repository and can be inspected.
 - **Automation bias.** A clean-looking count invites trust. Users may accept counts without checking, especially on photos without a flag. Unflagged photos are not guaranteed correct.
 - **Misuse as an official or advisory tool.** Presenting counts as surveillance data or as a basis for spraying could lead to needless or missed pesticide use. Farmers, consumers and the environment would bear that harm.
 - **Undetected leakage.** Deduplication stops at Hamming distance 1. 42 test families lie within distance 2 of a training family, and the three closest test pairs were inspected by eye on 2026-11-14 and are different insects. Remaining near-duplicates would make the test figures optimistic.
-- **Reused test split.** The test split had been evaluated three times before this model's post-hoc evaluation. Its test figures are comparison evidence, not an unbiased estimate.
+- **Reused test split.** The test split had been evaluated four times before this model's post-hoc evaluation. Its test figures are comparison evidence, not an unbiased estimate.
 - **Bias from the data.** The dataset's regions, seasons and trap types are undocumented. Any skew in them passes into the model unmeasured. Users in places unlike the source bear the resulting error.
 
 ###### Use cases
@@ -295,7 +295,7 @@ The Apache-2.0 licence of the upstream weights permits broad use and adds no use
 | Kaggle version | 4 (2026-10-25). The validation figures on this card were measured on version 3; on version 4 the count accuracy was checked again (0.822 on both), but the calibration was not run again. Version 3 (`c823f5d8…`, 125,213,572 bytes) computed its encoder position embedding in float64, which the app's ONNX Runtime 1.28 cannot load; version 4 stores that embedding as precomputed constants and is otherwise the same graph. Outputs are identical (see the evaluation record, "D-FINE-L ONNX version 4") |
 | Opset | 17 |
 | Manifest | [`models/rice-pest-dfine-l.manifest.json`](../../models/rice-pest-dfine-l.manifest.json) |
-| Source checkpoint | `best.pt`, SHA-256 beginning `758e2d12`, epoch 3 (counting from 0); not distributed |
+| Source checkpoint | `best.pt`, SHA-256 beginning `758e2d12`, epoch 3 (counting from 0); published on Kaggle as [`PyTorch/d-fine-l`](https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector/PyTorch/d-fine-l) |
 | Base model | `ustc-community/dfine-large-coco` at `aa8f8211545e4cff5adf52ea512f9ac74a9824ec` |
 
 Check the file before use, for example with `sha256sum rice-pest-dfine-l.onnx` or `Get-FileHash rice-pest-dfine-l.onnx -Algorithm SHA256`. Do not use a file whose digest or size differs.
@@ -337,7 +337,7 @@ The app's documentation is in the [README](../../README.md#demo-app-android). Th
 
 ## Verification records
 
-Each record below is one execution, as recorded in [`docs/evaluation-record.md`](../evaluation-record.md). The run artefacts it cites (executed notebooks, checkpoints, result files) are not part of the public repository, so these records cannot be reproduced exactly without them; the exported ONNX files are published on Kaggle.
+Each record below is one execution, as recorded in [`docs/evaluation-record.md`](../evaluation-record.md). The run artefacts it cites (executed notebooks, checkpoints, result files) are not part of the public repository, so these records cannot be reproduced exactly from the repository alone; the exported ONNX files and the PyTorch checkpoints are published on Kaggle.
 
 **Training run**
 
@@ -364,7 +364,7 @@ Each record below is one execution, as recorded in [`docs/evaluation-record.md`]
 - **Runtime:** local CPU; library versions are not recorded in the evaluation record
 - **Procedure:** after the demo model was fixed and after r50-v5's test evaluation, at the project owner's request; the 252 test photos evaluated once at threshold 0.50; the result file is marked as a post-hoc exception
 - **Observed result:** `map50_species` 0.946; `count_accuracy` 0.833 (baseline 0.456); sex classes 0.868 / 0.748 / 0.883 / 0.882; further figures under Performance Measures
-- **Caveats:** not used to select any model; the test split had been evaluated three times before; run on the PyTorch checkpoint, not the ONNX file
+- **Caveats:** not used to select any model; the test split had been evaluated four times before; run on the PyTorch checkpoint, not the ONNX file
 
 **ONNX parity and CPU latency**
 

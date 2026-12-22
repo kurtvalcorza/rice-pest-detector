@@ -108,7 +108,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 
 | ID | Question | Why the data cannot answer | What would |
 | :--- | :--- | :--- | :--- |
-| Q3 (J7) | Was r50-v5's look the split's single prospective look? | The r50-v5 card says "second use" (lines 178 and 367) and "evaluated five times" (line 268). The documents list five reads of the v1 test split; r50-v5's was the third. The first is dated by `runs/run-r18/test_metrics.json` (2026-10-13). | The test-look ledger keeps the count in code from here on. |
+| Q3 (J7) | Was r50-v5's look the split's single prospective look? | The r50-v5 card said "second use" (lines 178 and 367, corrected to "third use" on 2026-12-22) and says "evaluated five times" (line 268). The documents list five reads of the v1 test split; r50-v5's was the third. The first is dated by `runs/run-r18/test_metrics.json` (2026-10-13). | The test-look ledger keeps the count in code from here on. |
 
 ## Closed
 
@@ -124,7 +124,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 
 These are wording fixes the pass found; none changes a rule or a figure. Each waits for the owner.
 
-1. The r50-v5 card calls its test look the split's "second use" (lines 178, 367); it was the third of five (Q3).
+1. The r50-v5 card called its test look the split's "second use" (lines 178, 367); it was the third of five (Q3). Corrected 2026-12-22, with the matching counts in the RF-DETR-M (fourth) and D-FINE-L (fifth) cards.
 2. The three model cards say seed variance was never measured; repeat seeds are committed (O1, J5).
 3. The model cards and release gate 1 do not say that their figures come from split v1, which let sessions cross splits (J1).
 4. README "the sex classes now pass" needs J2's caveat.
