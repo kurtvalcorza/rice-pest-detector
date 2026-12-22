@@ -75,6 +75,9 @@ Fields (SPEC.md holds the full text; RG numbers match):
                                    to a number equal to value; fails when malformed, missing or unequal, or when a
                                    manual result has a pointer; never warned when absent. With RG16, RG14's floor
                                    must match a snapshot gate (op >=, metric, split, threshold = minimum)
+    RG18   valid_for               optional, noted when missing: tested_on, not_tested and ends_when, each a list of
+                                   non-empty strings; only not_tested may be empty. Fails when malformed. check does
+                                   not judge what the entries say
 
 Local paths are relative to --root (default: the folder holding release.json). Each must name a file, not a
 directory, and stay under the root once resolved; "../x" and every absolute path fail, so the release can move.
@@ -121,7 +124,7 @@ FORMAT_BY_SUFFIX = {
 TOP_LEVEL = (
     "schema_version", "model", "code_commit", "dataset", "weights", "export_parity", "calibration",
     "evidence_pass", "verifier_pass", "model_card", "licence", "registry", "approval", "quality_floor",
-    "signature", "requirements", "gate_results",
+    "signature", "requirements", "gate_results", "valid_for",
 )
 KEYS = {
     "model": {"id", "version"},
@@ -137,6 +140,7 @@ KEYS = {
     "quality_floor": {"metric", "minimum", "value", "split", "look"},
     "signature": {"bundle", "tool", "identity", "identity_provider"},
     "requirements": {"path", "gates"},
+    "valid_for": {"tested_on", "not_tested", "ends_when"},
     # RG17: a metric gate's result and a manual gate's result take different keys.
     "gate_results_metric": {"gate", "value", "split", "read_on", "look", "interval", "source"},
     "gate_results_manual": {"gate", "met", "by", "date", "source"},
@@ -872,6 +876,24 @@ class _Checker:
             if isinstance(look, bool) or not isinstance(look, int) or look < 1:
                 self.fail(f"quality_floor.look: {look!r} is not a positive integer (the test-look ledger entry)")
 
+    def valid_for(self) -> None:
+        """RG18: optional, noted when missing. The conditions the results were measured under, the intended ones
+        nothing measured, and what makes the results stop applying."""
+        if "valid_for" not in self.record:
+            self.notes.append("valid_for: none recorded, so the release does not say where its results hold")
+            return
+        scope = self.record.get("valid_for")
+        if not isinstance(scope, dict):
+            self.fail("valid_for: must be an object with tested_on, not_tested and ends_when")
+            return
+        self.keys("valid_for", scope, KEYS["valid_for"])
+        for key in ("tested_on", "not_tested", "ends_when"):
+            entries = scope.get(key)
+            if not isinstance(entries, list) or not all(_text(entry) for entry in entries):
+                self.fail(f"valid_for.{key}: missing or not a list of non-empty strings")
+            elif not entries and key != "not_tested":
+                self.fail(f"valid_for.{key}: is empty")
+
     def requirements(self) -> dict[str, dict]:
         """RG16: a snapshot of the requirements record's gates, warned when missing at review and failed at publish.
 
@@ -1373,6 +1395,9 @@ class _Checker:
         # RG14 against RG16, and RG17: both need the snapshot, so they follow it.
         self.quality_floor_gate(snapshot)
         self.gate_results(snapshot)
+
+        # RG18: optional; checked before RG13 for the same reason.
+        self.valid_for()
 
         # RG15: optional with a warning; checked before RG13, which may return early at review.
         self.signature()

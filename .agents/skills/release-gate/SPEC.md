@@ -1,8 +1,8 @@
 # release.json spec
 
-Version 0.5 (draft, 2026-12-20). Changed from 0.4: RG17 optional `source`. Changed from 0.3: RG1 schema 2; RG16 requirements snapshot; RG17 gate results; RG14 must match a gate when RG16 is present; check --git. `release.json` is the record of one released version of one model. It sits next to the files it describes and travels with them to the registry. [scripts/release.py](scripts/release.py) checks it; its docstring lists the same fields by the same numbers.
+Version 0.6 (draft, 2026-12-22). Changed from 0.5: RG18 optional `valid_for`. Changed from 0.4: RG17 optional `source`. Changed from 0.3: RG1 schema 2; RG16 requirements snapshot; RG17 gate results; RG14 must match a gate when RG16 is present; check --git. `release.json` is the record of one released version of one model. It sits next to the files it describes and travels with them to the registry. [scripts/release.py](scripts/release.py) checks it; its docstring lists the same fields by the same numbers.
 
-A fact that does not apply is written as `not_applicable` with a reason, where the item allows it, and nothing else may stand beside it. Anywhere else, a missing or empty fact makes `check` fail, except RG14 and RG15, which are optional, and RG16, which is warned about when missing at review and required at publish (RG17 is required with it). `check` warns in RG1, RG6, RG7, RG14, RG15, RG16 and RG17 only: in RG1, a `schema_version` of 1; in RG6, each missing `runtime`, `precision`, `device` or `weights_sha256`; in RG7, a calibration hash that matches no shipped weight, missing calibration evidence, doubts about the calibration errors (an after-fit error not below the before-fit error, and the others listed under "Calibration evidence"), a calibration marked stale; in RG14, a `split` that names no test split and a missing `look`; in RG15, a missing `signature`; in RG16, a missing `requirements` at review, a `path` not found under the root (the live record is not compared), a snapshot gate no longer in the live record, a live gate not in the snapshot, a live gate tighter than its snapshot entry, and, with `--git`, `--git: nothing to compare` or `--git: not compared: <reason>` (no git, a shallow clone, an uncommitted record); and, in RG17, a result read on its gate's `fixed_date` and a non-blocking gate that misses. A warning never changes its exit code. Fields not named here, at the top level or inside any object, also make it fail, so a typo cannot hide a required field.
+A fact that does not apply is written as `not_applicable` with a reason, where the item allows it, and nothing else may stand beside it. Anywhere else, a missing or empty fact makes `check` fail, except RG14, RG15 and RG18, which are optional, and RG16, which is warned about when missing at review and required at publish (RG17 is required with it). `check` warns in RG1, RG6, RG7, RG14, RG15, RG16 and RG17 only: in RG1, a `schema_version` of 1; in RG6, each missing `runtime`, `precision`, `device` or `weights_sha256`; in RG7, a calibration hash that matches no shipped weight, missing calibration evidence, doubts about the calibration errors (an after-fit error not below the before-fit error, and the others listed under "Calibration evidence"), a calibration marked stale; in RG14, a `split` that names no test split and a missing `look`; in RG15, a missing `signature`; in RG16, a missing `requirements` at review, a `path` not found under the root (the live record is not compared), a snapshot gate no longer in the live record, a live gate not in the snapshot, a live gate tighter than its snapshot entry, and, with `--git`, `--git: nothing to compare` or `--git: not compared: <reason>` (no git, a shallow clone, an uncommitted record); and, in RG17, a result read on its gate's `fixed_date` and a non-blocking gate that misses. A warning never changes its exit code. Fields not named here, at the top level or inside any object, also make it fail, so a typo cannot hide a required field.
 
 `check` has two stages. `--stage review` (the default) checks every item except the approval and the registry choice (RG12 target and handle, RG12.1, RG13). `--stage publish` checks those too.
 
@@ -219,4 +219,19 @@ Required with RG16 (a record with no `requirements` fails if it carries `gate_re
   {"gate": "macro-f1", "value": 0.93, "split": "test", "read_on": "2026-10-05", "look": 3, "interval": [0.91, 0.95],
    "source": "runs/run-1/test_metrics.json#/macro_f1"},
   {"gate": "licence", "met": true, "by": "A Person", "date": "2026-10-03"}]
+```
+
+## RG18 valid_for
+
+Optional. Where the release's results hold, and when they stop holding. A figure from the test set is about photos like the ones in it, and someone reading only the figure cannot see that.
+
+- `tested_on`: the conditions the results were measured under, one per entry: phone models, sites, seasons, crop stages, image sizes. Read them from the dataset card and the test split, not from the plan.
+- `not_tested`: conditions the intended use includes (here `docs/requirements.md`) that no result covers. An empty list says there are none, so write it only after comparing the two.
+- `ends_when`: events after which the results no longer apply and must be measured again, each one something a person could notice: a new phone model, another preprocessing step, a class added.
+
+`check` fails when the object is malformed: not an object, an unknown field, a list that is missing or holds anything but non-empty strings, or an empty `tested_on` or `ends_when`. When `valid_for` is absent, `check` neither fails nor warns, but prints a note. It does not judge whether the entries are true or complete; the approver reads them (RG13), and the model card should say the same. An `ends_when` event that affects only the calibration is recorded as `stale` (RG7) once it happens.
+
+```json
+"valid_for": {"tested_on": ["Pixel 8, daylight", "vegetative stage"], "not_tested": ["flowering stage"],
+  "ends_when": ["a phone model outside tested_on", "the resize step changes"]}
 ```

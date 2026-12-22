@@ -5,7 +5,7 @@ description: Checks whether a project's code does what it claims, by stating its
 
 # Verifier pass
 
-Copied from the verifier-pass skill at agent-workspace c106650, cleaned for this public repository.
+Copied from the verifier-pass skill at agent-workspace ed0724d, cleaned for this public repository.
 
 A verifier proves the code follows a rule. It cannot say the rule is the right one, so step 1 matters most. Worked example: this repository's `docs/verifier-pass/README.md`, with its rule list `docs/verifier-pass/rules-2026-12-18.md`.
 
@@ -45,6 +45,7 @@ When a rule has no exact expected answer, as with a model's output, state a **me
 - Input order: shuffling the items in a batch or a file list leaves each item's predicted class the same and its scores equal within a stated tolerance (batched and threaded kernels can change the last bits), and its split and record exactly equal.
 - Re-encoding: saving an image again without changing its pixels (another lossless encoder or compression level, other metadata) leaves its predicted class the same and its scores equal within a stated tolerance, and any rule keyed on the pixels gives exactly the same answer.
 - Class names: permuting the class-name sidecar together with the label indices and the model's output columns leaves every named prediction unchanged. Permuting one without the others must be caught.
+- Accidents of the run: a cold or a warm cache, one worker or several, files listed in another order, and a resumed or an uninterrupted run give the same answer. List what is allowed to differ, such as times. A cached result that differs from a fresh one means the cache key leaves out something the result depends on.
 
 No study found measures how many faults such relations catch in data-pipeline code, so each needs a planted bug in step 5 like any other check.
 
@@ -62,7 +63,11 @@ Passing counts show the tests still pass, not that the output is unchanged. When
 
 ### 4. Build the checks
 
-- State the rule independently of the code. A property that calls the function to get its own expected answer always passes.
+- State the rule independently of the code. A property that calls the function to get its own expected answer always passes. Where the rule is hard to state, compare with a [slow reference](CLAIMS.md#a-slow-reference-as-the-rule).
+- Ask of each check whether [a useless implementation could pass it](CLAIMS.md#could-a-useless-implementation-pass): one that returns nothing, or refuses everything. If so, it does not count.
+- Never get a pass by [weakening the rule](CLAIMS.md#never-pass-by-weakening-the-rule): a looser tolerance, a narrower generator, a new skip. A rule that cannot be shown to hold is reported as open.
+- A test that bad input is refused matches [the reason, and has a valid twin](CLAIMS.md#refused-for-the-right-reason) that is accepted.
+- An `assert` that enforces a rule outside the tests disappears under `python -O`: [raise instead](CLAIMS.md#a-guard-that-only-some-builds-run).
 - Make the generators reach ties, empty input, one item, limits and a matching pair. Random choice from a list rarely lands on the one combination that matters, so feed it in directly.
 - In a model, include cases that must fail, with their expected result.
 - Fix the seed so CI repeats, allow an override, and pass with 8 other seeds.
@@ -107,7 +112,9 @@ PYTHONPATH=plants python -m pytest -q -x -p no:cacheprovider -p plant_b1
 
 A nonzero exit with the expected test named means caught. Delete the plugin afterwards.
 
-Done when every bug is caught, or is shown to change nothing. Code whose removal changes nothing is dead: delete it.
+Commit `bugs.json` and [rerun it at each later pass](CLAIMS.md#keep-the-plants): a bug that was caught and now survives means a check has gone blind.
+
+Done when every bug is caught, or is shown to change nothing, and the list is committed. Code whose removal changes nothing is dead: delete it.
 
 ### 6. Mutation testing (Python)
 
@@ -125,7 +132,7 @@ Reproduce every finding. Run the reviewer's surviving bugs against the **full** 
 
 ### 8. Report
 
-Give the owner: rules checked, defects found, tests before and after, the mutation score with its commit and the files it covers, the surviving mutants by name, the integrity baseline counts, what is still unchecked, and what only the owner can confirm. State the model's assumptions as limits.
+Give the owner: rules checked, defects found, tests before and after, the mutation score with its commit and the files it covers, the surviving mutants by name, the integrity baseline counts, what is still unchecked, and what only the owner can confirm. State the model's assumptions as limits. End with the [trust section](CLAIMS.md#the-trust-section-of-the-report): what is shown, trusted, not claimed, and known to be open.
 
 Say what the mutation score does not show. Most real faults are coupled to simple mutants, but not all: 73% in Just et al. 2014, 27% not (details in [MUTATION.md](MUTATION.md)). A high score does not show the tests would catch real faults, so list the survivors, not only the score.
 
