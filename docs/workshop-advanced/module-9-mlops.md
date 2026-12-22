@@ -58,7 +58,7 @@ git grep -n b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996 -- 
 
 `records.py hash` uses the same rule as `_sha256_json` in `src/rice_pest_detector/train.py`, without importing PyTorch.
 
-**Expected:** the first command prints `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996`. The second finds it three times in the card: line 13 (DC1), and lines 169 and 170 (the change log: version 2.0.0, split v2, and the 2.0.1 card edition, which changed no data). The card describes the data you have. Read the card's "What the hash covers": it is a hash of the manifest's content, not of the file's bytes, so reformatting the file would not change it.
+**Expected:** the first command prints `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996`. The second finds it four times in the card: line 13 (DC1), and lines 169 to 171 (the change log: version 2.0.0, split v2, and the 2.0.1 and 2.0.2 card editions, which changed no data). The card describes the data you have. Read the card's "What the hash covers": it is a hash of the manifest's content, not of the file's bytes, so reformatting the file would not change it.
 
 ## Step 2. Data engineering: see how the photos became a dataset (15 minutes)
 
@@ -66,20 +66,32 @@ A hash pins a dataset; it does not make it a good one. Data engineering is the w
 
 | Job | What was done here | Where |
 | :-- | :-- | :-- |
-| Get the data | The Zenodo archive is pinned by size, MD5 and SHA-256, and every image is checked against the manifest's hash. A mismatch stops the run. | `src/rice_pest_detector/fetch.py` |
-| Convert it | Polygons in 652 label files became bounding boxes, and YOLO labels became COCO JSON. No class changed. | `src/rice_pest_detector/labels.py` |
+| Get the data | The Zenodo archive is pinned by size, MD5 and SHA-256, and every image is checked against its own SHA-256, recorded in the manifest. A mismatch stops the run. | `src/rice_pest_detector/fetch.py` |
+| Convert it | Polygons in 652 label files became bounding boxes, and YOLO labels became COCO JSON. No class changed. | `labels.py` and `manifest.py` in the same `src/` folder |
 | Leave out what is broken | One photo family had an image with no label file. It is excluded by name, with the reason. | `data/exclusions.json` |
-| Group what belongs together | An original photo and its augmented copies are one *family*. Near-duplicate families, and families shot one after another, go in one group, and a group is never split. | `dedup.py`, `sessions.py`, `split.py` in the same `src/` folder |
+| Group what belongs together | An original photo and its augmented copies are one *family*. Near-duplicate families, and families shot one after another (a *capture session*), go in one group, and a group is never split. | `families.py`, `dedup.py`, `sessions.py`, `split.py`, in the same folder |
 | Test the data | Tests read the committed data files themselves, not synthetic ones. | `tests/test_committed_split.py` |
 
-The fourth row was learnt the hard way. Split v1 grouped look-alike photos but not photos taken one after another, which show the same tray. The filenames carry the shooting order, so you can count what went wrong without a single photo. Count v1, then v2:
+The fourth row was learnt the hard way. The first split, v1, is kept frozen in `notebooks/split-v1/`; `data/` holds its replacement, v2. Split v1 grouped look-alike photos but not photos taken one after another, which show the same tray. The filenames carry the shooting order, so you can count what went wrong without a single photo. Count v1, then v2:
 
 ```bash
 uv run --no-project --python 3.12 python workshop/advanced/m9/records.py straddle notebooks/split-v1/data/split_manifest.json
 uv run --no-project --python 3.12 python workshop/advanced/m9/records.py straddle data/split_manifest.json
 ```
 
-**Expected:** for v1, `camera number: 568 of 1191 consecutive pairs are in different splits`, with the first pair `img_0731 (train), img_0732 (val)`; then `19-digit ID: 93 of 219 consecutive pairs are in different splits`, with its first pair; then `total: 661`. For v2, both counts are 0 and the total is `total: 0`. So in v1 about half of the back-to-back shots had one photo in one split and its neighbour in another, and the model could be tested on a tray it had trained on. Splitting related data at random can make errors look smaller than they are; keeping related items in one block is the usual remedy ([Roberts et al., 2017](https://doi.org/10.1111/ecog.02881)). Remember this count in step 3: the published models were trained on v1.
+**Expected:** for v1:
+
+```text
+camera number: 568 of 1191 neighbouring pairs are in different splits
+   first: img_0731 (train), img_0732 (val)
+19-digit ID: 93 of 219 neighbouring pairs are in different splits
+   first: 6095710224539913193 (train), 6095710224539913194 (val)
+timestamp: 40 of 87 neighbouring pairs are in different splits
+   first: 20251107_142740 (val), 20251107_142743 (train)
+total: 701 of 1497
+```
+
+For v2, all three counts are 0 and the last line is `total: 0 of 1497`. So in v1 almost half of the neighbouring pairs had one photo in one split and the next photo in another, and a model could be tested on a tray it had trained on. Counted by whole capture session it is worse: 248 of the 252 v1 test photos share a session with a training photo ([evidence register](../evidence-register.md), J1). Splitting related data at random can make errors look smaller than they are; keeping related items in one block is the recommended remedy ([Roberts et al., 2017](https://doi.org/10.1111/ecog.02881)). Remember this count in step 3: the published models were trained on v1.
 
 Now run the tests that keep v2 that way:
 
@@ -89,7 +101,7 @@ uv run --no-project --python 3.12 --with pytest python -m pytest tests/test_comm
 
 **Expected:** ten dots, `..........`, and exit code 0. A code test asks whether the split function works; these ask whether the files you train on are right. A study in one company found that adding data validation was an effective way to test a system built on machine learning ([Lwakatare et al., 2021](https://doi.org/10.48550/arXiv.2103.04095)).
 
-**What engineering could not fix.** Read "Gaps and known errors (DC8)" in the [dataset card](../dataset-card.md). No photo is free of pests, the capture metadata is blank, and joining look-alikes and sessions chained 608 families, 36% of the data, into one group that is only ever trained on. Code cannot recover what was never collected; the card can say so.
+**What engineering could not fix.** Read "Known confounds (DC7)" and "Gaps and known errors (DC8)" in the [dataset card](../dataset-card.md). No photo is free of pests, the capture metadata is blank, and joining look-alikes and sessions chained 608 families, 36% of all families, into one group that is only ever trained on. Code cannot recover what was never collected; the card can say so.
 
 **At a larger scale.** This dataset is one download, built by one command, so a script and a manifest are enough. Teams whose data arrives every day, from many sources, add tools for scheduling, storage and monitoring. The jobs in the table stay the same.
 
@@ -195,6 +207,7 @@ Check your notes against the [evidence checklist](evidence-checklist.md#module-9
 
 - **`git grep` finds nothing.** Run it from the root of your clone, and copy the whole hash: a typo gives no match and exit 1.
 - **`records.py hash` prints a different hash.** Check `git status`: a changed `data/split_manifest.json` is a different data version. `git restore data/split_manifest.json` puts it back.
+- **`records.py straddle` says a file is not a split manifest.** Check the path, and that you are in the root of your clone. `../agents-practice` is not the clone.
 - **`release.py check` reports more problems than the page.** Check that you ran it on the committed record (`git status` is clean) and passed `--root .`.
 - **`uv` downloads Python the first time.** That is expected; later runs reuse it.
 - **The optional smoke test fails with `ModuleNotFoundError: torch`.** It needs the full install; skip it, the rest of the module does not need it.

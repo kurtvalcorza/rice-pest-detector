@@ -6,9 +6,9 @@
     python workshop/advanced/m9/records.py looks
 
 `hash` prints a split manifest's content hash by the rule `_sha256_json` in src/rice_pest_detector/train.py uses
-(SHA-256 of `json.dumps(manifest, sort_keys=True)`), without importing PyTorch. `straddle` counts the
-pairs of photos taken one after another, read from their filenames, that a manifest puts in different splits. `suspect N` prints row N of the
-published label-audit list, one field per line. `looks` lists the test-look ledger, data/test_looks.json.
+(SHA-256 of `json.dumps(manifest, sort_keys=True)`), without importing PyTorch. `straddle` counts the pairs
+of photos taken one after another, read from their filenames, that a manifest puts in different splits.
+`suspect N` prints row N of the published label-audit list, one field per line. `looks` lists the test-look ledger, data/test_looks.json.
 """
 
 import argparse
@@ -17,12 +17,15 @@ import hashlib
 import json
 import re
 import sys
+from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SUSPECTS = ROOT / "docs" / "label-audit" / "suspects-v1-2026-12-18.csv"
 LEDGER = ROOT / "data" / "test_looks.json"
-CONSECUTIVE = {"camera number": r"img_(\d{1,5})", "19-digit ID": r"(\d{19})"}
+# Neighbouring photos: the next number, or at most 60 seconds later (the rule in rice_pest_detector/sessions.py).
+MAX_GAP = {"camera number": 1, "19-digit ID": 1, "timestamp": 60}
 
 
 def manifest_sha256(path: Path) -> str:
@@ -30,19 +33,38 @@ def manifest_sha256(path: Path) -> str:
     return hashlib.sha256(json.dumps(manifest, sort_keys=True).encode("utf-8")).hexdigest()
 
 
+def _shot(family: str) -> tuple[str, int] | None:
+    """The series a filename belongs to and its place in it, or None when the name carries no order."""
+    if m := re.fullmatch(r"img_(\d{1,5})", family):
+        return "camera number", int(m[1])
+    if m := re.fullmatch(r"\d{19}", family):
+        return "19-digit ID", int(m[0])
+    if m := re.fullmatch(r"(?:img_)?(\d{8}_\d{6})(?:_burst\d+(?:_cover)?)?", family):
+        try:
+            taken = datetime.strptime(m[1], "%Y%m%d_%H%M%S")
+        except ValueError:  # shaped like a timestamp but not a date
+            return None
+        return "timestamp", int((taken - datetime(1970, 1, 1)).total_seconds())
+    return None
+
+
 def straddle(path: Path) -> list[str]:
-    split = {im["family"]: im["split"] for im in json.loads(path.read_text(encoding="utf-8"))["images"]}
-    lines, total = [], 0
-    for name, pattern in CONSECUTIVE.items():
-        shot = {int(m[1]): fam for fam in split if (m := re.fullmatch(pattern, fam))}
-        pairs = [(shot[n], shot[n + 1]) for n in sorted(shot) if n + 1 in shot]
+    try:
+        images = json.loads(path.read_text(encoding="utf-8"))["images"]
+        split = {im["family"]: im["split"] for im in images}
+    except (OSError, ValueError, KeyError, TypeError) as err:
+        raise SystemExit(f"{path} is not a split manifest this can read ({type(err).__name__})") from None
+    lines, crossed, counted = [], 0, 0
+    for series, gap in MAX_GAP.items():
+        shots = sorted((shot[1], fam) for fam in split if (shot := _shot(fam)) and shot[0] == series)
+        pairs = [(a, b) for (at, a), (then, b) in pairwise(shots) if then - at <= gap]
         crossing = [(a, b) for a, b in pairs if split[a] != split[b]]
-        total += len(crossing)
-        lines.append(f"{name}: {len(crossing)} of {len(pairs)} consecutive pairs are in different splits")
+        crossed, counted = crossed + len(crossing), counted + len(pairs)
+        lines.append(f"{series}: {len(crossing)} of {len(pairs)} neighbouring pairs are in different splits")
         if crossing:
             a, b = crossing[0]
             lines.append(f"   first: {a} ({split[a]}), {b} ({split[b]})")
-    return [*lines, f"total: {total}"]
+    return [*lines, f"total: {crossed} of {counted}"]
 
 
 def suspect(rank: int, path: Path = SUSPECTS) -> dict[str, str]:
