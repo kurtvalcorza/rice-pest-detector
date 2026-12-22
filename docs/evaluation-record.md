@@ -599,7 +599,9 @@ Gap measurements on the 1,684 families (sessions, largest session in families):
 
 | Series | Families | 10 s | 60 s | 300 s | 900 s |
 | :-- | --: | --: | --: | --: | --: |
-| timestamps | 106 | 28, 9 | 18, 9 | 8, 31 | 4, 53 |
+| timestamps | 105 | 28, 9 | 18, 9 | 8, 30 | 4, 52 |
+
+(Corrected 2026-12-22: the timestamps row first gave 106 families, 31 and 53. It counted `img_20260110_145555_1`, whose name `sessions.py` does not read as a timestamp; that family stands alone.)
 
 Gap 1 and 60 s are the tightest rules that join consecutive shots; wider gaps start chaining sessions into groups that hold a third of the data.
 
