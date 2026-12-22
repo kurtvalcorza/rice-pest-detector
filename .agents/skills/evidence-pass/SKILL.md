@@ -5,7 +5,7 @@ description: Checks whether what a project says about its data and models is sup
 
 # Evidence pass
 
-Copied from the evidence-pass skill at agent-workspace c106650, cleaned for this public repository.
+Copied from the evidence-pass skill at agent-workspace ed0724d, cleaned for this public repository.
 
 The `verifier-pass` skill checks that code follows its rules. This skill checks the other half: whether what the project says about its data and models is true. Code can be correct and a claim built on it still be wrong. Worked example: this repository's `docs/evidence-register.md`, which grades twelve claims about the data and the three published models (J1 to J12).
 

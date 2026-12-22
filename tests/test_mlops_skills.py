@@ -25,7 +25,7 @@ SKILLS = (
 CLAUDE = ROOT / ".claude" / "skills"
 SHARED = ROOT / ".agents" / "skills"
 MODULE = ROOT / "docs" / "workshop-advanced" / "module-9-mlops.md"
-SOURCE_COMMIT = "c106650"
+SOURCE_COMMIT = "ed0724d"
 
 FENCE = re.compile(r"^(```|~~~).*?^\1", re.DOTALL | re.MULTILINE)
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -77,6 +77,26 @@ def test_skill_names_itself_and_says_where_it_was_copied_from(name):
     line = f"Copied from the {name} skill at agent-workspace {SOURCE_COMMIT}, cleaned for this public repository."
     body = skill.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n---\n", 1)[1]
     assert body.lstrip("\n").splitlines()[2] == line  # the title, a blank line, then the provenance line
+
+
+def test_every_copied_from_line_names_the_same_commit():
+    # Files other than SKILL.md can carry their own line; a refresh must not leave one behind.
+    pins = {
+        f"{page.relative_to(CLAUDE).as_posix()}: {pin}"
+        for name in SKILLS
+        for page in sorted((CLAUDE / name).rglob("*.md"))
+        for pin in re.findall(r"agent-workspace ([0-9a-f]{7,40})", page.read_text(encoding="utf-8"))
+    }
+    assert len(pins) >= len(SKILLS)
+    assert {p for p in pins if not p.endswith(f": {SOURCE_COMMIT}")} == set()
+
+
+def test_links_into_the_claims_page_reach_a_heading():
+    folder = CLAUDE / "verifier-pass"
+    headings = re.findall(r"^#+ (.+)$", (folder / "CLAIMS.md").read_text(encoding="utf-8"), re.MULTILINE)
+    anchors = {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in headings}
+    cited = re.findall(r"\(CLAIMS\.md#([^)]+)\)", (folder / "SKILL.md").read_text(encoding="utf-8"))
+    assert cited and set(cited) <= anchors
 
 
 @pytest.mark.parametrize("page", _markdown_files(), ids=lambda p: p.relative_to(ROOT).as_posix())
