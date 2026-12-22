@@ -50,14 +50,15 @@ Page: [module-6-engineer.md](module-6-engineer.md).
 
 Page: [module-9-mlops.md](module-9-mlops.md).
 
-- [ ] `trace.md` has the hash you computed for `data/split_manifest.json`, `b330c4a2…`, and the two lines of the dataset card that hold it.
+- [ ] `trace.md` has the hash you computed for `data/split_manifest.json`, `b330c4a2…`, and the four lines of the dataset card that hold it.
+- [ ] `trace.md` has the neighbouring pairs that straddle splits in v1 (701 of 1497) and v2 (0), the ten dots of the data tests, and one sentence on what v1's count does to its test scores.
 - [ ] `trace.md` has the split v1 hash, `d505f2d6…`, and the 12 files that cite it, and says which of them are run records, test records and release records.
 - [ ] `trace.md` has label-audit row 1 and the decision-log line that says no label changes until an expert decides.
 - [ ] `trace.md` says how CI runs the pipeline smoke test (which workflow lines), and, if you ran it, its result.
 - [ ] `trace.md` has F4 from the verifier pass report and the XFAIL line that pins it, and the mutation score with its commit (0.594 at `5d2f00d`).
 - [ ] `trace.md` lists the six test looks and which one is r50-v5's rule look, and links that to claim J7 in the evidence register.
 - [ ] `trace.md` has both release checks, exit 1, and separates the problem that comes from the clone (missing weights) from the one that comes from the model (D-FINE-L's parity).
-- [ ] `trace.md` has the r50-v5 thread from step 9, each link marked recomputed, found or only read.
-- [ ] If you did step 10, `prompts.md` has the prompt and the agent's answer, and `trace.md` says where the agent's account matched your own run of the command and where it did not.
+- [ ] `trace.md` has the r50-v5 thread from step 10, each link marked recomputed, found or only read.
+- [ ] If you did step 11, `prompts.md` has the prompt and the agent's answer, and `trace.md` says where the agent's account matched your own run of the command and where it did not.
 - [ ] `reflection.md` answers: what a matching hash does not show; why model agreement is not a label correction; why the gate fails a waived item; whether ten records make the detector ready for farmers.
 - [ ] Nothing in the folder holds a token, key, password or personal data.

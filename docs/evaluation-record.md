@@ -586,7 +586,7 @@ D-FINE-L counts at its own threshold, 0.50. Its three Kaggle runs each counted 2
 
 ## Split v2 (2026-12-02): capture sessions kept in one split
 
-**Why.** Split v1 grouped families by dHash only, and the review of 2026-12-02 found it leaking across capture sessions. The dataset's metadata is blank, but its filenames carry capture order: camera sequence numbers (`img_0725`), 19-digit sequential IDs, and timestamps (`img_20260110_145527`, `20251107_142740`). In v1, burst frames `img_20260110_145527_burst001_cover` (test) and `_burst002` (train) were split apart, and 568 pairs of consecutive shots (`img_N` / `img_N+1`, or consecutive 19-digit IDs) straddled splits. Consecutive shots show the same tray, so every v1 validation and test figure is a within-session result and probably optimistic.
+**Why.** Split v1 grouped families by dHash only, and the review of 2026-12-02 found it leaking across capture sessions. The dataset's metadata is blank, but its filenames carry capture order: camera sequence numbers (`img_0725`), 19-digit sequential IDs, and timestamps (`img_20260110_145527`, `20251107_142740`). In v1, burst frames `img_20260110_145527_burst001_cover` (test) and `_burst002` (train) were split apart, and 701 pairs of photos taken one after another straddled splits: 568 by camera number (`img_N` / `img_N+1`), 93 by consecutive 19-digit ID and 40 by timestamp at most 60 s apart, that burst among them. (Corrected 2026-12-22: this record first gave 568, for camera numbers and IDs together.) Consecutive shots show the same tray, so every v1 validation and test figure is a within-session result and probably optimistic.
 
 **Rule** (`src/rice_pest_detector/sessions.py`). A session is a run of families whose capture positions are within a gap of each other: `MAX_SEQUENCE_GAP = 1` for `img_N` and 19-digit IDs, `MAX_SECONDS_GAP = 60` for timestamps; burst frames take their timestamp. Families whose names carry no order stand alone. Sessions are merged with the dHash groups (d=1, unchanged), and the merged groups are split 70 / 15 / 15 per stratum **by families**, not by groups (`split_groups_by_size`), because the groups now range from 1 to hundreds of families. Same seed, 20261013. The manifest gains `split_version: 2` and a `session` field per image.
 
@@ -599,7 +599,9 @@ Gap measurements on the 1,684 families (sessions, largest session in families):
 
 | Series | Families | 10 s | 60 s | 300 s | 900 s |
 | :-- | --: | --: | --: | --: | --: |
-| timestamps | 106 | 28, 9 | 18, 9 | 8, 31 | 4, 53 |
+| timestamps | 105 | 28, 9 | 18, 9 | 8, 30 | 4, 52 |
+
+(Corrected 2026-12-22: the timestamps row first gave 106 families, 31 and 53. It counted `img_20260110_145555_1`, whose name `sessions.py` does not read as a timestamp; that family stands alone.)
 
 Gap 1 and 60 s are the tightest rules that join consecutive shots; wider gaps start chaining sessions into groups that hold a third of the data.
 

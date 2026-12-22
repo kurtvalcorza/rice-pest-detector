@@ -160,3 +160,58 @@ def test_reviewers_taking_suggestions_is_cited_to_schroeder_not_beyer() -> None:
         "did not test images or domain experts",
     ):
         assert needle in rule, f"the test-flags rule must say {needle!r} about Schroeder et al."
+
+
+def test_module_9_shows_the_neighbouring_photos_that_split_v1_put_in_different_splits():
+    records = _records()
+    v1 = records.straddle(ROOT / "notebooks" / "split-v1" / "data" / "split_manifest.json")
+    v2 = records.straddle(ROOT / "data" / "split_manifest.json")
+    page = MODULE.read_text(encoding="utf-8")
+    assert "```text\n" + "\n".join(v1) + "\n```" in page, "Module 9 must show the command's exact output"
+    assert v1[-1] == "total: 701 of 1497"
+    assert [line.split(" of ")[0] for line in v2] == [
+        "camera number: 0",
+        "19-digit ID: 0",
+        "timestamp: 0",
+        "total: 0",
+    ]
+    assert f"`{v2[-1]}`" in page
+    parts = ("568 by camera number", "93 by", "40 by timestamp at most 60 s apart")
+    for record in ("dataset-card.md", "evaluation-record.md"):
+        text = (ROOT / "docs" / record).read_text(encoding="utf-8")
+        assert "701 pairs of photos taken one after another" in text and all(p in text for p in parts), record
+
+
+def test_straddle_counts_planted_pairs_in_every_series(tmp_path, capsys):
+    planted = {
+        "img_0009": "train", "img_0010": "test", "img_0012": "val",  # one crossing pair; 12 is not next to 10
+        "1000000000000000001": "train", "1000000000000000002": "train",  # neighbours, not crossing
+        "20260110_235930": "train", "img_20260111_000030": "val", "20260111_000131": "test",  # 60 s, then 61 s
+        "20260230_120000": "test", "unordered": "val",  # not a date, and no order: never paired
+    }  # fmt: skip
+    path = tmp_path / "manifest.json"
+    images = [{"family": family, "split": split} for family, split in planted.items()]
+    path.write_text(json.dumps({"images": images}), encoding="utf-8")
+    assert _records().main(["straddle", str(path)]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "camera number: 1 of 1 neighbouring pairs are in different splits",
+        "   first: img_0009 (train), img_0010 (test)",
+        "19-digit ID: 0 of 1 neighbouring pairs are in different splits",
+        "timestamp: 1 of 1 neighbouring pairs are in different splits",
+        "   first: 20260110_235930 (train), img_20260111_000030 (val)",
+        "total: 2 of 3",
+    ]
+
+
+@pytest.mark.parametrize("content", [None, "not json", "{}", '{"images": [{"split": "val"}]}'])
+def test_straddle_says_so_when_the_file_is_not_a_split_manifest(tmp_path, content):
+    path = tmp_path / "other.json"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    with pytest.raises(SystemExit, match="is not a split manifest"):
+        _records().straddle(path)
+
+
+def test_module_9_steps_are_numbered_in_order():
+    steps = re.findall(r"^## Step (\d+)\.", MODULE.read_text(encoding="utf-8"), re.MULTILINE)
+    assert steps == [str(n) for n in range(1, 12)]
