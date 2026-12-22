@@ -613,7 +613,7 @@ rice-pest-detector/
 │   ├── model-card.md         # index of the model cards
 │   ├── model-cards/          # one card per model (r50-v5, rf-detr-m, d-fine-l)
 │   ├── setup.md  workshop-setup.md
-│   ├── workshop-advanced/    # advanced track pages (Modules 6 to 8)
+│   ├── workshop-advanced/    # advanced track pages (Modules 6 to 9)
 │   └── presentations/        # session deck and case-study decks (HTML)
 ├── app/                      # Flutter demo app
 │   ├── lib/{inference,counting,model,storage,app,ui,l10n}/
@@ -681,7 +681,7 @@ This repository was built with substantial help from an AI coding assistant (Cla
 | `specs/003-desktop-app/` | Spec, plan and tasks for a desktop version of the app (planned, not built) |
 | `docs/setup.md` | What to install, by task |
 | `docs/workshop-setup.md` | Setup for the 2-hour session |
-| `docs/workshop-advanced/` | The optional advanced track (Modules 6 to 8) |
+| `docs/workshop-advanced/` | The optional advanced track (Modules 6 to 9) |
 | `docs/model-card.md` | Index of the model cards |
 | `docs/model-cards/` | One model card per model (r50-v5, RF-DETR-M, D-FINE-L) |
 | `docs/presentations/` | Session deck and case-study decks (HTML) |
