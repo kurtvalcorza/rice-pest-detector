@@ -70,7 +70,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 ### J5. r50-v5 counts better than RF-DETR-M
 
 - **Level.** 2: every seed figure in the evaluation record was recomputed from the nine committed seed records (`docs/kaggle-runs/seed-runs/`), and two of them again by a second reader.
-- **Evidence.** r50-v5's validation count accuracy is 0.846 and 0.814 on two repeat seeds; RF-DETR-M's is 0.830 and 0.822. The published runs differ by three photos (0.834 against 0.846, `docs/evaluation-record.md`, wave 2); the three-seed means differ by 0.005 (0.824 against 0.829, about 1.3 photos). Both gaps are inside r50-v5's seed range of 0.036.
+- **Evidence.** r50-v5's validation count accuracy is 0.846 and 0.814 on two repeat seeds; RF-DETR-M's is 0.830 and 0.822. The published runs differ by three photos (0.834 against 0.846, `docs/evaluation-record.md`, wave 2); the three-seed means differ by 0.005 before rounding (0.823 against 0.829, about 1.3 photos; the first was given as 0.824 until 2026-12-22). Both gaps are inside r50-v5's seed range of 0.036.
 - **Not shown.** With three seeds per model, no difference in four-class mAP50 or crowded-tray error can reach p < 0.10, even where the ranges do not overlap.
 - **Why it matters.** It decides which model the app ships. The selection rules chose r50-v5, which stands as a rule outcome; the implied "it counts best" does not follow.
 - **Test.** Five more seeds per architecture on the same split, compared with a paired test fixed in advance.

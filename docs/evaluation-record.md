@@ -531,12 +531,13 @@ The Kaggle count accuracies use the fixed 0.48 threshold on all 253 photos; the 
 | :-- | :-- | :-- | :-- |
 | Species mAP50 | 0.935 | 0.0006 | 0.001 |
 | Four-class mAP50 | 0.852 | 0.007 | 0.014 |
-| Count accuracy at 0.48 | 0.824 | 0.020 | 0.036 (0.810–0.846) |
+| Count accuracy at 0.48 | 0.823 | 0.020 | 0.036 (0.810–0.846) |
 | White stemborer MAE, 30+ trays | 8.48 | 0.12 | 0.22 |
 
 - **mAP50 hardly moves with the seed; count accuracy does.** Three seeds of one recipe spread count accuracy over 3.6 points, more than the 2.4-point spread between the three architectures' validation figures (0.822–0.846). On this evidence the differences in count accuracy between r50-v5, RF-DETR-M and D-FINE-L cannot be attributed to the architecture.
 - **The best epoch moves too** (1, 3, 4, 6 across the four runs), so the checkpoint picked by validation mAP50 is itself a source of variation in counts.
 - Three seeds give a rough spread, not a confidence interval.
+- Corrected 2026-12-22: the mean count accuracy is 0.823 (625 of 759 photo counts), not 0.824, here and in the comparisons below. No conclusion changes.
 
 | RF-DETR-M, validation | Colab, seed 20261013 | Kaggle, seed 20261013 | Kaggle, seed 20261114 | Kaggle, seed 20261115 |
 | :-- | :-- | :-- | :-- | :-- |
@@ -552,10 +553,10 @@ The Kaggle count accuracies use the fixed 0.48 threshold on all 253 photos; the 
 | :-- | :-- | :-- |
 | Species mAP50 | 0.935 (0.0006, 0.001) | 0.935 (0.0011, 0.002) |
 | Four-class mAP50 | 0.852 (0.007, 0.014) | 0.838 (0.004, 0.008) |
-| Count accuracy at 0.48 | 0.824 (0.020, 0.036) | 0.829 (0.006, 0.012) |
+| Count accuracy at 0.48 | 0.823 (0.020, 0.036) | 0.829 (0.006, 0.012) |
 | White stemborer MAE, 30+ trays | 8.48 (0.12, 0.22) | 9.22 (0.48, 0.89) |
 
-- **Count accuracy does not separate the two models.** Their means differ by half a point (0.829 against 0.824), well inside r50-v5's own seed range of 3.6 points.
+- **Count accuracy does not separate the two models.** Their means differ by half a point (0.829 against 0.823), well inside r50-v5's own seed range of 3.6 points.
 - **Species mAP50 is the same to three places.** Four-class mAP50 is the one measure where r50-v5 is ahead (0.852 against 0.838) with ranges that do not overlap, and white stemborer error on crowded trays is lower for r50-v5 (8.48 against 9.22), with three seeds each.
 - **RF-DETR-M varies less from seed to seed** on count accuracy (range 1.2 points against 3.6).
 
@@ -575,7 +576,7 @@ D-FINE-L counts at its own threshold, 0.50. Its three Kaggle runs each counted 2
 | :-- | :-- | :-- | :-- |
 | Species mAP50 | 0.935 (0.0006, 0.001) | 0.935 (0.0011, 0.002) | 0.934 (0.0021, 0.004) |
 | Four-class mAP50 | 0.852 (0.007, 0.014) | 0.838 (0.004, 0.008) | 0.851 (0.004, 0.008) |
-| Count accuracy (0.48, 0.48, 0.50) | 0.824 (0.020, 0.036) | 0.829 (0.006, 0.012) | 0.814 (0.000, 0.000) |
+| Count accuracy (0.48, 0.48, 0.50) | 0.823 (0.020, 0.036) | 0.829 (0.006, 0.012) | 0.814 (0.000, 0.000) |
 | White stemborer MAE, 30+ trays | 8.48 (0.12, 0.22) | 9.22 (0.48, 0.89) | 7.83 (0.72, 1.28) |
 
 - **Count accuracy does not separate the three models.** The means span 1.5 points (0.814 to 0.829), less than r50-v5's own seed range of 3.6 points. RF-DETR-M's three runs are all above D-FINE-L's, by 0.8 to 2.0 points, but r50-v5's seeds alone cover that gap. D-FINE-L's threshold sits at the top of the prospectively documented grid, so its count accuracy may be understated (see D-FINE-L, 2026-10-18).
