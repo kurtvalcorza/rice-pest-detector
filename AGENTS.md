@@ -21,3 +21,7 @@ If you are asked to set this repository up for the workshop, follow `docs/worksh
 - Python: run `python -m pytest` before saying a change is done.
 - App: run `flutter test` in `app/`. A Stop hook (`.claude/hooks/require_green_tests.py`) blocks the first attempt to finish while it fails; it allows the stop if Flutter is missing, after one block, or when `RICE_PEST_STOP_HOOK=off`, so the tests passing is still yours to confirm.
 - Never commit model weights, `.env` files or credentials.
+
+## Work board (maintainer's sessions only)
+
+If this session can read the private repository `kurtvalcorza/agent-workspace`, check its work board (`skills/work-board/SKILL.md`) and claim the work before changing this repository. If the board cannot be reached, say so and carry on in your own branch. Everyone else, workshop participants included, can ignore this section.
