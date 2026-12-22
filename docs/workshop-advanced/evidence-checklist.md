@@ -59,6 +59,6 @@ Page: [module-9-mlops.md](module-9-mlops.md).
 - [ ] `trace.md` lists the six test looks and which one is r50-v5's rule look, and links that to claim J7 in the evidence register.
 - [ ] `trace.md` has both release checks, exit 1, and separates the problem that comes from the clone (missing weights) from the one that comes from the model (D-FINE-L's parity).
 - [ ] `trace.md` has the r50-v5 thread from step 10, each link marked recomputed, found or only read.
-- [ ] If you did step 11, `prompts.md` has the prompt and the agent's answer, and `trace.md` says where the agent's account matched your own run of the command and where it did not.
+- [ ] If you did step 11, `prompts.md` has the prompt and the agent's answer, and `trace.md` says where the agent's account matched your own run of the command and where it did not, and lists the four problems of the publish check.
 - [ ] `reflection.md` answers: what a matching hash does not show; why model agreement is not a label correction; why the gate fails a waived item; whether ten records make the detector ready for farmers.
 - [ ] Nothing in the folder holds a token, key, password or personal data.

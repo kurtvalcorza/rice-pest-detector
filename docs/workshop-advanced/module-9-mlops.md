@@ -5,7 +5,7 @@ Modules 6 to 8 were about code. This module is about everything around a trained
 **Passing tests show that the code does what its written contract says. They do not show that the model is accurate, validated in the field or suitable for decisions about crops.** This repository is a teaching demo; nothing here has been validated in the field. The records you read say the same, and a complete set of records does not change it.
 
 > [!WARNING]
-> **This module is a draft.** Every command on this page was run, but step 11, where you hand the skills to your agent, has not yet been walked with an agent. If a step differs from the page, please tell us (see [Getting help](../workshop-setup.md#getting-help)).
+> **This module is a draft.** Every command on this page was run, but steps 2 and 11 have been run on Linux only, and step 11, where you hand the skills to your agent, has been walked once, with one agent. Yours may answer differently. If a step differs from the page, please tell us (see [Getting help](../workshop-setup.md#getting-help)).
 
 ## Before you start
 
@@ -15,7 +15,7 @@ This module stands on its own, but it is easier after [Modules 6 and 7](README.m
 
 **The commands** run from the root of your clone, and are the same in PowerShell and in bash. Nothing here changes a file in your clone. Keep your notes in `../agents-practice/advanced-evidence/m9/trace.md`: for each step, the command, its output and one sentence on what it shows.
 
-**Tested with:** Windows 11, 2026-12-19, `uv` 0.13.15 and Git. The optional PyTorch step was run in an environment with `requirements.txt` installed (CPU-only PyTorch). Step 2 was added later and run on Linux, 2026-12-22.
+**Tested with:** Windows 11, 2026-12-19, `uv` 0.13.15 and Git. The optional PyTorch step was run in an environment with `requirements.txt` installed (CPU-only PyTorch). Step 2 was added later and run on Linux, 2026-12-22. Step 11 was walked on Linux the same day, with Claude Code: a fresh agent, given only the prompt and the folder, in a clean clone.
 
 ## What you will learn
 
@@ -195,11 +195,22 @@ In `trace.md`, write the chain for r50-v5 in one line per link: data version (st
 
 ## Step 11. Give the skills to your agent (10 minutes)
 
-The seven skills in `.claude/skills/` and `.agents/skills/` are the methods behind these records, cleaned for a public repository. Agents that read skill folders can use them; others can be pointed at the file. A prompt that works:
+The seven skills in `.claude/skills/` and `.agents/skills/` are the methods behind these records, cleaned for a public repository. Agents that read skill folders can use them; others can be pointed at the file. Give your agent this prompt, and keep the prompt and the agent's answer in `../agents-practice/advanced-evidence/m9/prompts.md`:
 
 > Read .claude/skills/release-gate/SKILL.md. Using its script, check releases/rf-detr-m/release.json from the repository root, without changing any file. Tell me every problem and warning it reports, which of them come from this clone rather than from the model, and what step 5 of the skill says must happen before anything is published.
 
-**Expected:** the agent runs the same `release.py check` as step 8, reports the same one problem and 8 warnings as r50-v5 in step 8 (the missing weights file, which comes from the clone, not from the model), and says the record needs a person's approval and registry choice, written into `approval` and `registry`, before `check --stage publish` can pass; an agent never approves. Run the command yourself and compare: an agent's account of a check is a claim, and the output is the evidence.
+**Expected:** the agent runs the same `release.py check` as step 8, reports the same one problem and 8 warnings as r50-v5 in step 8 (the missing weights file, which comes from the clone, not from the model), and says that step 5 needs a person's approval and choice of registry, written into `approval` and `registry`, before `check --stage publish` can pass; an agent never approves.
+
+A careful agent also reads the record. In it, `registry` is already filled in (Kaggle, public, version 3), while `approval` and `dataset.terms_checked` are empty; for a public registry, the second must be true, which means a person has read the dataset's terms and they allow it. The model is already public: this is an *as-built* record, written after the upload (`releases/README.md`), so here the publish check shows what was not recorded before the model went out.
+
+Now run the command yourself, then again with `--stage publish` added at the end:
+
+```bash
+uv run --no-project --python 3.12 python .claude/skills/release-gate/scripts/release.py check releases/rf-detr-m/release.json --root .
+uv run --no-project --python 3.12 python .claude/skills/release-gate/scripts/release.py check releases/rf-detr-m/release.json --root . --stage publish
+```
+
+**Expected:** both exit 1. The first lists the one problem, the second four: the same missing weights file, then `dataset.terms_checked`, `approval.approved_by` and `approval.date`. In `trace.md`, write where the agent's answer matches your output and where it does not: an agent's account of a check is a claim, and the output is the evidence.
 
 Check your notes against the [evidence checklist](evidence-checklist.md#module-9-operate), and write your answers to the reflection questions into `reflection.md`.
 
