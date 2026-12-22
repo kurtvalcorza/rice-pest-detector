@@ -9,7 +9,7 @@ This card describes the split manifest and labels in `data/`, which this reposit
 | Field | Value |
 | :-- | :-- |
 | Dataset id | `rice-pest-detector/data` (the split manifest, COCO labels and exclusions in `data/`) |
-| Version | 2.0.2: split version 2 (`"split_version": 2` in `data/split_manifest.json`), described by this card's 2026-12-22 edition. MAJOR.MINOR.PATCH labels were first assigned in the 2026-12-19 edition; DC12 maps both split versions |
+| Version | 2.0.3: split version 2 (`"split_version": 2` in `data/split_manifest.json`), described by this card's 2026-12-22 edition. MAJOR.MINOR.PATCH labels were first assigned in the 2026-12-19 edition; DC12 maps both split versions |
 | Content hash | `manifest_sha256` = `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996` |
 | Hash recipe | Computed by the project's code, `_sha256_json` in `src/rice_pest_detector/train.py`, described below under "What the hash covers". In the terms of the spec: the input is the whole parsed `split_manifest.json` (images are not hashed directly; each image's own SHA-256 is a field of its entry); key order is sorted at every level by `json.dumps(..., sort_keys=True)` with Python's default separators and `ensure_ascii`, and the `images` list keeps the file's order; paths are relative to the archive's `datasets/` folder with forward slashes, and no Unicode normal form is applied (every path is ASCII); the serialised text is encoded as UTF-8 and hashed with SHA-256 |
 | Built by (command) | `python -m rice_pest_detector.manifest --dataset-root <extracted Zenodo archive>/datasets --out data` (Pillow 13.0.0, numpy 2.5.4) |
@@ -134,7 +134,7 @@ Group sizes run from 1 family (35 groups) to 608 families. Groups by species str
 
 In scope: training and evaluating this repository's teaching and demonstration detector, and research comparison of detectors on this family-grouped split, with attribution under CC BY 4.0 (README, model cards).
 
-Out of scope (README, "Out of scope"): agronomic or pest-management decisions; use by farmers or as a field tool; official or institutional use; species other than the two above; images from other trap designs, cameras, crops or regions until a field validation set exists; reporting by sex; counts on crowded trays without review.
+Out of scope (README, "Out of scope"): agronomic or pest-management decisions; use by farmers or as a field tool; official or institutional use; species other than the two above; images from other trap designs, crops or regions, or from cameras other than a phone's (phone photos taken in the field are an intended input of the models since 2026-12-22, but this dataset holds none and nothing has measured them); reporting by sex; counts on crowded trays without review.
 
 ## Derived datasets (DC10)
 
@@ -169,3 +169,4 @@ Their terms are the parent's (CC BY 4.0), so none needs its own card.
 | 2026-12-02 | 2.0.0 (split v2) | `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996` | Capture sessions merged into groups, groups balanced by families; 4,932 / 253 / 252 images. Same seed, same exclusion. MAJOR: units moved between splits, so results are not comparable with 1.0.0. |
 | 2026-12-19 | 2.0.1 | `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996` | Card brought to dataset-card spec 0.2: version labels, hash recipe, motivation, sensitive data, annotation fields, temporal ordering, shortcut tests, maintenance. No file, label or split changed: a PATCH, and the content hash is unchanged. |
 | 2026-12-22 | 2.0.2 | `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996` | Erratum, fixed in this version: editions up to 2.0.1 gave 568 straddling pairs for split v1. That counted camera numbers only; with 19-digit IDs and timestamps it is 701. No file, label or split changed: a PATCH, and the content hash is unchanged. |
+| 2026-12-22 | 2.0.3 | `b330c4a27e396da17fe2f4f47e80c29a059d0455f52c7199fa262b464ced5996` | DC9 follows the owner's scope decision of the same day: field phone photos are an intended input of the models, not tested. This dataset holds none. No file, label or split changed: a PATCH, and the content hash is unchanged. |

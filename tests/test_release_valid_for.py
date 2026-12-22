@@ -79,3 +79,17 @@ def test_a_calibration_fitted_on_another_file_is_listed_as_not_tested(name):
     fitted_elsewhere = record["calibration"]["checkpoint_sha256"] != record["weights"][0]["sha256"]
     said = [e for e in record["valid_for"]["not_tested"] if e.startswith("Calibration of the shipped")]
     assert bool(said) == fitted_elsewhere
+
+
+@pytest.mark.parametrize("name", RUNS)
+def test_field_phone_photos_are_intended_and_not_tested(name):
+    # Owner decision 2026-12-22 (docs/decisions.md). No field-validation result may exist while they are listed.
+    record = _json(f"releases/{name}/release.json")
+    assert _only(record["valid_for"]["not_tested"], "taken in the field")
+    assert not [e for e in record["valid_for"]["ends_when"] if "taken in the field" in e]
+    assert "field-validation" not in {r["gate"] for r in record["gate_results"]}
+    for page in ("README.md", f"docs/model-cards/{name}.md"):
+        text = (ROOT / page).read_text(encoding="utf-8")
+        assert "Phone photos of light-trap trays taken in the field are an intended input" in text, page
+    requirements = (ROOT / "docs/requirements.md").read_text(encoding="utf-8")
+    assert "including phone photos taken in the field" in requirements

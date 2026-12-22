@@ -421,6 +421,7 @@
       "Export parity and CPU latency: 10 validation photos on the shipped ONNX file, onnxruntime 1.28.0, one laptop CPU"
     ],
     "not_tested": [
+      "Phone photos of light-trap trays taken in the field: an intended input, and no field validation set exists",
       "Trays from capture sessions not seen in training, beyond the 4 such photos in the test split",
       "Accuracy of the shipped ONNX file on the test split: only the PyTorch checkpoint was scored there",
       "The demo app on an Android phone: accuracy, parity, latency and memory use",
@@ -428,7 +429,7 @@
       "Photos that are not square, which the app stretches to the model's input size"
     ],
     "ends_when": [
-      "The model is used on photos from another trap design, camera, crop or region, or on phone photos taken in the field",
+      "The model is used on photos from another trap design, crop or region, or from a camera other than a phone's",
       "The weights file changes, including a new export or another precision",
       "The preprocessing in docs/inference-contract.md changes: orientation, resize, colour order or scaling",
       "The counting threshold (0.48) or the calibration changes",
