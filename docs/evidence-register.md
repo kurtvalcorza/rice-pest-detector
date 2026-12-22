@@ -70,7 +70,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 ### J5. r50-v5 counts better than RF-DETR-M
 
 - **Level.** 2: every seed figure in the evaluation record was recomputed from the nine committed seed records (`docs/kaggle-runs/seed-runs/`), and two of them again by a second reader.
-- **Evidence.** r50-v5's validation count accuracy is 0.846 and 0.814 on two repeat seeds; RF-DETR-M's is 0.830 and 0.822. The published runs differ by three photos (0.834 against 0.846, `docs/evaluation-record.md`, wave 2); the three-seed means differ by 0.005 (0.824 against 0.829, about 1.3 photos). Both gaps are inside r50-v5's seed range of 0.036.
+- **Evidence.** r50-v5's validation count accuracy is 0.846 and 0.814 on two repeat seeds; RF-DETR-M's is 0.830 and 0.822. The published runs differ by three photos (0.834 against 0.846, `docs/evaluation-record.md`, wave 2); the three-seed means differ by 0.005 before rounding (0.823 against 0.829, about 1.3 photos; the first was given as 0.824 until 2026-12-22). Both gaps are inside r50-v5's seed range of 0.036.
 - **Not shown.** With three seeds per model, no difference in four-class mAP50 or crowded-tray error can reach p < 0.10, even where the ranges do not overlap.
 - **Why it matters.** It decides which model the app ships. The selection rules chose r50-v5, which stands as a rule outcome; the implied "it counts best" does not follow.
 - **Test.** Five more seeds per architecture on the same split, compared with a paired test fixed in advance.
@@ -122,14 +122,14 @@ All three published models were trained and selected on **split v1** (`manifest_
 
 ## Corrections the documents need
 
-These are wording fixes the pass found; none changes a rule or a figure. Each waits for the owner.
+These are wording fixes the pass found; none changes a rule or a figure. The owner approved all six on 2026-12-22.
 
 1. The r50-v5 card called its test look the split's "second use" (lines 178, 367); it was the third of five (Q3). Corrected 2026-12-22, with the matching counts in the RF-DETR-M (fourth) and D-FINE-L (fifth) cards.
-2. The three model cards say seed variance was never measured; repeat seeds are committed (O1, J5).
-3. The model cards and release gate 1 do not say that their figures come from split v1, which let sessions cross splits (J1).
-4. README "the sex classes now pass" needs J2's caveat.
-5. The inference contract and README call the Windows ONNX Runtime check an "app runtime" check; it did not run on a phone (J10).
-6. The two D-FINE-L seed records lack the `seed` and `validation` keys the other four carry (`docs/kaggle-runs/seed-runs/dfine-l-seed2026111{4,5}-verification.json`).
+2. The three model cards say seed variance was never measured; repeat seeds are committed (O1, J5). Corrected 2026-12-22: the cards now give the three-seed ranges.
+3. The model cards and release gate 1 do not say that their figures come from split v1, which let sessions cross splits (J1). Corrected 2026-12-22, in the cards and the README's release gate 1.
+4. README "the sex classes now pass" needs J2's caveat. Corrected 2026-12-22.
+5. The inference contract and README call the Windows ONNX Runtime check an "app runtime" check; it did not run on a phone (J10). Corrected 2026-12-22: the wording was in the evaluation record's D-FINE-L version 4 table and the README's pipeline diagram; the inference contract names no runtime version.
+6. The two D-FINE-L seed records lack the `seed` and `validation` keys the other four carry (`docs/kaggle-runs/seed-runs/dfine-l-seed2026111{4,5}-verification.json`). Corrected 2026-12-22: `seed`, `validation` and `best_epoch` were filled in from each record's own comparisons and the evaluation record. Their fit time and list of nondeterministic operations were not kept, so those two keys stay absent.
 
 ## Literature
 
