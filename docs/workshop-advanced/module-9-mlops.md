@@ -4,9 +4,6 @@ Modules 6 to 8 were about code. This module is about everything around a trained
 
 **Passing tests show that the code does what its written contract says. They do not show that the model is accurate, validated in the field or suitable for decisions about crops.** This repository is a teaching demo; nothing here has been validated in the field. The records you read say the same, and a complete set of records does not change it.
 
-> [!WARNING]
-> **This module is a draft.** Every command on this page was run, but steps 2 and 11 have been run on Linux only, and step 11, where you hand the skills to your agent, has been walked once, with one agent. Yours may answer differently. If a step differs from the page, please tell us (see [Getting help](../workshop-setup.md#getting-help)).
-
 ## Before you start
 
 This module stands on its own, but it is easier after [Modules 6 and 7](README.md): it reuses the words *planted bug*, *mutation check* and *evidence*. **You need** [Git](../setup.md#git), [`uv`](../setup.md#uv-and-spec-kit) and your clone of this repository. You do not need a GPU, the dataset, model weights, Flutter or a GitHub account. A [coding agent](../setup.md#an-ai-coding-agent) is needed only for step 11.
@@ -15,7 +12,7 @@ This module stands on its own, but it is easier after [Modules 6 and 7](README.m
 
 **The commands** run from the root of your clone, and are the same in PowerShell and in bash. Nothing here changes a file in your clone. Keep your notes in `../agents-practice/advanced-evidence/m9/trace.md`: for each step, the command, its output and one sentence on what it shows.
 
-**Tested with:** Windows 11, 2026-12-19, `uv` 0.13.15 and Git. The optional PyTorch step was run in an environment with `requirements.txt` installed (CPU-only PyTorch). Step 2 was added later and run on Linux, 2026-12-22. Step 11 was walked on Linux the same day, with Claude Code: a fresh agent, given only the prompt and the folder, in a clean clone.
+**Tested with:** Windows 11, 2026-12-19, `uv` 0.13.15 and Git. The optional PyTorch step was run in an environment with `requirements.txt` installed (CPU-only PyTorch). Steps 2 and 11 were run on 2026-12-22, on Linux and on Windows 11 (PowerShell 7.7.1, `uv` 0.14.0), with the same results. For step 11, one fresh Claude Code session on each system was given the page's prompt; no other agent has been tried, and yours may answer differently. If a step differs from the page, please tell us (see [Getting help](../workshop-setup.md#getting-help)).
 
 ## What you will learn
 
