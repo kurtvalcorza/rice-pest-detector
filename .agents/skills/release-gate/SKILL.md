@@ -5,7 +5,7 @@ description: Decides whether one model version is fit to ship by building and ch
 
 # Release gate
 
-Copied from the release-gate skill at agent-workspace 154cfeb, cleaned for this public repository.
+Copied from the release-gate skill at agent-workspace a221165, cleaned for this public repository.
 
 A release is one record, `release.json`, beside the files it describes. [SPEC.md](SPEC.md) defines its fields (RG1 to RG17, with RG4.1 and RG12.1; RG14 and RG15 are optional, RG16 is required at publish and RG17 goes with it). [scripts/release.py](scripts/release.py) builds it, checks it and writes the publish plan. Worked example: this repository's `releases/*/release.json`, as-built records of the three published models (`releases/README.md`). D-FINE-L's record fails the review check on export parity; in a clone without the weight files, which are never committed, every record also reports them missing.
 
