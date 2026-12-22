@@ -160,3 +160,25 @@ def test_reviewers_taking_suggestions_is_cited_to_schroeder_not_beyer() -> None:
         "did not test images or domain experts",
     ):
         assert needle in rule, f"the test-flags rule must say {needle!r} about Schroeder et al."
+
+
+def test_module_9_counts_the_consecutive_photos_that_split_v1_put_in_different_splits(tmp_path):
+    records = _records()
+    v1 = records.straddle(ROOT / "notebooks" / "split-v1" / "data" / "split_manifest.json")
+    v2 = records.straddle(ROOT / "data" / "split_manifest.json")
+    page = MODULE.read_text(encoding="utf-8")
+    assert v1[0] == "camera number: 568 of 1191 consecutive pairs are in different splits"
+    assert v1[1].strip() == "first: img_0731 (train), img_0732 (val)"
+    assert v1[2] == "19-digit ID: 93 of 219 consecutive pairs are in different splits"
+    assert (v1[-1], v2[-1]) == ("total: 661", "total: 0")
+    for line in (v1[0], v1[2], v1[-1], v2[-1]):
+        assert f"`{line}`" in page, f"Module 9 must show learners {line!r}"
+    planted = {"images": [{"family": "img_0009", "split": "train"}, {"family": "img_0010", "split": "test"}]}
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(planted), encoding="utf-8")
+    assert records.straddle(path)[-1] == "total: 1"
+
+
+def test_module_9_steps_are_numbered_in_order():
+    steps = re.findall(r"^## Step (\d+)\.", MODULE.read_text(encoding="utf-8"), re.MULTILINE)
+    assert steps == [str(n) for n in range(1, 12)]
