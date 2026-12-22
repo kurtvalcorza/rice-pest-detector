@@ -61,5 +61,14 @@
  "local_onnx_check": "SKIPPED (no images)",
  "training_seconds": 27339.3,
  "verdict": "VERIFIED-REMOTE",
- "findings": []
+ "findings": [],
+ "seed": 20261114,
+ "validation": {
+  "map50_species": 0.9363804803847764,
+  "map50_four_class": 0.8469554662528403,
+  "count_accuracy": 0.8142292490118577,
+  "count_accuracy_no_detection_baseline": 0.4743083003952569,
+  "wsb30_mae": 7.0
+ },
+ "best_epoch": 7
 }

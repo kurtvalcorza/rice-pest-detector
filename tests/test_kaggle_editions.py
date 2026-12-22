@@ -654,6 +654,18 @@ def test_seed_runs_are_private_validation_only_and_change_only_the_seed():
             {k: x for k, x in bn.kaggle_edition(f"{v['source']}-kaggle").items() if k != "variant"}
 
 
+def test_seed_records_name_their_seed_and_repeat_their_own_metrics():
+    records = sorted((bn.ROOT / "docs/kaggle-runs/seed-runs").glob("*-verification.json"))
+    assert len(records) == len(bn.SEED_VARIANTS)
+    names = {"map50_species": "best_val_map50_species", "map50_four_class": "map50_four_class",
+             "count_accuracy": "count_accuracy", "wsb30_mae": "wsb30_mae"}
+    for path in records:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        assert record["variant"].endswith(f"-seed{record['seed']}"), path.name
+        measured = {c["metric"]: c["kaggle"] for c in record["comparisons"]}
+        assert {k: record["validation"][k] for k in names} == {k: measured[v] for k, v in names.items()}, path.name
+
+
 def test_seed_notebooks_carry_the_published_sources_and_no_test_look(tmp_path):
     for name in ("r50v5-seed20261114", "dfine-l-seed20261115"):
         seed_nb = json.loads(bn.build(tmp_path / name / "nb.ipynb", variant=name).read_bytes())

@@ -122,14 +122,14 @@ All three published models were trained and selected on **split v1** (`manifest_
 
 ## Corrections the documents need
 
-These are wording fixes the pass found; none changes a rule or a figure. Each waits for the owner.
+These are wording fixes the pass found; none changes a rule or a figure. The owner approved all six on 2026-12-22.
 
 1. The r50-v5 card called its test look the split's "second use" (lines 178, 367); it was the third of five (Q3). Corrected 2026-12-22, with the matching counts in the RF-DETR-M (fourth) and D-FINE-L (fifth) cards.
-2. The three model cards say seed variance was never measured; repeat seeds are committed (O1, J5).
-3. The model cards and release gate 1 do not say that their figures come from split v1, which let sessions cross splits (J1).
-4. README "the sex classes now pass" needs J2's caveat.
-5. The inference contract and README call the Windows ONNX Runtime check an "app runtime" check; it did not run on a phone (J10).
-6. The two D-FINE-L seed records lack the `seed` and `validation` keys the other four carry (`docs/kaggle-runs/seed-runs/dfine-l-seed2026111{4,5}-verification.json`).
+2. The three model cards say seed variance was never measured; repeat seeds are committed (O1, J5). Corrected 2026-12-22: the cards now give the three-seed ranges.
+3. The model cards and release gate 1 do not say that their figures come from split v1, which let sessions cross splits (J1). Corrected 2026-12-22, in the cards and the README's release gate 1.
+4. README "the sex classes now pass" needs J2's caveat. Corrected 2026-12-22.
+5. The inference contract and README call the Windows ONNX Runtime check an "app runtime" check; it did not run on a phone (J10). Corrected 2026-12-22: the wording was in the evaluation record's D-FINE-L version 4 table and the README's pipeline diagram; the inference contract names no runtime version.
+6. The two D-FINE-L seed records lack the `seed` and `validation` keys the other four carry (`docs/kaggle-runs/seed-runs/dfine-l-seed2026111{4,5}-verification.json`). Corrected 2026-12-22: `seed`, `validation` and `best_epoch` were filled in from each record's own comparisons and the evaluation record. Their fit time and list of nondeterministic operations were not kept, so those two keys stay absent.
 
 ## Literature
 

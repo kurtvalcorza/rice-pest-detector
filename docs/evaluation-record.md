@@ -443,13 +443,14 @@ nothing else in the graph changes. The result, `3cf578df…` (125,611,873 bytes)
 
 | Check | Result |
 | :-- | :-- |
-| Version 4 opens and runs on ONNX Runtime 1.28.0 (the app's) | yes; outputs `[1,300,4]`, finite |
+| Version 4 opens and runs on ONNX Runtime 1.28.0 for Windows x64 (the app's version, not its Android build) | yes; outputs `[1,300,4]`, finite |
 | Version 3 vs version 4 on the 253 validation photos, ONNX Runtime 1.31.0 | largest output difference 0.0 (logits), 0.0 (boxes) |
 | Count accuracy at 0.50, version 3 / version 4 | 0.822 / 0.822 |
 | Version 4 on ONNX Runtime 1.28.0 vs 1.31.0, validation photos | identical species counts on 253 of 253 photos at 0.50 and at 0.48; top-20 scores within 0.0048 |
 | r50-v5 on 1.28.0 vs 1.31.0, the same photos (reference) | identical species counts on 253 of 253 at 0.48; top-20 scores within 0.0013 |
 
-The validation photos came from the pinned Zenodo archive (bytes, MD5 and SHA-256 checked). The test split was not
+None of these checks ran on a phone: every ONNX Runtime 1.28.0 row used the Windows x64 build (wording corrected
+2026-12-22). The validation photos came from the pinned Zenodo archive (bytes, MD5 and SHA-256 checked). The test split was not
 read. The numbers are in [`kaggle-runs/dfine-l/onnx-v4-app-runtime.json`](kaggle-runs/dfine-l/onnx-v4-app-runtime.json).
 
 **Open observation (not investigated, owner 2026-10-25).** In the reference row, r50-v5 counted 212 of 253 validation photos within tolerance at 0.48 (0.838) on both runtimes, against 211 of 253 (0.834) recorded for r50-v5 in its manifest and card. The one-photo difference was not traced; the recorded 0.834 is unchanged.

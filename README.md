@@ -160,7 +160,7 @@ flowchart TB
         T3["Base models<br/>PekingU/rtdetr_r18vd · PekingU/rtdetr_r50vd<br/>Roboflow/rf-detr-medium · ustc-community/dfine-large-coco"]
     end
     subgraph EXPORT["Export"]
-        E1["ONNX opset 17<br/>onnx 1.23.2 · onnxruntime 1.28.0<br/>(pinned to the app's runtime)"]
+        E1["ONNX opset 17<br/>onnx 1.23.2 · onnxruntime 1.28.0<br/>(same version as the app's runtime)"]
     end
     subgraph APP["Demo app"]
         A1["Flutter · Dart SDK ^3.13.5"]
@@ -284,13 +284,13 @@ Run r50-v5: RT-DETR-r50vd on transformers 5.20.1, 40 epochs on a Colab T4, best 
 | ONNX ↔ PyTorch parity | same kept detections, IoU ≥ 0.99, score Δ ≤ 1e-3 | 145 detections on 10 validation photos at 0.48, IoU ≥ 0.99999, Δ ≤ 4.9e-6 | Yes (validation sample) |
 | CPU latency | ≤ 5 s per image on the reference laptop | 1.14 s (median of 10) | Yes |
 
-Crowded trays remain the weakest case: on test, white stemborer counts on trays with 30 or more insects are off by 4.9 per photo on average. The app shows species counts only, as designed, although the sex classes now pass. The test split has had both its rule-based looks (r18-1, then r50-v5), a post-hoc comparison of the two challengers, and one read outside the rules (see the evaluation record), so a later model needs a new held-out set.
+Crowded trays remain the weakest case: on test, white stemborer counts on trays with 30 or more insects are off by 4.9 per photo on average. The app shows species counts only, as designed, although the sex classes now pass their gate. That pass may partly reflect the capture session rather than the insect: on validation, guessing each insect's sex from the majority in its session's training photos, without looking at the image, is right for about 79% of boxes ([evidence register](docs/evidence-register.md), J2). The test split has had both its rule-based looks (r18-1, then r50-v5), a post-hoc comparison of the two challengers, and one read outside the rules (see the evaluation record), so a later model needs a new held-out set.
 
 ### Release gates
 
 These are held by the project owner. Until all are met, the app stays a demo and shows the not-validated notice.
 
-1. **Model.** Passes the model quality gates above with a threshold chosen on validation; ONNX export and parity done. **Met by r50-v5 (2026-10-18).**
+1. **Model.** Passes the model quality gates above with a threshold chosen on validation; ONNX export and parity done. **Met by r50-v5 (2026-10-18)**, on split v1, where 248 of the 252 test photos share a capture session with training photos, so its figures are probably optimistic ([evidence register](docs/evidence-register.md), J1).
 2. **Field validation on phone photos.** Phone photos taken in the field are an intended input that nothing has measured. A consented set of phone photos taken in the field, labelled by experts and scored with `count_errors`, is needed first.
 3. **Weights.** Published on [Kaggle](https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector) as a teaching demo, and `app/assets/model_pin.json` points at r50-v5 there (`"kind": "demo"`, threshold 0.48). **Met (2026-10-18).**
 4. **Wording review.** The app's English text, and its Filipino draft (to be reviewed by a native speaker), checked so that nothing reads as agronomic advice.
