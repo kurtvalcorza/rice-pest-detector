@@ -177,30 +177,50 @@ uv tool install google-colab-cli
 
 > **Why `keyrings.alt`:** since version 0.8, the CLI saves your sign-in in the system's keyring (a password store). WSL and Linux servers usually have none, so the CLI would ask you to sign in again on every command. `keyrings.alt` gives it a file to use instead. If you already installed the CLI without it, run the Linux command again with `--force`.
 
-**Sign in and check it works.** The first command that talks to Colab prints a sign-in URL: open it in any browser (on Windows, your normal one), sign in with your Google account, leave every permission box ticked, and paste the code it shows back into the terminal. Then start a small CPU runtime, run one line on it, and release it:
+**Sign in and check it works.** The first command that talks to Colab prints a sign-in URL: open it in any browser (on Windows, your normal one), sign in with your Google account, leave every permission box ticked, and paste the code it shows back into the terminal. Run this first, which also starts a small CPU runtime, and finish signing in before you go on:
 
 ```bash
 colab new
+```
+
+Then run one line on it, and release it:
+
+```bash
 echo "print('Hello from Google Colab!')" | colab exec
 colab stop
 ```
 
 You should be asked to sign in only once. On macOS and Linux desktops the sign-in is kept in the system keyring. With `keyrings.alt` it is in `~/.local/share/python_keyring/keyring_pass.cfg`, a file only your user can read but which is **not encrypted**: do not copy or share it, and avoid this set-up on a computer other people administer. `colab logout` signs you out. Upgrade later with `uv tool upgrade google-colab-cli`.
 
-**Train from the terminal.** Run this in the cloned repository. It starts a T4 GPU, connects your Google Drive, runs the r50-v5 notebook and releases the GPU:
+**Train from the terminal.** Work in the cloned repository and run these steps **one at a time**: step 2 waits for you, and would take the next pasted line as your answer.
 
-```bash
-colab new -s rice --gpu T4
-colab drivemount -s rice
-colab exec -s rice --timeout 0 -f notebooks/train_colab_r50v5.ipynb
-colab stop -s rice
-```
+1. Start a T4 GPU:
 
-- `colab drivemount` prints a link. Open it, choose **the same Google account** you signed in with, allow access, then go back to the terminal and press Enter. Code in that runtime can then read and change your Drive files, so run only notebooks you trust.
-- `--timeout 0` matters: by default `colab exec` gives up after 30 seconds without output, and training is quiet for longer than that.
-- Training took about 6 hours on a T4 in our run. Keep the terminal open and the computer awake. If it is interrupted, run `colab stop -s rice`, then repeat the commands: training resumes from the checkpoint on Drive.
-- The run ends with the error "Test look not unlocked". **That is expected:** the last cell protects the test images until a threshold is chosen on the validation set. The trained model is already in `rice-pest-detector/run-r50v5/` on your Drive, as `best.pt`.
-- **Always finish with `colab stop`**, even after an error. A runtime uses your Colab quota until it stops. `colab sessions` lists what is still running and `colab usage` shows your quota.
+   ```bash
+   colab new -s rice --gpu T4
+   ```
+
+2. Connect your Google Drive. The command prints a link: open it, choose **the same Google account** you signed in with, and allow access. Only then go back to the terminal and press Enter. Code in that runtime can now read and change your Drive files, so run only notebooks you trust.
+
+   ```bash
+   colab drivemount -s rice
+   ```
+
+3. Train. By default `colab exec` gives up after 30 seconds without output, and training is quiet for longer than that, so keep `--timeout 0`:
+
+   ```bash
+   colab exec -s rice --timeout 0 -f notebooks/train_colab_r50v5.ipynb
+   ```
+
+   This took about 6 hours on a T4 in our run. Keep the terminal open and the computer awake. It ends with the error "Test look not unlocked". **That is expected:** the last cell protects the test images until a threshold is chosen on the validation set. The trained model is already on your Drive, as `rice-pest-detector/run-r50v5/best.pt`. The CLI also saves the notebook with its results as `notebooks/train_colab_r50v5_output.ipynb`; do not commit that file.
+
+4. **Always release the GPU, even after an error.** It uses your Colab quota until you do:
+
+   ```bash
+   colab stop -s rice
+   ```
+
+If training is interrupted, do step 4, then start again from step 1: it resumes from the checkpoint on Drive. `colab sessions` lists what is still running, and `colab usage` shows your quota. In a script, do not join steps 3 and 4 with `&&`: the expected error would skip the stop.
 
 ### Let your agent work with Colab and Kaggle (MCP)
 
@@ -264,7 +284,7 @@ flutter test
 - **The wrong Python version:** use `py -3.12 -m venv .venv` on Windows, or `python3.12 -m venv .venv` elsewhere.
 - **`pip install` fails on torch:** install the CPU build first, as above, then re-run `pip install -r requirements.txt`.
 - **`wsl --install` fails:** run PowerShell as administrator, and turn on virtualisation in the BIOS/UEFI.
-- **`colab` asks you to sign in on every command, or shows `NoKeyringError`:** reinstall it with `uv tool install --force --with keyrings.alt google-colab-cli`, then sign in once more.
+- **`colab` asks you to sign in on every command, or warns that it "could not save the OAuth token to the OS keyring":** reinstall it with `uv tool install --force --with keyrings.alt google-colab-cli`, then sign in once more.
 - **`colab new --gpu T4` says "Allocation refused":** you may have reached your account's limit, or no T4 is free. Check `colab sessions` and `colab usage`, stop runtimes you no longer need, or try later.
 - **`colab drivemount` says the credentials could not be propagated:** Drive access was approved with a different Google account. Run it again and choose the account you signed in with. If it says the mount failed after you approved, run it once more.
 - **`uv` or `specify` is "not found":** open a new terminal. On Windows, sign out and back in if it still fails.
