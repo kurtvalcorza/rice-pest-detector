@@ -426,6 +426,40 @@ assert SEED_DRIVER_SOURCE.count(_HAND_OVER) == 1
 SPLIT2_DRIVER_SOURCE = SEED_DRIVER_SOURCE.replace(_HAND_OVER, _HAND_OVER + """\
 kaggle_driver.SPLIT_SIZES = json.loads(Path(__file__).with_name('edition.json').read_text())['split_sizes']
 print('split v2 sizes:', kaggle_driver.SPLIT_SIZES, flush=True)
+
+
+# The figures of a split v2 run come from the trained model's own detections, saved before the export. A problem with
+# the ONNX file is recorded and the notebook goes on, so that it is never a reason to train again.
+def record_onnx_problem(ctx, stage, exc):
+    path = ctx.run_dir / 'onnx_problems.json'
+    found = json.loads(path.read_text()) if path.exists() else []
+    path.write_text(json.dumps([*found, {'stage': stage, 'problem': repr(exc)}], indent=1))
+    print(f'[{stage}] ONNX problem recorded, not a reason to repeat the run: {exc!r}', flush=True)
+
+
+def recorded(stage, run):
+    def call(ctx):
+        try:
+            run(ctx)
+        except Exception as exc:
+            record_onnx_problem(ctx, stage, exc)
+    return call
+
+
+def summary(ctx, run=kaggle_driver.STAGES['summary']):
+    report = ctx.run_dir / 'reload_check.json'
+    if not report.exists():  # the export or the reload stopped before writing it
+        report.write_text(json.dumps({'photos': 0, 'detections_compared': 0, 'max_score_diff': None, 'min_iou': None,
+                                      'score_tolerance_enforced': None, 'verdict': 'FAIL'}))
+    try:
+        run(ctx)
+    except SystemExit as exc:  # raised after run_summary.json is written, only when the reload check did not pass
+        print(exc, flush=True)
+
+
+for _stage in ('export', 'reload', 'inference'):
+    kaggle_driver.STAGES[_stage] = recorded(_stage, kaggle_driver.STAGES[_stage])
+kaggle_driver.STAGES['summary'] = summary
 """)
 
 
@@ -438,6 +472,9 @@ This is **one of six runs**, not a published edition. It trains the published {e
 CUDA settings on. The six runs (r50-v5 and RF-DETR-M, three seeds each) measure how well the recipes count on capture \
 sessions they were not trained on. The rules were written before any run, in "Split v2 runs" of the repository's \
 `docs/evaluation-record.md`.
+
+The figures come from the trained model's own detections. If the ONNX export or its reload check fails, the \
+problem is written to `onnx_problems.json` and the notebook goes on.
 
 The test split is not evaluated: this notebook has no test-look cell and does not download the test annotations \
 file. The published figures quoted below, and the section "What did not work", are about split version 1. The \

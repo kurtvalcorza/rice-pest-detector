@@ -55,6 +55,10 @@ EXPECTED_OUTPUTS = ("run_summary.json", "val_metrics.json", "val_detections.json
                     "reload_onnx_detections.json", "predictions_val_sample.csv")
 # Outputs whose hash run_summary.json must record (R18); the summary's own list cannot leave one out.
 REQUIRED_ARTIFACTS = ("best.pt", "model.onnx")
+# Outputs of the ONNX export and its checks. A split v2 run is not failed for them: its figures come from the trained
+# model's own detections, and an export problem is not a reason to repeat it (docs/evaluation-record.md).
+ONNX_OUTPUTS = ("model.onnx", "export_record.json", "reload_check.json", "reload_onnx_detections.json",
+                "predictions_val_sample.csv")
 SPLIT2_RECORDS = ROOT / "docs" / "kaggle-runs" / "split-v2-runs"
 USER_AGENT = "Mozilla/5.0 (compatible; anonymous-visibility-check)"
 
@@ -175,6 +179,8 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
     run_dir = Path(run_dir)
     variant = declaration["variant"]
     findings, failed = [], []
+    split2 = bn.is_split2(variant)
+    onnx = [] if split2 else failed  # where a problem with the ONNX file goes
     result = {"variant": variant, "kernel": declaration["kaggle"]["id"], "kernel_version": kernel_version,
               "code_commit": code_commit}
     nb_path = _executed_notebook(run_dir, notebook)
@@ -193,6 +199,9 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
     if errors:
         failed.append(f"{errors} error output(s) in the executed notebook")
     missing = [n for n in EXPECTED_OUTPUTS if not (run_dir / n).is_file()]
+    if split2:
+        onnx += [f"missing output: {n}" for n in missing if n in ONNX_OUTPUTS]
+        missing = [n for n in missing if n not in ONNX_OUTPUTS]
     if missing:
         failed.append("missing outputs: " + ", ".join(missing))
         result.update(verdict="FAILED", findings=failed)
@@ -207,18 +216,20 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
     result["gpu"] = gpu
     if "T4" not in gpu:
         failed.append(f"GPU {gpu!r} is not a T4")
-    if summary.get("status") != "PASS":
-        failed.append(f"run status {summary.get('status')!r}")
+    if summary.get("status") != "PASS":  # the driver writes FAIL only for a reload check that did not pass
+        (onnx if summary.get("status") == "FAIL" else failed).append(f"run status {summary.get('status')!r}")
     result["artifacts"] = {}
     for name in REQUIRED_ARTIFACTS:  # F1, F5: an entry left out or null fails, and is reported, not raised
         if not isinstance(summary["artifacts"].get(name), dict):
-            failed.append(f"{name} is not recorded in run_summary.json")
+            (onnx if name in ONNX_OUTPUTS else failed).append(f"{name} is not recorded in run_summary.json")
     for name, rec in summary["artifacts"].items():
+        if split2 and rec is None and name in ONNX_OUTPUTS and not (run_dir / name).is_file():
+            result["artifacts"][name] = "not exported"
+            continue
         ok = rec is not None and kd.sha256_file(run_dir / name) == rec["sha256"]
         result["artifacts"][name] = "match" if ok else "MISMATCH"
         if not ok:
             failed.append(f"{name} hash differs from run_summary.json")
-    split2 = bn.is_split2(variant)
     manifest = json.loads(bn.data_file(variant, "split_manifest.json").read_text(encoding="utf-8"))
     coco_bytes = bn.data_file(variant, "annotations_val.json").read_bytes()
     detections = json.loads((run_dir / "val_detections.json").read_text(encoding="utf-8"))
@@ -237,7 +248,7 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
         diff = [k for k in recomputed if not _equal(recomputed[k], printed[k])]
         failed.append("recomputed numbers differ from the printed ones: " + ", ".join(diff))
     result["reload_check"] = reload_problems(run_dir, summary, manifest, declaration)
-    failed += ["reload check: " + p for p in result["reload_check"]]
+    onnx += ["reload check: " + p for p in result["reload_check"]]
     if split2:
         result["seed"] = bn.VARIANTS[variant]["seed"]
         result["val_detections_sha256"] = kd.sha256_file(run_dir / "val_detections.json")
@@ -245,9 +256,12 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
     result["comparisons"] = [] if split2 else compare(variant, summary)
     findings += [f"{c['metric']}: {c['kaggle']} vs recorded {c['recorded']} (tolerance {c['tolerance']})"
                  for c in result["comparisons"] if c["verdict"] == "OUTSIDE"]
-    result["local_onnx_check"] = local_onnx_check(run_dir, manifest, declaration, images)
+    result["local_onnx_check"] = ("SKIPPED (ONNX problem)" if split2 and onnx
+                                  else local_onnx_check(run_dir, manifest, declaration, images))
     if result["local_onnx_check"] == "FAIL":
-        failed.append("local ONNX check failed")
+        onnx.append("local ONNX check failed")
+    if split2:
+        result["onnx_problems"] = onnx  # recorded; not a reason to repeat the run
     result["training_seconds"] = summary.get("durations_s", {}).get("total")
     remote_only = result["local_onnx_check"].startswith("SKIPPED")
     result["verdict"] = ("FAILED" if failed else "DIFFERS" if findings

@@ -93,7 +93,7 @@ def test_the_driver_accepts_split_v2_only_with_the_wrapper(manifest, monkeypatch
     pytest.importorskip("torch")
     (tmp_path / "edition.json").write_text(json.dumps({"seed": 20261229, "split_sizes": bn.SPLIT2_SIZES}))
     (tmp_path / "kaggle_driver.py").write_text(
-        "import dataclasses\nSPLIT_SIZES = {'train': 4948}\n"
+        "import dataclasses\nSPLIT_SIZES = {'train': 4948}\nSTAGES = dict.fromkeys(('export', 'reload', 'inference', 'summary'))\n"
         "@dataclasses.dataclass\nclass Cfg:\n    seed: int = 20261013\n"
         "def train_config(edition):\n    return Cfg()\n"
         "def main():\n    print('ran with', train_config({}).seed, SPLIT_SIZES['train'])\n    return 0\n")
@@ -192,6 +192,67 @@ def test_a_run_that_stopped_early_or_used_another_threshold_fails(run):
     _change(folder / "val_detections.json", lambda d: d.update(threshold=0.5))
     findings = " ".join(vk.verify(folder, decl)["findings"])
     assert "epochs 0 to 39" in findings and "threshold 0.5, declared 0.48" in findings
+
+
+def _failed_export(folder):
+    """What the notebook leaves when the export stops: no ONNX files, a FAIL reload report, a FAIL summary."""
+    for name in vk.ONNX_OUTPUTS:
+        (folder / name).unlink()
+    report = {"photos": 0, "detections_compared": 0, "max_score_diff": None, "min_iou": None,
+              "score_tolerance_enforced": None, "verdict": "FAIL"}
+    (folder / "reload_check.json").write_text(json.dumps(report))
+    _change(folder / "run_summary.json", lambda s: s.update(
+        status="FAIL", reload_check=report, artifacts={**s["artifacts"], "model.onnx": None}))
+
+
+def test_an_onnx_problem_is_recorded_and_does_not_fail_the_run(run):
+    folder, decl = run
+    _failed_export(folder)
+    result = vk.verify(folder, decl)
+    assert result["verdict"] == "VERIFIED-REMOTE", result["findings"]
+    assert "missing output: model.onnx" in result["onnx_problems"]
+    assert any(p.startswith("reload check") for p in result["onnx_problems"])
+    _change(folder / "config.json", lambda c: c.update(seed=1))  # a real failure still fails it
+    assert vk.verify(folder, decl)["verdict"] == "FAILED"
+
+
+@pytest.mark.parametrize("spoil", [
+    lambda f: (f / "model.onnx").write_text("changed"),  # a file that is not the recorded one
+    lambda f: (f / "best.pt").unlink(),
+    lambda f: (f / "val_detections.json").unlink(),
+    lambda f: _change(f / "run_summary.json", lambda s: s.update(status="STOPPED")),
+])
+def test_other_file_problems_still_fail_the_run(run, spoil):
+    folder, decl = run
+    spoil(folder)
+    if not (folder / "best.pt").exists():
+        assert "missing outputs: best.pt" in vk.verify(folder, decl)["findings"]
+    else:
+        assert vk.verify(folder, decl)["verdict"] == "FAILED"
+
+
+def test_the_wrapper_records_an_onnx_problem_and_finishes(tmp_path):
+    pytest.importorskip("torch")
+    (tmp_path / "edition.json").write_text(json.dumps({"seed": 1, "split_sizes": bn.SPLIT2_SIZES}))
+    (tmp_path / "kaggle_driver.py").write_text(
+        "import json, pathlib, sys\nSPLIT_SIZES = {}\n"
+        "class Ctx:\n    run_dir = pathlib.Path(sys.argv[2])\n"
+        "def train_config(edition):\n    return None\n"
+        "def boom(ctx):\n    raise RuntimeError('no kernel')\n"
+        "def fit(ctx):\n    raise RuntimeError('out of memory')\n"
+        "def summary(ctx):\n"
+        "    report = json.loads((ctx.run_dir / 'reload_check.json').read_text())\n"
+        "    (ctx.run_dir / 'run_summary.json').write_text(json.dumps({'status': report['verdict']}))\n"
+        "    raise SystemExit('status FAIL')\n"
+        "STAGES = {'fit': fit, 'export': boom, 'reload': boom, 'inference': boom, 'summary': summary}\n"
+        "def main():\n    STAGES[sys.argv[1]](Ctx())\n    return 0\n")
+    (tmp_path / "seed_driver.py").write_text(kc.SPLIT2_DRIVER_SOURCE.split("\n", 1)[1])
+    code = {s: subprocess.run([sys.executable, str(tmp_path / "seed_driver.py"), s, str(tmp_path)], check=False,
+                              capture_output=True, text=True, timeout=300).returncode
+            for s in ("fit", "export", "reload", "summary")}
+    assert code["fit"] != 0 and (code["export"], code["reload"], code["summary"]) == (0, 0, 0)
+    assert [p["stage"] for p in json.loads((tmp_path / "onnx_problems.json").read_text())] == ["export", "reload"]
+    assert json.loads((tmp_path / "run_summary.json").read_text()) == {"status": "FAIL"}
 
 
 def test_the_record_goes_to_the_split_v2_folder_by_default(run, tmp_path, monkeypatch):

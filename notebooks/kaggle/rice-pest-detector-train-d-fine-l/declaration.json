@@ -31,7 +31,7 @@
  },
  "generator": {
   "tools/build_notebook.py": "bc2f39ba9fb8977be8d83108455b819ef2c7a1cb",
-  "tools/kaggle_cells.py": "6b2921912af53fb3cd62b7ee0b58e438896cd19f"
+  "tools/kaggle_cells.py": "64d95d1e486e79a5cd0d039816c2bdb2346fade8"
  },
  "model": {
   "base_model": "ustc-community/dfine-large-coco",

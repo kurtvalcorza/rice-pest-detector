@@ -688,7 +688,7 @@ Six runs measure how well the r50-v5 and RF-DETR-M recipes count on capture sess
 
 1. Both models finish one seed before the next seed starts, in the order of `SPLIT2_VARIANTS` in `tools/build_notebook.py`.
 2. The results are read once, after all six runs. `tools/verify_kaggle_run.py` checks each run and withholds its figures; `tools/compare_split_v2.py` shows nothing until all six runs have passed. An incomplete set gets no result. Each notebook does print its own validation figures on Kaggle; they decide nothing.
-3. A run is repeated only for a technical failure: it did not finish, or the checker failed it. It starts again from the beginning with the same seed. A low score is never a reason. Every attempt is recorded.
+3. A run is repeated only for a technical failure: it did not finish, or the checker failed it. It starts again from the beginning with the same seed. Every attempt is recorded. A low score is never a reason. A problem with the ONNX export is not one either: the figures come from the trained model's own detections, saved before the export, so the notebook goes on and the checker records the problem without failing the run.
 4. No result changes the demo model automatically. That stays the owner's decision.
 
 **Counting threshold.** It is chosen again on split v2 for each run, out of fold. The photos are divided into five folds, and each capture session stays in one fold. Each fold is counted at the threshold chosen on the other four, by the rule used so far (lowest total count error, grid up to 0.50). The v1 figure of 0.834 is out of fold too, with folds by photo family. The published threshold, 0.48, is reported beside it as a second reading and decides nothing.
