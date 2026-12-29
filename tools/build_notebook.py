@@ -306,10 +306,14 @@ def slugify(title: str) -> str:
 # settings, to measure run-to-run spread. Private on Kaggle, validation only (no test-look cell); the seeds were
 # fixed before any run. The editions themselves keep seed 20261013.
 SEEDS = (20261114, 20261115)
+# The comparison of r50-v5 and RF-DETR-M (docs/evidence-register.md, J5): six new seeds, the same six for both
+# models, fixed on 2026-12-29 before any of these runs. On split v1, like the runs above.
+J5_SEEDS = (20261229, 20261230, 20261231, 20261232, 20261233, 20261234)
+J5_VARIANTS = ("r50v5-kaggle", "rfdetr-m-kaggle")
 SEED_VARIANTS: dict[str, dict] = {}
 for _base in KAGGLE_VARIANTS:
     _b = VARIANTS[_base]
-    for _seed in SEEDS:
+    for _seed in (*SEEDS, *(J5_SEEDS if _base in J5_VARIANTS else ())):
         _title = f"Rice pest seed {_seed}: {_b['label']}"
         SEED_VARIANTS[f"{_b['source']}-seed{_seed}"] = {
             **_b, "seed": _seed, "public": False, "title": _title, "slug": slugify(_title),

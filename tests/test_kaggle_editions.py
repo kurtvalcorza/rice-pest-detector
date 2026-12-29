@@ -643,7 +643,7 @@ def test_editions_name_a_kernel_for_papermill(built):
 
 
 def test_seed_runs_are_private_validation_only_and_change_only_the_seed():
-    assert set(bn.SEEDS) == {20261114, 20261115} and len(bn.SEED_VARIANTS) == 6
+    assert set(bn.SEEDS) == {20261114, 20261115} and len(bn.SEED_VARIANTS) == 6 + 12
     for name, v in bn.SEED_VARIANTS.items():
         base = bn.VARIANTS[f"{v['source']}-kaggle"]
         assert v["public"] is False and bn.kernel_metadata(name)["is_private"] is True
@@ -654,9 +654,25 @@ def test_seed_runs_are_private_validation_only_and_change_only_the_seed():
             {k: x for k, x in bn.kaggle_edition(f"{v['source']}-kaggle").items() if k != "variant"}
 
 
+def test_the_j5_comparison_has_six_new_seeds_the_same_for_both_models():
+    """docs/evidence-register.md, J5: six pairs, no seed whose result is already known, thresholds both 0.48."""
+    known = {20261013, *bn.SEEDS}
+    assert len(set(bn.J5_SEEDS)) == 6 and not known & set(bn.J5_SEEDS)
+    by_model = {}
+    for v in bn.SEED_VARIANTS.values():
+        if v["seed"] in bn.J5_SEEDS:
+            by_model.setdefault(v["source"], []).append(v["seed"])
+    assert by_model == {"r50v5": list(bn.J5_SEEDS), "rfdetr-m": list(bn.J5_SEEDS)}
+    assert {bn.kaggle_edition(f"{s}-seed{n}")["threshold"] for s in by_model for n in bn.J5_SEEDS} == {0.48}
+    record = (bn.ROOT / "docs" / "evaluation-record.md").read_text(encoding="utf-8")
+    assert ", ".join(map(str, bn.J5_SEEDS)) in record  # written there before the first run
+
+
 def test_seed_records_name_their_seed_and_repeat_their_own_metrics():
     records = sorted((bn.ROOT / "docs/kaggle-runs/seed-runs").glob("*-verification.json"))
-    assert len(records) == len(bn.SEED_VARIANTS)
+    recorded = {json.loads(p.read_text(encoding="utf-8"))["variant"] for p in records}
+    first = {f"{bn.VARIANTS[b]['source']}-seed{s}" for b in bn.KAGGLE_VARIANTS for s in bn.SEEDS}
+    assert len(records) == len(recorded) and first <= recorded <= set(bn.SEED_VARIANTS)
     names = {"map50_species": "best_val_map50_species", "map50_four_class": "map50_four_class",
              "count_accuracy": "count_accuracy", "wsb30_mae": "wsb30_mae"}
     for path in records:
@@ -667,7 +683,7 @@ def test_seed_records_name_their_seed_and_repeat_their_own_metrics():
 
 
 def test_seed_notebooks_carry_the_published_sources_and_no_test_look(tmp_path):
-    for name in ("r50v5-seed20261114", "dfine-l-seed20261115"):
+    for name in ("r50v5-seed20261114", "dfine-l-seed20261115", "rfdetr-m-seed20261234"):
         seed_nb = json.loads(bn.build(tmp_path / name / "nb.ipynb", variant=name).read_bytes())
         base = bn.VARIANTS[name.split("-seed")[0] + "-kaggle"]
         pub_nb = json.loads(bn.committed_path(f"{base['source']}-kaggle").read_bytes())

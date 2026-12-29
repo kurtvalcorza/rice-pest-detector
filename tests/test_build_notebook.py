@@ -197,8 +197,8 @@ def test_check_all_checks_every_committed_notebook_and_fails_on_any_difference(m
     seen = []
     monkeypatch.setattr(bn, "check", lambda variant, revision=None: seen.append(variant) or [])
     assert bn.check_all() == 0
-    assert seen == [*bn.COLAB_VARIANTS, *bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS] and len(seen) == 14
-    assert "14 of 14 notebooks match" in capsys.readouterr().out
+    assert seen == [*bn.COLAB_VARIANTS, *bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS] and len(seen) == 26
+    assert "26 of 26 notebooks match" in capsys.readouterr().out
     monkeypatch.setattr(bn, "check", lambda variant, revision=None: ["x.ipynb"] if variant == "dfine-l-kaggle" else [])
     assert bn.check_all() == 1
 
@@ -256,7 +256,7 @@ def test_frozen_export_tool_is_the_one_every_declaration_records():
 
     frozen = hashlib.sha256(bn._text_bytes(bn.EXPORT_ONNX)).hexdigest()
     declarations = sorted((ROOT / "notebooks" / "kaggle").rglob("declaration.json"))
-    assert len(declarations) == 9  # 3 published editions and 6 seed runs
+    assert len(declarations) == 21  # 3 published editions, 6 seed runs and 12 for J5
     for path in declarations:
         assert json.loads(path.read_text(encoding="utf-8"))["embedded"]["tools/export_onnx.py"] == frozen, path
 

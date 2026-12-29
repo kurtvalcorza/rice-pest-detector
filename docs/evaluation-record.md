@@ -675,3 +675,15 @@ Mean difference in white stemborer absolute error, new model minus reference; be
 The session interval uses a cluster-robust standard error with the G/(G − 1) correction and 9 degrees of freedom; sessions come from `data/split_manifest.json`. The per-photo errors are in the run records named above, kept outside this repository because they list photos.
 
 **Later comparisons.** A comparison over a few photos or training seeds uses a two-sided 95% paired t interval, not a percentile bootstrap. The next one planned, r50-v5 against RF-DETR-M on six new training seeds each, is fixed in the [evidence register](evidence-register.md), J5.
+
+## Seed comparison of r50-v5 and RF-DETR-M: prepared 2026-12-29, not yet run
+
+The test, its interval and its prediction are fixed in the [evidence register](evidence-register.md), J5. This section fixes the seeds before the first run.
+
+- **Seeds:** 20261229, 20261230, 20261231, 20261232, 20261233, 20261234, the same six for both models. They are consecutive numbers chosen without any result. None was used for a training run before.
+- **Notebooks:** twelve in `notebooks/kaggle/seed-runs/`, set to be private on Kaggle and to run on a Tesla T4. None is uploaded yet. They carry the published editions' code, package lock and split v1, with the seed wrapper of the November seed runs (see "Repeated-seed runs"). They have no test-look cell.
+- **Order:** both models run one seed before the next seed starts, so that a stop part-way leaves complete pairs. The interval is read once, after all six pairs. An incomplete set is reported as incomplete, with no interval.
+- **Checks:** each run is checked with `tools/verify_kaggle_run.py`, as the November seed runs were. A run that fails for a technical reason is repeated with the same seed, and both attempts are recorded. A low or high result is not a technical reason.
+- **Cost:** about 75 GPU hours, from the times of the two published Kaggle runs (6.8 h and 5.7 h). The November seed runs took 7 to 14% longer for these two models, which would make it about 85 hours.
+
+No run has started.
