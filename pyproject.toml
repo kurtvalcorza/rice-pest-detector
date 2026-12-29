@@ -19,7 +19,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 addopts = "-q"
-pythonpath = ["."]
+pythonpath = ["src", "."]
 markers = ["torch: needs torch + transformers", "onnx: needs onnx + onnxruntime"]
 
 [tool.ruff]
