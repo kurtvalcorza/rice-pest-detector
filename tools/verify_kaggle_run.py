@@ -15,10 +15,14 @@ The headline numbers are recomputed with the repository's own `metrics.py` from 
 equal the printed ones exactly, then they are compared with the evaluation record within the tolerances fixed in
 the spec's verification contract before the first run. A number outside its tolerance is a finding (DIFFERS) for
 the owner, not an error.
+
+A split v2 run (bn.SPLIT2_VARIANTS) is checked against split v2 and its figures are withheld: the record says only
+whether the run is sound. tools/compare_split_v2.py reads the figures once, after all six runs are verified.
 """
 
 import argparse
 import datetime
+import hashlib
 import json
 import sys
 import urllib.error
@@ -51,17 +55,26 @@ EXPECTED_OUTPUTS = ("run_summary.json", "val_metrics.json", "val_detections.json
                     "reload_onnx_detections.json", "predictions_val_sample.csv")
 # Outputs whose hash run_summary.json must record (R18); the summary's own list cannot leave one out.
 REQUIRED_ARTIFACTS = ("best.pt", "model.onnx")
+SPLIT2_RECORDS = ROOT / "docs" / "kaggle-runs" / "split-v2-runs"
 USER_AGENT = "Mozilla/5.0 (compatible; anonymous-visibility-check)"
+
+
+def split2_record(variant: str) -> Path:
+    """Where the verification record of a split v2 run is committed."""
+    return SPLIT2_RECORDS / f"{variant}-verification.json"
+
+
 # tools/export_onnx.py's parity tolerances (it imports torch, so they are restated; a test keeps them equal).
 RELOAD_TOLERANCES = {"iou_min": 0.99, "score_diff_max": 1e-3}
 
 
-def recompute(detections: dict, manifest: dict) -> dict:
+def recompute(detections: dict, manifest: dict, coco: dict | None = None) -> dict:
     """Headline validation numbers from the saved raw detections, with the repository's metric code."""
     from rice_pest_detector.metrics import count_accuracy, count_errors, map50, species_counts
 
     records = [r for r in manifest["images"] if r["split"] == "val"]
-    coco = json.loads((bn.DATA_DIR / "annotations_val.json").read_text(encoding="utf-8"))  # the editions ran on v1
+    if coco is None:  # the editions and the 2026-11-14 seed runs ran on split v1
+        coco = json.loads((bn.DATA_DIR / "annotations_val.json").read_text(encoding="utf-8"))
     threshold = detections["threshold"]
     by_file = {img["file"]: img for img in detections["images"]}
     dets, preds, refs = [], [], []
@@ -112,6 +125,42 @@ def compare(variant: str, summary: dict) -> list[dict]:
     out.append({"metric": "best_epoch", "kaggle": summary["training"]["best_epoch"], "recorded": rec["best_epoch"],
                 "tolerance": "recorded, not compared", "verdict": "RECORDED"})
     return out
+
+
+def split2_problems(run_dir: Path, summary: dict, detections: dict, manifest: dict, coco_sha256: str,
+                    declaration: dict) -> list[str]:
+    """What the shared checks do not cover for a split v2 run: its seed, data, recipe, threshold and completeness."""
+    edition = bn.kaggle_edition(declaration["variant"], declaration["model"]["revision"])
+    problems = []
+    try:
+        config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
+        history = [json.loads(ln) for ln in (run_dir / "history.jsonl").read_text(encoding="utf-8").splitlines() if ln]
+        experiment = config["experiment"]
+        epochs = [row["epoch"] for row in history]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return [f"config.json or history.jsonl unreadable ({exc!r})"]
+    for key in ("base_model", "revision", "epochs", "batch_size", "input_size", "seed"):
+        if config.get(key) != edition[key]:
+            problems.append(f"config.json {key} {config.get(key)!r}, declared {edition[key]!r}")
+    manifest_sha256 = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode("utf-8")).hexdigest()
+    if experiment.get("manifest_sha256") != manifest_sha256:
+        problems.append("trained on another split manifest")
+    if experiment.get("annotations_val_sha256") != coco_sha256:
+        problems.append("judged on other validation annotations")
+    if epochs != list(range(edition["epochs"])):
+        problems.append(f"history.jsonl does not hold epochs 0 to {edition['epochs'] - 1} once each")
+    if summary["training"].get("resumed") is not False:
+        problems.append("the run was resumed; a repeated run starts from the beginning")
+    if detections.get("threshold") != edition["threshold"]:
+        problems.append(f"val_detections.json threshold {detections.get('threshold')!r}, "
+                        f"declared {edition['threshold']!r}")
+    if detections.get("score_floor") != 0.0:
+        problems.append("val_detections.json does not keep every detection")
+    if [i["file"] for i in detections["images"]] != [r["file"] for r in manifest["images"] if r["split"] == "val"]:
+        problems.append("val_detections.json does not list each validation photo once, in manifest order")
+    if summary.get("test_look") != "skipped":
+        problems.append(f"test look {summary.get('test_look')!r}")
+    return problems
 
 
 def _executed_notebook(run_dir: Path, notebook: Path | None) -> Path | None:
@@ -169,8 +218,19 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
         result["artifacts"][name] = "match" if ok else "MISMATCH"
         if not ok:
             failed.append(f"{name} hash differs from run_summary.json")
-    manifest = json.loads((bn.DATA_DIR / "split_manifest.json").read_text(encoding="utf-8"))
-    recomputed = recompute(json.loads((run_dir / "val_detections.json").read_text(encoding="utf-8")), manifest)
+    split2 = bn.is_split2(variant)
+    manifest = json.loads(bn.data_file(variant, "split_manifest.json").read_text(encoding="utf-8"))
+    coco_bytes = bn.data_file(variant, "annotations_val.json").read_bytes()
+    detections = json.loads((run_dir / "val_detections.json").read_text(encoding="utf-8"))
+    if split2:
+        problems = split2_problems(run_dir, summary, detections, manifest, hashlib.sha256(coco_bytes).hexdigest(),
+                                   declaration)
+        result["split_v2_check"] = problems
+        failed += ["split v2 check: " + p for p in problems]
+        if any("each validation photo" in p for p in problems):  # nothing sound to recompute
+            result.update(verdict="FAILED", findings=failed)
+            return result
+    recomputed = recompute(detections, manifest, json.loads(coco_bytes))
     printed = {k: summary["validation"].get(k) for k in recomputed}
     result["recomputed_equal"] = _equal(recomputed, printed)
     if not result["recomputed_equal"]:
@@ -178,7 +238,11 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
         failed.append("recomputed numbers differ from the printed ones: " + ", ".join(diff))
     result["reload_check"] = reload_problems(run_dir, summary, manifest, declaration)
     failed += ["reload check: " + p for p in result["reload_check"]]
-    result["comparisons"] = compare(variant, summary)
+    if split2:
+        result["seed"] = bn.VARIANTS[variant]["seed"]
+        result["val_detections_sha256"] = kd.sha256_file(run_dir / "val_detections.json")
+        result["figures"] = "withheld until all six split v2 runs are verified (tools/compare_split_v2.py)"
+    result["comparisons"] = [] if split2 else compare(variant, summary)
     findings += [f"{c['metric']}: {c['kaggle']} vs recorded {c['recorded']} (tolerance {c['tolerance']})"
                  for c in result["comparisons"] if c["verdict"] == "OUTSIDE"]
     result["local_onnx_check"] = local_onnx_check(run_dir, manifest, declaration, images)
@@ -365,11 +429,12 @@ def main(argv: list[str] | None = None) -> int:
     declaration = json.loads(args.declaration.read_text(encoding="utf-8"))
     result = verify(args.run_dir, declaration, args.notebook, args.images, args.kernel_version, args.code_commit)
     short = declaration["variant"].removesuffix("-kaggle")
-    out = args.out or ROOT / "docs" / "kaggle-runs" / short / "verification.json"
+    split2 = bn.is_split2(declaration["variant"])
+    out = args.out or (split2_record(short) if split2 else ROOT / "docs" / "kaggle-runs" / short / "verification.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     if args.ledger:
-        append_ledger(args.ledger, _row(result, f"{short}/{out.name}"))
+        append_ledger(args.ledger, _row(result, f"{SPLIT2_RECORDS.name if split2 else short}/{out.name}"))
     print(json.dumps(result, indent=1))
     return 0 if result["verdict"] in VERIFIED_VERDICTS else 1
 

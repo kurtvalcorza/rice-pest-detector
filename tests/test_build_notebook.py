@@ -197,8 +197,9 @@ def test_check_all_checks_every_committed_notebook_and_fails_on_any_difference(m
     seen = []
     monkeypatch.setattr(bn, "check", lambda variant, revision=None: seen.append(variant) or [])
     assert bn.check_all() == 0
-    assert seen == [*bn.COLAB_VARIANTS, *bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS] and len(seen) == 14
-    assert "14 of 14 notebooks match" in capsys.readouterr().out
+    assert seen == [*bn.COLAB_VARIANTS, *bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS, *bn.SPLIT2_VARIANTS]
+    assert len(seen) == 20
+    assert "20 of 20 notebooks match" in capsys.readouterr().out
     monkeypatch.setattr(bn, "check", lambda variant, revision=None: ["x.ipynb"] if variant == "dfine-l-kaggle" else [])
     assert bn.check_all() == 1
 
@@ -254,18 +255,23 @@ def test_frozen_export_tool_is_the_one_every_declaration_records():
 
     import tools.build_notebook as bn
 
-    frozen = hashlib.sha256(bn._text_bytes(bn.EXPORT_ONNX)).hexdigest()
+    v2_tool = bn.SPLIT2_FROZEN / "tools" / "export_onnx.py"
+    v1, v2 = (hashlib.sha256(bn._text_bytes(p)).hexdigest() for p in (bn.EXPORT_ONNX, v2_tool))
     declarations = sorted((ROOT / "notebooks" / "kaggle").rglob("declaration.json"))
-    assert len(declarations) == 9  # 3 published editions and 6 seed runs
+    assert len(declarations) == 15  # 3 published editions, 6 seed runs and 6 split v2 runs
     for path in declarations:
-        assert json.loads(path.read_text(encoding="utf-8"))["embedded"]["tools/export_onnx.py"] == frozen, path
+        embedded = json.loads(path.read_text(encoding="utf-8"))["embedded"]
+        if "split-v2-runs" in path.parts:
+            assert embedded["notebooks/split-v2/tools/export_onnx.py"] == v2, path
+        else:
+            assert embedded["tools/export_onnx.py"] == v1, path
 
 
 def test_a_change_to_the_live_export_tool_changes_no_notebook_build(tmp_path: Path, monkeypatch):
     import tools.build_notebook as bn
 
     live = (ROOT / "tools" / "export_onnx.py").resolve()
-    variants = [*bn.COLAB_VARIANTS, *bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS]
+    variants = [*bn.COLAB_VARIANTS, *bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS, *bn.SPLIT2_VARIANTS]
     before = {v: bn.build(tmp_path / "before" / v / "nb.ipynb", variant=v).parent for v in variants}
     read_text, read_bytes = Path.read_text, Path.read_bytes
     monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: read_text(self, *a, **k)

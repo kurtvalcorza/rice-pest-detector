@@ -1,0 +1,275 @@
+"""The six split v2 runs: their notebooks, the checker's extra rules and the one-time comparison. No torch, no GPU."""
+
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+from collections import Counter
+
+import numpy as np
+import pytest
+
+pytest.importorskip("pycocotools")
+
+import tools.compare_split_v2 as cs
+import tools.verify_kaggle_run as vk
+from tools import build_notebook as bn
+from tools import kaggle_cells as kc
+from tools import kaggle_driver as kd
+
+FIRST = "r50v5-split2-seed20261229"
+
+
+@pytest.fixture(scope="module")
+def manifest():
+    return json.loads((bn.ROOT / "data" / "split_manifest.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def val(manifest):
+    return [r for r in manifest["images"] if r["split"] == "val"]
+
+
+@pytest.fixture(scope="module")
+def notebooks():
+    return {v: json.loads(bn.committed_path(v).read_bytes()) for v in bn.SPLIT2_VARIANTS}
+
+
+def _cells(nb):
+    return {c["id"]: "".join(c["source"]) for c in nb["cells"]}
+
+
+# ---------------------------------------------------------------- notebooks
+
+
+def test_three_fixed_seeds_for_each_of_two_models_in_run_order():
+    assert bn.SPLIT2_SEEDS == (20261229, 20261230, 20261231)
+    assert list(bn.SPLIT2_VARIANTS) == [f"{m}-split2-seed{s}" for s in bn.SPLIT2_SEEDS for m in ("r50v5", "rfdetr-m")]
+    used = {20261013, *bn.SEEDS}
+    assert not used & set(bn.SPLIT2_SEEDS)  # no seed whose result is already known
+    everything = bn.VARIANTS.values()
+    for key in ("title", "slug", "run", "file"):
+        counts = Counter(v[key] for v in everything if key in v)
+        assert all(counts[v[key]] == 1 for v in bn.SPLIT2_VARIANTS.values()), key
+
+
+def test_a_split_v2_run_changes_only_the_seed_and_the_split():
+    for name, v in bn.SPLIT2_VARIANTS.items():
+        edition, base = bn.kaggle_edition(name), bn.kaggle_edition(f"{v['source']}-kaggle")
+        assert (edition.pop("seed"), edition.pop("split")) == (v["seed"], 2)
+        assert edition.pop("split_sizes") == bn.SPLIT2_SIZES
+        assert {**edition, "variant": None} == {**base, "variant": None}
+        assert edition["threshold"] == 0.48 and bn.kernel_metadata(name)["is_private"] is True
+
+
+def test_the_notebooks_train_on_split_v2_and_never_evaluate_the_test_split(notebooks):
+    for name, nb in notebooks.items():
+        cells = _cells(nb)
+        assert "test-look" not in cells and "annotations_test" not in cells["data"]
+        assert bn.SPLIT2_DATA_COMMIT in cells["data"] and bn.DATA_COMMIT not in cells["data"]
+        for path in bn.SPLIT2_DATA:
+            assert hashlib.sha256(path.read_bytes()).hexdigest() in cells["data"], path.name
+        assert "'split_sizes': {'train': 4932, 'val': 253, 'test': 252}" in cells["paths"]
+        assert f"training seed {bn.VARIANTS[name]['seed']} and a per-epoch" in cells["fit-text"]
+        assert "no capture session is in two splits" in cells["problem"]
+        assert "families are independent" not in cells["problem"] and "split v2" in cells["interpret"]
+        table = json.loads((bn.committed_path(name).parent / "declaration.json").read_text(encoding="utf-8"))["embedded"]
+        assert not any("split-v1" in p or p == "tools/export_onnx.py" for p in table)
+
+
+def test_the_frozen_package_is_the_whole_package(notebooks):
+    frozen = {p.name for p in (bn.SPLIT2_FROZEN / "rice_pest_detector").glob("*.py")}
+    assert {"train.py", "metrics.py", "infer.py", "sessions.py", "__init__.py"} <= frozen
+    written = "\n".join(_cells(notebooks[FIRST]).values())
+    assert all(f"%%writefile {kc.WORK}/rice_pest_detector/{n}\n" in written for n in frozen)
+
+
+def test_the_driver_accepts_split_v2_only_with_the_wrapper(manifest, monkeypatch, tmp_path):
+    assert any("split sizes" in p for p in kd.validation_problems(manifest)[1])
+    monkeypatch.setattr(kd, "SPLIT_SIZES", bn.SPLIT2_SIZES)
+    assert kd.validation_problems(manifest)[1] == []
+
+    pytest.importorskip("torch")
+    (tmp_path / "edition.json").write_text(json.dumps({"seed": 20261229, "split_sizes": bn.SPLIT2_SIZES}))
+    (tmp_path / "kaggle_driver.py").write_text(
+        "import dataclasses\nSPLIT_SIZES = {'train': 4948}\n"
+        "@dataclasses.dataclass\nclass Cfg:\n    seed: int = 20261013\n"
+        "def train_config(edition):\n    return Cfg()\n"
+        "def main():\n    print('ran with', train_config({}).seed, SPLIT_SIZES['train'])\n    return 0\n")
+    (tmp_path / "seed_driver.py").write_text(kc.SPLIT2_DRIVER_SOURCE.split("\n", 1)[1])
+    out = subprocess.run([sys.executable, str(tmp_path / "seed_driver.py")], check=False, capture_output=True,
+                         text=True, timeout=300)
+    assert out.returncode == 0, out.stderr
+    assert "ran with 20261229 4932" in out.stdout
+
+
+# ---------------------------------------------------------------- checker
+
+
+@pytest.fixture(scope="module")
+def perfect(val):
+    """Detections equal to the labels, and the numbers the metric code gives for them on split v2."""
+    coco = json.loads((bn.ROOT / "data" / "annotations_val.json").read_text(encoding="utf-8"))
+    images = {i["id"]: {"image_id": i["id"], "file": i["file_name"], "detections": []} for i in coco["images"]}
+    for a in coco["annotations"]:
+        images[a["image_id"]]["detections"].append({"category_id": a["category_id"], "score": 0.9, "bbox": a["bbox"]})
+    dets = {"threshold": 0.48, "score_floor": 0.0, "images": list(images.values())}
+    return dets, vk.recompute(dets, {"images": val}, coco)
+
+
+@pytest.fixture
+def run(tmp_path, perfect, val, manifest):
+    """A complete, sound split v2 run folder as Kaggle would return it."""
+    dets, numbers = perfect
+    decl = json.loads((bn.committed_path(FIRST).parent / "declaration.json").read_text(encoding="utf-8"))
+    edition = bn.kaggle_edition(FIRST)
+    folder = tmp_path / "runs" / FIRST
+    folder.mkdir(parents=True)
+    shutil.copy(bn.committed_path(FIRST), folder / "executed.ipynb")
+    reload_check = {"photos": kd.RELOAD_PHOTOS, "detections_compared": 400, "max_score_diff": 1e-4, "min_iou": 0.999,
+                    **vk.RELOAD_TOLERANCES, "score_tolerance_enforced": True, "failures": [], "verdict": "PASS",
+                    "threshold": 0.48, "files": [r["file"] for r in val[:kd.RELOAD_PHOTOS]]}
+    experiment = {"manifest_sha256": hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest(),
+                  "annotations_val_sha256": kd.sha256_file(bn.ROOT / "data" / "annotations_val.json")}
+    files = {"val_detections.json": dets, "reload_check.json": reload_check, "val_metrics.json": {}, "best.json": {},
+             "export_record.json": {}, "reload_onnx_detections.json": {}, "predictions_val_sample.csv": {},
+             "best.pt": {}, "model.onnx": {},
+             "config.json": {**{k: edition[k] for k in ("base_model", "revision", "epochs", "batch_size",
+                                                        "input_size", "seed")}, "experiment": experiment}}
+    for name, body in files.items():
+        (folder / name).write_text(json.dumps(body), encoding="utf-8")
+    (folder / "history.jsonl").write_text("".join(json.dumps({"epoch": e}) + "\n" for e in range(40)))
+    summary = {"status": "PASS", "environment": {"lock_sha256": decl["lock"]["sha256"]},
+               "runtime": {"gpu": "Tesla T4"}, "durations_s": {"total": 25000}, "validation": numbers,
+               "training": {"best_epoch": 2, "best_val_map50_species": numbers["map50_species"], "resumed": False},
+               "artifacts": {n: {"sha256": kd.sha256_file(folder / n)} for n in vk.REQUIRED_ARTIFACTS},
+               "reload_check": {k: reload_check[k] for k in ("photos", "detections_compared", "verdict")},
+               "test_look": "skipped"}
+    (folder / "run_summary.json").write_text(json.dumps(summary))
+    return folder, decl
+
+
+def _change(path, change):
+    body = json.loads(path.read_text(encoding="utf-8"))
+    change(body)
+    path.write_text(json.dumps(body), encoding="utf-8")
+
+
+def test_a_sound_run_is_verified_and_its_figures_are_withheld(run, perfect):
+    folder, decl = run
+    result = vk.verify(folder, decl)
+    assert result["verdict"] == "VERIFIED-REMOTE", result["findings"]
+    assert result["seed"] == 20261229 and result["split_v2_check"] == [] and result["comparisons"] == []
+    assert result["val_detections_sha256"] == kd.sha256_file(folder / "val_detections.json")
+    text = json.dumps(result)
+    assert "withheld" in text and "count_accuracy" not in text and "map50" not in text
+
+
+@pytest.mark.parametrize("name, change, finding", [
+    ("config.json", lambda c: c.update(seed=20261013), "seed 20261013"),
+    ("config.json", lambda c: c.update(epochs=30), "epochs 30"),
+    ("config.json", lambda c: c["experiment"].update(manifest_sha256="0"), "another split manifest"),
+    ("config.json", lambda c: c["experiment"].update(annotations_val_sha256="0"), "other validation annotations"),
+    ("config.json", lambda c: c.pop("experiment"), "unreadable"),
+    ("run_summary.json", lambda s: s["training"].update(resumed=True), "resumed"),
+    ("run_summary.json", lambda s: s.update(test_look="ran (reproduction)"), "test look"),
+    ("val_detections.json", lambda d: d.update(score_floor=0.3), "every detection"),
+    ("val_detections.json", lambda d: d["images"].pop(), "each validation photo once"),
+    ("val_detections.json", lambda d: d["images"].append(d["images"][0]), "each validation photo once"),
+])
+def test_an_unsound_run_fails(run, name, change, finding):
+    folder, decl = run
+    _change(folder / name, change)
+    result = vk.verify(folder, decl)
+    assert result["verdict"] == "FAILED" and any(finding in f for f in result["findings"]), result["findings"]
+
+
+def test_a_run_that_stopped_early_or_used_another_threshold_fails(run):
+    folder, decl = run
+    lines = (folder / "history.jsonl").read_text().splitlines(keepends=True)
+    (folder / "history.jsonl").write_text("".join(lines[:-1]))
+    _change(folder / "val_detections.json", lambda d: d.update(threshold=0.5))
+    findings = " ".join(vk.verify(folder, decl)["findings"])
+    assert "epochs 0 to 39" in findings and "threshold 0.5, declared 0.48" in findings
+
+
+def test_the_record_goes_to_the_split_v2_folder_by_default(run, tmp_path, monkeypatch):
+    folder, _ = run
+    monkeypatch.setattr(vk, "SPLIT2_RECORDS", tmp_path / "records")
+    assert vk.main([str(folder), "--declaration", str(bn.committed_path(FIRST).parent / "declaration.json")]) == 0
+    assert json.loads(vk.split2_record(FIRST).read_text())["variant"] == FIRST
+
+
+# ---------------------------------------------------------------- comparison
+
+
+@pytest.fixture
+def six(tmp_path, perfect, monkeypatch):
+    """Six run folders with the same perfect detections, each with a passing record."""
+    monkeypatch.setattr(vk, "SPLIT2_RECORDS", tmp_path / "records")
+    (tmp_path / "records").mkdir()
+    for variant, v in bn.SPLIT2_VARIANTS.items():
+        path = tmp_path / "runs" / variant / "val_detections.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(perfect[0]))
+        vk.split2_record(variant).write_text(json.dumps(
+            {"variant": variant, "seed": v["seed"], "verdict": "VERIFIED", "val_detections_sha256": kd.sha256_file(path)}))
+    return tmp_path
+
+
+def test_nothing_is_shown_until_all_six_runs_are_verified(six, capsys):
+    args = ["--runs", str(six / "runs"), "--out", str(six / "comparison.json")]
+    last, first = list(bn.SPLIT2_VARIANTS)[-1], FIRST
+    record, detections = vk.split2_record(last), six / "runs" / first / "val_detections.json"
+    good_record, good_detections = record.read_text(), detections.read_text()
+    for spoil in (lambda: record.unlink(), lambda: _change(record, lambda r: r.update(verdict="FAILED")),
+                  lambda: _change(record, lambda r: r.update(seed=1)),
+                  lambda: detections.write_text(good_detections + " ")):
+        spoil()
+        with pytest.raises(SystemExit, match="no figure is shown"):
+            cs.main(args)
+        assert capsys.readouterr().out == "" and not (six / "comparison.json").exists()
+        record.write_text(good_record)
+        detections.write_text(good_detections)
+    assert cs.main(args) == 0
+    result = json.loads((six / "comparison.json").read_text())
+    assert [r["variant"] for r in result["runs"]] == list(bn.SPLIT2_VARIANTS)
+    assert result["j1"]["mean_count_accuracy"] == 1.0 and result["j5"]["mean"] == 0.0
+    assert (result["photos"], result["sessions"], result["j5"]["df"]) == (253, 45, 44)
+    assert ".jpg" not in json.dumps(result)  # no photo names in the public record
+
+
+def test_out_of_fold_keeps_a_session_in_one_fold_and_never_uses_a_photo_to_choose_its_own_threshold(monkeypatch):
+    sessions = [f"s{i // 3}" for i in range(30)]
+    images = [{"refs": {"RBB": 1, "WSB": 0}, "dets": [{"class_id": 0, "score": 0.4}], "id": i} for i in range(30)]
+    seen = []
+    monkeypatch.setattr(cs, "choose_threshold", lambda train, grid: seen.append({im["id"] for im in train}) or (0.3, []))
+    right, thresholds = cs.out_of_fold(images, sessions)
+    assert right.tolist() == [1.0] * 30 and thresholds == [0.3] * 5
+    held = [set(range(30)) - s for s in seen]
+    assert sorted(i for h in held for i in h) == list(range(30))
+    assert all(len({sessions[i] for i in h} & {sessions[i] for i in s}) == 0 for h, s in zip(held, seen, strict=True))
+
+
+def test_the_interval_is_the_paired_t_interval_when_every_photo_is_its_own_session():
+    from scipy.stats import t
+
+    diff = np.array([0.0, 1.0, -1 / 3, 1 / 3, 0.0, 2 / 3])
+    got = cs.clustered_interval(diff, [f"s{i}" for i in range(6)])
+    half = t.ppf(0.975, 5) * diff.std(ddof=1) / 6 ** 0.5
+    assert got["df"] == 5 and got["low"] == pytest.approx(diff.mean() - half) and got["high"] == pytest.approx(diff.mean() + half)
+    wide = cs.clustered_interval(np.repeat(diff, 4), [f"s{i}" for i in range(6) for _ in range(4)])
+    assert wide["high"] == pytest.approx(got["high"])  # four copies of a photo in one session add no information
+
+
+@pytest.mark.parametrize("mean, reading", [(0.79, "as predicted"), (0.804, "as predicted"), (0.807, "undecided"),
+                                           (0.81, "refuted"), (0.9, "refuted")])
+def test_j1_is_read_by_the_rule_written_before_the_runs(mean, reading):
+    assert cs.j1_reading(mean) == reading
+
+
+def test_j5_never_reads_an_interval_with_zero_as_equal():
+    assert "not shown to differ" in cs.j5_reading({"low": -0.02, "high": 0.03})
+    assert cs.j5_reading({"low": 0.01, "high": 0.03}).startswith("r50-v5")
+    assert cs.j5_reading({"low": -0.03, "high": -0.01}).startswith("RF-DETR-M")

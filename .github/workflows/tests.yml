@@ -55,8 +55,8 @@ jobs:
           ONEDNN_MAX_CPU_ISA: AVX2
         run: python -m pytest -q --durations=5 tests/test_pipeline_smoke.py
 
-      # Every committed notebook (five Colab, three Kaggle editions with their metadata and declaration) must
-      # match a fresh build from the generator, each with its variant's own base-model revision.
+      # Every committed notebook (five Colab, the Kaggle editions, seed runs and split v2 runs with their metadata and
+      # declaration) must match a fresh build from the generator, each with its variant's own base-model revision.
       - name: Check the generated notebooks
         run: python tools/build_notebook.py --check-all
 
