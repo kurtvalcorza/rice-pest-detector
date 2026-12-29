@@ -1,6 +1,6 @@
 # Dataset card: <dataset name>
 
-Spec: dataset-card SPEC.md 0.2. Fill every MUST section; write "none known" rather than leaving one empty.
+Spec: dataset-card SPEC.md 0.5. Fill every MUST section; write "none known" rather than leaving one empty.
 
 ## Identity and version (DC1)
 
@@ -28,9 +28,13 @@ Spec: dataset-card SPEC.md 0.2. Fill every MUST section; write "none known" rath
 
 ## Collection protocol (DC3)
 
+- Input usability (files checked of total, how drawn, expertise, criteria, share failing per class or range; or "not checked yet"):
+- Difficulty mix (count per level and split; or "not recorded"):
+
 ## Units and counts (DC4)
 
 - Independent unit:
+- Shared origin (could two units come from one source? how checked, units merged; or "records cannot tell"):
 - Minimum units per class:
 - Classes dropped:
 
@@ -44,6 +48,13 @@ Spec: dataset-card SPEC.md 0.2. Fill every MUST section; write "none known" rath
 - Annotations per item:
 - Annotator expertise (kind, not names):
 - Machine-annotation tools (tool, version, labels touched; or "none"):
+- Labels shaped by an earlier decision (which model, rule or person; units touched; kinds of unit with no outcome; or "none"):
+- Generated text (or "none"):
+  - Generating model, revision, sampling settings, where the prompt is kept:
+  - Generated from (and whether that source used evaluation images):
+  - SHA-256 of the original and generated files (covered by the DC1 hash? if not, a DC8 gap):
+  - Human check (items checked of total, how drawn, expertise, criteria, number and kinds of errors):
+  - Score with original text vs generated text, and the split (or "no comparison yet"):
 
 | Date | Change | Units affected | Why |
 | :-- | :-- | --: | :-- |
@@ -51,6 +62,10 @@ Spec: dataset-card SPEC.md 0.2. Fill every MUST section; write "none known" rath
 ## Splits and leakage guards (DC6)
 
 - Temporal ordering (does any training unit post-date a test unit? how is it guarded?):
+- Moment the answer is given in use:
+
+| Input or family of inputs | When its value is known in use | Corrected later? Which value was kept? | Known in time? |
+| :-- | :-- | :-- | :-- |
 
 ## Known confounds (DC7)
 

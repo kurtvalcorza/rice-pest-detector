@@ -5,7 +5,7 @@ description: Gives an ML repo a cheap CPU-only CI job that proves the pipeline s
 
 # ML CI smoke test
 
-Copied from the ml-ci-smoke skill at agent-workspace ed0724d, cleaned for this public repository.
+Copied from the ml-ci-smoke skill at agent-workspace bd7e2f9, cleaned for this public repository.
 
 A rented GPU session is the expensive place to find out that a refactor broke the data loader. This skill moves that discovery to a free CPU runner: on every push the job builds a synthetic dataset, runs the project's own manifest builder, trains for a few tiny epochs, exports, and checks that the export matches the PyTorch model. It proves the pipeline runs and learns on easy synthetic classes. It says nothing about accuracy on real data.
 
@@ -45,19 +45,15 @@ Done when the project's manifest builder accepts the generated tree with every s
 
 Start from this repository's `tests/test_pipeline_smoke.py`. Keep its order and add the learning check: generate, build manifest, train tiny, check that it learned, export, check parity and the export's manifest. That file has the learning check: it trains a tiny model for 30 epochs on large synthetic boxes and asserts a validation mAP50 of at least 0.5, which shuffled labels (0.26) and a learning rate of 0 (0.00) do not reach. Assert on facts the pipeline writes (history epochs, a parity verdict, class names in the sidecar).
 
-A run that executes can still be wrong. A wrong label mapping crashes nothing and gives worse numbers. Wrong labels and wrong preprocessing are among the most reported faults in deep learning code (Humbatova et al. 2020, arXiv:1910.11015), and silent bugs give wrong behaviour without a crash (Tambon et al. 2021, arXiv:2112.13314). So the test also asserts that the seeded run learns something:
+A run that executes can still be wrong, so the test also asserts that the seeded run learns something:
 
 1. The training loss is finite and lower at the last epoch than at the first.
-2. Accuracy on the validation split is well above chance. The classes differ by colour, so a working pipeline reaches it; write the threshold in the test before the first run.
-3. No weight is NaN or inf, in the last epoch's checkpoint as well as the best one.
+2. Accuracy on the validation split is well above chance. The classes differ by colour, so a working pipeline reaches it; write the threshold in the test before the first run. This is the check that matters: with shuffled labels the loss can still fall, so only the accuracy check fails.
+3. No weight is NaN or inf, in the last epoch's checkpoint as well as the best one. If the project saves only the best checkpoint, say in the test that its weight check covers that epoch only.
 
-Finite weights show that no NaN or inf reached the weights. They do not show that no gradient was NaN or inf: gradient clipping, a skipped optimiser step or a frozen layer can hide one. The best checkpoint can come from an early epoch, so check the last epoch's weights too, or a divergence after the best epoch passes unseen. If the project's fit() saves only the best checkpoint, the finite-loss check in 1 is what covers the later epochs; say so in the test, since its weight check then covers the best epoch only.
+Fix the seed and pick settings that learn in a few epochs; training the head only, at a raised learning rate, is one way.
 
-Fix the seed and pick settings that learn in a few epochs; training the head only, at a raised learning rate, is one way. Accuracy is the check that matters: with the labels shuffled the loss can still fall, so the accuracy check is the one that fails. This check does not catch a normalisation that training and serving share, since colour-separable classes are likely to train under any normalisation (inferred, not tested here); the train/serve preprocessing rule in verifier-pass `INTEGRITY.md` covers a mismatch between them.
-
-The parity check covers what this run trains: a small model, FP32, on a CPU runner. It says nothing about the real architecture, FP16 or the phone or browser runtime. Conversion faults follow operator sequences (Jajal et al. 2023, arXiv:2303.17708), so a different model can convert differently. Check the shipped model on its device at release.
-
-Put plainly: the smoke job's export-parity check runs on a tiny synthetic model on CPU. A pass shows that the export path works. It does not show that the real architecture, the shipped precision or the deployment runtime keeps parity. That is the job of release-gate RG6, run on the shipped weights, which records the runtime, precision, device and the hash of the weights it ran on ([release-gate SPEC.md](../release-gate/SPEC.md), RG6).
+The export-parity check runs on a tiny synthetic model on CPU. A pass shows that the export path works. It says nothing about the real architecture, the shipped precision or the phone or browser runtime: that is release-gate RG6, run on the shipped weights ([release-gate SPEC.md](../release-gate/SPEC.md), RG6). [RATIONALE.md](RATIONALE.md) gives the reasons and what these checks miss.
 
 Done when the test passes locally on CPU, fails when one of the four entry points is broken on purpose (plant the fault, see it fail, restore), and fails when the training labels are shuffled or the learning rate is 0.
 
@@ -69,15 +65,26 @@ Done when the workflow file passes this skill's template checks (every `uses:` p
 
 ### 5. Keep it under about 5 minutes
 
-The budget is a target, not a measured figure: measure the first real CI run and record it. A hosted 2-vCPU runner is slower than a desktop CPU. `torch.set_num_threads(2)` may not cap CPU use (ONNX Runtime can run threads of its own), so do not count on two threads to bound a shared runner. Levers: the smallest model in the roster, input size 64, a few groups per class with a few images each and a few epochs, `num_workers=0`, two threads, no pretrained weights, the uv cache. The workflow's `timeout-minutes: 15` stops a hung loop.
+The budget is a target: measure the first real CI run and record it ([one local measurement](RATIONALE.md#one-measurement)). Levers: the smallest model in the roster, input size 64, a few groups per class with a few images each and a few epochs, `num_workers=0`, two threads, no pretrained weights, the uv cache. The workflow's `timeout-minutes: 15` stops a hung loop.
 
 Done when the first run's duration is recorded in the project and is under the target, or the overrun is reported with its slowest step.
 
-### 6. Pick the pilot with the owner
+### 6. Build every declared target
 
-Which repository gets the job first is the owner's call. Check that its CI can run at all (Actions enabled, billing working) before pushing. Ask by multiple choice, with the trade-offs.
+The smoke job covers Python. A project that ships an app declares more targets: Android, Windows, a browser. List every one its README, requirements record or release notes name, and give each either:
 
-Done when the owner has picked the pilot repo.
+- a CI job that builds it, on a runner that can (a Windows app needs a Windows runner), or
+- a written exemption in the project's decision log: the reason, who checks the build by hand, and when it was last checked.
+
+A target that is shipped but in neither list is a finding. If nobody will build it or check it, stop declaring it.
+
+Done when every declared target has a build job or a dated exemption.
+
+### 7. Agree where it runs, and see it run
+
+Which repository gets the job first is the owner's call; ask by multiple choice, with the trade-offs. Then open the first run. A job can show as failed without having started, for example when account billing stops it: that run checked nothing, in either direction. Until a runner is available, run the same commands by hand and record them.
+
+Done when one run has started, finished and passed, or the reason it cannot start is reported.
 
 ## How it fits with the other skills
 

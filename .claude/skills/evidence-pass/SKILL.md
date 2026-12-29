@@ -5,7 +5,7 @@ description: Checks whether what a project says about its data and models is sup
 
 # Evidence pass
 
-Copied from the evidence-pass skill at agent-workspace ed0724d, cleaned for this public repository.
+Copied from the evidence-pass skill at agent-workspace bd7e2f9, cleaned for this public repository.
 
 The `verifier-pass` skill checks that code follows its rules. This skill checks the other half: whether what the project says about its data and models is true. Code can be correct and a claim built on it still be wrong. Worked example: this repository's `docs/evidence-register.md`, which grades twelve claims about the data and the three published models (J1 to J12).
 
@@ -44,7 +44,7 @@ Done when every claim has a consequence. Show the owner the list and ask by mult
 
 ### 2. Trace each claim to its record, and recompute it
 
-For each claim the owner chose, find the committed record behind its figure: file and key, the commit that produced it, the split, the number of independent units and the seeds. Then recompute the figure from the record with a short script kept outside the repo. Reading a figure is not verifying it.
+For each claim the owner chose, find the committed record behind its figure: file and key, the commit that produced it, the split, the number of independent units and the seeds. Then recompute the figure from the record with a short script kept outside the repo. Reading a figure is not verifying it. Running the evaluation again is a separate check with its own rules ([ml-lifecycle](../ml-lifecycle/RULES.md#rerunning-an-evaluation)); inside an evidence pass it is a step 4 check, so it needs the owner's yes and never runs on a locked test split.
 
 - A figure with no record is level 0.
 - A figure that does not match its record is a finding. Report it; do not reconcile it.
@@ -61,13 +61,14 @@ Go through the table for each claim. Say which threats apply, which were checked
 | Leakage | Could one unit, or two near-copies, sit on both sides of a split? Could captures from the same day or session, or of the same specimen or person, sit on both sides? Kapoor & Narayanan 2023 name this nonindependence between training and test samples as type L3.2 |
 | Preprocessing fitted on test | Did any fitted step see test units: normalisation statistics, feature selection, a vocabulary, class balancing, an augmentation policy tuned on results? Each must be fitted on training units only (Kapoor & Narayanan 2023, arXiv:2207.07048, leakage types L1.2 and L1.3) |
 | Temporal leakage | Does any training unit post-date the test units? A claim about later use needs a test period after the training period. Kapoor & Narayanan 2023 name temporal leakage as type L3.1 |
+| Input not known in time | Is every input known when the answer is given in use, as it stood then (dataset-card DC6)? Were answers given after the event counted? In one check of a hospital alert, counting scores from up to 3 hours after onset moved the AUC from 0.63 to 0.80 (Wong et al. 2021, DOI 10.1001/jamainternmed.2021.2626). Kapoor & Narayanan 2023 name inputs that are not legitimate as type L2 |
 | Selection on the same data | Was the model, epoch or threshold chosen on the split the figure comes from? |
 | Confound | Is any recorded variable (device, operator, date, site, batch) linked to the label? Measure the link and store the measurement. Then test whether the model uses it. Report a confound-only baseline (a model given only the confound), and beside it either per-class or balanced metrics within each level that holds several classes, or an evaluation where the link between confound and label is broken (one level held out, or a subset in which every level of the confound has the same class balance, so the confound no longer predicts the label). Overall accuracy at each level is not enough: when each level is nearly all one class, a model that reads only the confound scores well at every level. A model can score well on a cue that is linked to the label in this data and fail where the link breaks; Geirhos et al. 2020 (arXiv:2004.07780) call this shortcut learning |
-| Seed noise | How far does the figure move when only the seed changes? One seed cannot say. When two models or settings are compared, were the runs paired (same seeds, same folds or splits), with at least three seeds per arm? Judge the paired differences, not the two means: report the interval on the paired difference, or the probability that one beats the other with a percentile-bootstrap interval (Bouthillier et al. 2021, arXiv:2103.03098, who also advise varying the split, not only the seed). The gain is stable only if that interval excludes zero, or the probability reaches the threshold named before the runs and the lower end of its interval is above 0.5; with fewer than six pairs, level 1 at most (see ml-lifecycle rule 4) |
+| Seed noise | How far does the figure move when only the seed changes? One seed cannot say. When two models or settings are compared, were the runs paired (same seeds, same folds or splits), with at least three seeds per arm? Judge the paired differences, not the two means, by [ml-lifecycle's search rule 4](../ml-lifecycle/RULES.md#hyperparameter-search), whether or not there was a search: it says which intervals to use, how ties count, their limits and when a gain is stable. Until that rule calls the gain stable, or with fewer than six pairs, level 1 at most. Bouthillier et al. 2021 (arXiv:2103.03098) also advise varying the split, not only the seed |
 | Small sample | What is the interval on the count of independent units? Would the claim survive its lower end? Are two models compared on the same units, or images nested in specimens or sessions? Step 4 names the procedure for each case |
 | Many comparisons | How many models, subsets or metrics were looked at before this one was reported? Correct for them, or label the comparison exploratory, as step 4 says |
 | Search over settings | Did a hyperparameter search pick this setting? How many trials ran (pruned and failed ones too), was the search space written down before the first trial, were trials scored on grouped folds, and was the winner compared with the default on paired runs? Is the search's best fold mean quoted as performance? It must not be: it is optimistically biased (Cawley & Talbot 2010, JMLR 11:2079-2107; Varma & Simon 2006, DOI 10.1186/1471-2105-7-91). A setting picked from many trials and not compared on paired runs goes no higher than level 1 (ml-lifecycle, "Hyperparameter search") |
-| Proxy mismatch | Was the figure measured on the thing that ships, or on a stand-in (a probe head, a synthetic input, another device)? |
+| Proxy mismatch | Was the figure measured on the thing that ships, or on a stand-in (a probe head, a synthetic input, another device)? Does the target stand for what the claim is about, or only for something easier to record (requirements-record RQ10)? |
 | Post-hoc rules | Was any rule, gate or tie-break changed after results were seen? Is it labelled so? |
 
 REFORMS mapping. The REFORMS reporting checklist (Kapoor et al. 2023, arXiv:2308.07832: 32 items in 8 modules) covers the same ground for ML-based science. Where a report must follow it, each threat line answers these items:
@@ -75,6 +76,7 @@ REFORMS mapping. The REFORMS reporting checklist (Kapoor et al. 2023, arXiv:2308
 - Leakage: 6b (dependencies or duplicates between datasets).
 - Preprocessing fitted on test: 6a (train-test separation, which names normalising before the split and oversampling before the split) and 4c (data transformations).
 - Temporal leakage: 6b (its time-series case: a random split gives training data from the future).
+- Input not known in time: 6c (feature legitimacy).
 - Selection on the same data: 5c (evaluation method) and 5d (model selection).
 - Confound: 8a (external validity, which raises shortcut learning). 6c (feature legitimacy) applies only when the confound is itself a model input.
 - Seed noise: 7b (uncertainty, including randomness in training).
