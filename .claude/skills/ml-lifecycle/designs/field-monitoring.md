@@ -1,6 +1,6 @@
 # Field monitoring design (draft)
 
-Copied from the ml-lifecycle skill's field monitoring design at agent-workspace ed0724d, cleaned for this public repository. The original applied the method to another project's app; that application is left out here, and only the method is kept. This repository's own application of it is `docs/designs/field-monitoring.md`.
+Copied from the ml-lifecycle skill's field monitoring design at agent-workspace bd7e2f9, cleaned for this public repository. The original applied the method to another project's app; that application is left out here, and only the method is kept. This repository's own application of it is `docs/designs/field-monitoring.md`.
 
 Status: design only. Nothing in this document is built into any app. Every decision it asks for belongs to the project owner, and to the data owner for anything its terms govern.
 
@@ -43,7 +43,7 @@ All signals are counts or histograms over a reporting window, computed on the de
 | Session count (a session is a run of uses on one device with no gap over 30 minutes) | The unit the section 6 tests count; how many independent occasions a window holds | Low: a count, derived from the record times on the device; only the count leaves it. Small counts show how busy one user was; the small-cell rule applies. |
 | Model age: weeks since the release was approved (release-gate RG13 `date`) and since the newest photo in its dataset version was taken (dataset-card DC2 dates); share of uses on a model older than the newest release | Staleness: the field has moved on from the data the model learned; old releases still in use | Low. It can be worked out at the receiver from the model fields and the release record, so the device needs no new field. |
 
-Output-side and input-side signals. The outcome, confidence and class histograms read the model's outputs. Shift detection on a model's soft outputs "works well across a wide variety of shifts" (Rabanser et al. 2019, arXiv:1810.11953), so they stay the main signals. Sharpness, image size, brightness and device model read the photo itself. They can point to a cause, such as a camera or lighting change, that an output shift alone does not name; that is inferred, not from a source. The ML Test Score asks a team to know when a model is too stale (Breck et al. 2017, Monitor 4); model age is the cheapest form of that check.
+Output-side and input-side signals. The outcome, confidence and class histograms read the model's outputs. Shift detection on a model's soft outputs "works well across a wide variety of shifts" (Rabanser et al. 2019, arXiv:1810.11953), so they stay the main signals. Sharpness, image size, brightness and device model read the photo itself. They can point to a cause, such as a camera or lighting change, that an output shift alone does not name; that is inferred, not from a source. The ML Test Score asks a team to know when a model is too stale (Breck et al. 2017, DOI 10.1109/BigData.2017.8258038, Monitor 4); model age is the cheapest form of that check.
 
 ## 4. Privacy options
 

@@ -134,6 +134,27 @@ A TLA+ or Quint model proves the design, not the code. Bridge them:
 - Write a Hypothesis stateful test (`RuleBasedStateMachine`) with one `@rule` per model action and one `@invariant` per model invariant, run against the real code. Plant the bug the model already catches (drop a lock, skip a retry check); the stateful test must catch it too. Derandomise the search by default so CI repeats, and let an environment variable run that many random sequences instead.
 - Test crash consistency by failing at each write step: patch the write, rename or commit call to raise on its k-th call, for every k. After each failure, a reader must see the old state or the new one, never a mix. A safe file write is temp file in the same folder, `fsync`, then `os.replace`. Plant a plain overwrite in its place.
 
+### Model inputs
+
+For a project that trains a model and serves it somewhere else (an export, an app, a browser).
+
+| Rule | Check | Plant |
+| :--- | :--- | :--- |
+| Serving prepares an input the same way training does | A property test: for random images (random sizes, RGB and BGR sources, each EXIF orientation tag), the deployed preprocessing and the training transform with augmentation off give the same tensor within a tolerance the rule states. Cover resize, normalisation mean and std, colour order and EXIF orientation. When serving is in another language, save the training transform's tensors for a fixed image set and compare the serving code against those files | Swap the mean and std; swap RGB and BGR; drop the EXIF rotation. Each must fail the test |
+
+Missing or wrong preprocessing is among the most frequent faults in deep learning code (Humbatova et al. 2020, arXiv:1910.11015), and data preparation is the most bug-prone stage (Islam et al. 2019, arXiv:1906.01388). Such faults crash nothing, and ML implementation errors can go unnoticed because their symptoms look like noisy data or poor optimisation (Selsam et al. 2017, arXiv:1706.08605). A smoke run on synthetic data does not catch them, so the rule has to.
+
+### Tooling code
+
+For a project whose `tools/` or `scripts/` folder writes records, exports models or decides anything. Such folders grow past the package they serve, without its checks.
+
+| Rule | Check | Plant |
+| :--- | :--- | :--- |
+| Scripts that write a record or a release file are type-checked like the package | The type checker's configured paths include the folder; list any excluded file with its reason | Pass a `str` where a tool's function takes a `Path`; the type check in CI must fail |
+| Tools import the installed package, not a patched path | Install the project (`pip install -e .` or `uv sync`) and share helpers through a real package. `git grep -n "sys.path" -- tools scripts` returns only listed exceptions, such as a file that must run alone in a notebook | Add a `sys.path.insert` to a tool; the check must flag it |
+
+A large folder need not be fixed at once: record today's count, fail when it rises, and lower it as files are touched.
+
 ### Other languages and inputs
 
 | Need | Tool |

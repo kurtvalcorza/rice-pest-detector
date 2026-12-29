@@ -70,18 +70,26 @@ Fields (SPEC.md holds the full text; RG numbers match):
                                    gate). Manual gate: met, by, date. Fails when a blocking gate has no result or
                                    misses (the figure its basis names, in its direction), an id is unknown, a split
                                    differs, value lies outside interval, or read_on is before the gate's fixed_date
-                                   (equal warns); a non-blocking miss warns. Optional source on either result: a
+                                   (equal warns); a non-blocking gate that misses or has no
+                                   result warns, and so does an interval with no width on a ci_ gate. Optional source on either result: a
                                    file under the root (relative, no ..), on a metric result optionally #/json/pointer
                                    to a number equal to value; fails when malformed, missing or unequal, or when a
                                    manual result has a pointer; never warned when absent. With RG16, RG14's floor
                                    must match a snapshot gate (op >=, metric, split, threshold = minimum)
-    RG18   valid_for               optional, noted when missing: tested_on, not_tested and ends_when, each a list of
-                                   non-empty strings; only not_tested may be empty. Fails when malformed. check does
-                                   not judge what the entries say
+    RG18   valid_for               warned when missing at review, failed at publish: tested_on, not_tested and
+                                   ends_when, each a list of non-empty strings; only not_tested may be empty; and
+                                   field_trial, the result on independent data: path, commit and date like RG8, or
+                                   none with the reason there is none (always warned, and
+                                   not_tested must then name what that leaves untested). The path may not be the
+                                   record, the requirements record, the dataset card, the
+                                   model card, the reliability diagram, the signature bundle
+                                   or a shipped weight. field_trial missing: warned at
+                                   review, failed at publish. Fails when malformed. check does not judge what the
+                                   entries say
 
 Local paths are relative to --root (default: the folder holding release.json). Each must name a file, not a
 directory, and stay under the root once resolved; "../x" and every absolute path fail, so the release can move.
-A file:// URL is a local path and follows the same rules. Any other URL is not checked and is reported as such.
+A file:// URL is absolute, so it fails too. Any other URL is not checked and is reported as such.
 
 `check` prints warnings as "warning: ..." lines; a warning never changes the exit code.
 
@@ -101,7 +109,6 @@ import sys
 import tomllib
 from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
-from urllib.parse import unquote, urlsplit
 
 SCHEMA_VERSION = 2
 ACCEPTED_SCHEMA = (1, 2)
@@ -140,7 +147,8 @@ KEYS = {
     "quality_floor": {"metric", "minimum", "value", "split", "look"},
     "signature": {"bundle", "tool", "identity", "identity_provider"},
     "requirements": {"path", "gates"},
-    "valid_for": {"tested_on", "not_tested", "ends_when"},
+    "valid_for": {"tested_on", "not_tested", "ends_when", "field_trial"},
+    "valid_for.field_trial": {"path", "commit", "date"},
     # RG17: a metric gate's result and a manual gate's result take different keys.
     "gate_results_metric": {"gate", "value", "split", "read_on", "look", "interval", "source"},
     "gate_results_manual": {"gate", "met", "by", "date", "source"},
@@ -592,8 +600,9 @@ class _Checker:
     def fail(self, message: str) -> None:
         self.problems.append(message)
 
-    def keys(self, where: str, value: dict, allowed: set[str]) -> None:
-        if "not_applicable" in value:
+    def keys(self, where: str, value: dict, allowed: set[str], optional: bool = False) -> None:
+        """Unknown fields fail. Only an `optional` item (RG6, RG7) takes not_applicable, which then stands alone."""
+        if optional and "not_applicable" in value:
             extra = set(value) - {"not_applicable"}
             if extra:
                 self.fail(f"{where}: unknown field(s) beside not_applicable: {', '.join(sorted(extra))}")
@@ -605,14 +614,14 @@ class _Checker:
         """The file `value` names under the root, or None (missing, URL, refused or absent; problems noted).
 
         Every local path must be relative, stay under the root once resolved and name a file, so the file travels
-        with the release. A file:// URL is a local path; any other URL is noted as not checked."""
+        with the release. A file:// URL fails, since it is absolute; any other URL is noted as not checked."""
         if not _text(value):
             return None
         assert isinstance(value, str)
         if FILE_URL.match(value):
-            parts = urlsplit(value)
-            value = unquote(parts.netloc + parts.path)
-        elif URL.match(value):
+            self.fail(f"{field}: {value} is a file:// URL, which is absolute; write a path relative to the root")
+            return None
+        if URL.match(value):
             self.notes.append(f"{field}: {value} is a URL, not checked")
             return None
         if _absolute(value):
@@ -877,14 +886,14 @@ class _Checker:
                 self.fail(f"quality_floor.look: {look!r} is not a positive integer (the test-look ledger entry)")
 
     def valid_for(self) -> None:
-        """RG18: optional, noted when missing. The conditions the results were measured under, the intended ones
-        nothing measured, and what makes the results stop applying."""
+        """RG18: warned when missing at review, failed at publish. The conditions the results were measured under, the
+        intended ones nothing measured, what makes the results stop applying, and the test on independent data."""
         if "valid_for" not in self.record:
-            self.notes.append("valid_for: none recorded, so the release does not say where its results hold")
+            self.missing("valid_for: missing, so the release does not say where its results hold or what was not tested")
             return
         scope = self.record.get("valid_for")
         if not isinstance(scope, dict):
-            self.fail("valid_for: must be an object with tested_on, not_tested and ends_when")
+            self.fail("valid_for: must be an object with tested_on, not_tested, ends_when and field_trial")
             return
         self.keys("valid_for", scope, KEYS["valid_for"])
         for key in ("tested_on", "not_tested", "ends_when"):
@@ -893,6 +902,68 @@ class _Checker:
                 self.fail(f"valid_for.{key}: missing or not a list of non-empty strings")
             elif not entries and key != "not_tested":
                 self.fail(f"valid_for.{key}: is empty")
+        self.field_trial(scope)
+
+    def field_trial(self, scope: dict) -> None:
+        """RG18 field_trial: a pointer to the result on independent data, or the reason there is none."""
+        where = "valid_for.field_trial"
+        if "field_trial" not in scope:
+            self.missing(f"{where}: missing; point to the field-trial record, or write none with the reason")
+            return
+        trial = scope["field_trial"]
+        if isinstance(trial, dict) and "none" in trial:
+            if set(trial) != {"none"}:
+                self.fail(f"{where}: none stands alone, with no other field beside it")
+            elif not _text(trial["none"]):
+                self.fail(f"{where}.none: missing the reason")
+            else:
+                if scope.get("not_tested") == []:
+                    self.fail("valid_for.not_tested: is empty, but field_trial says there is no result on independent data")
+                self.warnings.append(f"{where}: no result on independent data ({trial['none'].strip()})")
+            return
+        if not isinstance(trial, dict):
+            self.fail(f"{where}: must be an object with path, commit and date, or none with the reason")
+            return
+        self.pointer_value(where, trial)
+        self.trial_is_its_own_file(f"{where}.path", trial.get("path"))
+
+    def trial_is_its_own_file(self, field: str, value: object) -> None:
+        """The pointer must name a trial record, not a file the release already holds for another purpose."""
+        full = self._local_file(value)
+        if full is None:
+            return
+        weights, dataset = self.record.get("weights"), self.record.get("dataset")
+        signature, requirements = self.record.get("signature"), self.record.get("requirements")
+        calibration = self.record.get("calibration")
+        others = [("the model card", self.record.get("model_card")),
+                  ("the signature bundle", signature.get("bundle") if isinstance(signature, dict) else None),
+                  ("the requirements record", requirements.get("path") if isinstance(requirements, dict) else None),
+                  ("the reliability diagram", calibration.get("reliability_diagram")
+                   if isinstance(calibration, dict) else None),
+                  ("the dataset card", dataset.get("card") if isinstance(dataset, dict) else None)]
+        others += [("a shipped weight", w.get("path")) for w in (weights if isinstance(weights, list) else [])
+                   if isinstance(w, dict)]
+        taken = {self._local_file(path): name for name, path in others}
+        taken[self.record_path.resolve()] = "the release record"
+        if full in taken:
+            self.fail(f"{field}: {value} is {taken[full]}, not a field-trial record")
+
+    def _local_file(self, value: object) -> Path | None:
+        """Where a local path points, for comparing two of them; None for anything else. Reports nothing: `local`
+        already reports a bad path."""
+        if not _text(value) or URL.match(str(value)):
+            return None
+        try:
+            return (self.root / str(value)).resolve()
+        except (OSError, RuntimeError, ValueError):
+            return None
+
+    def missing(self, message: str) -> None:
+        """An item a release may lack while under review, but not when published."""
+        if self.stage == "publish":
+            self.fail(message)
+        else:
+            self.warnings.append(message)
 
     def requirements(self) -> dict[str, dict]:
         """RG16: a snapshot of the requirements record's gates, warned when missing at review and failed at publish.
@@ -901,10 +972,7 @@ class _Checker:
         if "requirements" not in self.record:
             message = ("requirements: missing; link the project's requirements record and paste the gates "
                        "`requirements.py fixed` prints, so each gate's fixed date travels with the release")
-            if self.stage == "publish":
-                self.fail(message)
-            else:
-                self.warnings.append(message)
+            self.missing(message)
             return {}
         req = self.record.get("requirements")
         if not isinstance(req, dict):
@@ -1067,8 +1135,12 @@ class _Checker:
             if "source" in entry:
                 self._result_source(label, entry, metric=gate.get("kind") != "manual")
         for gate_id, gate in gates.items():
-            if gate.get("blocking") is True and gate_id not in seen:
+            if gate_id in seen:
+                continue
+            if gate.get("blocking") is True:
                 self.fail(f"gate_results: no result for blocking gate {gate_id}")
+            else:
+                self.warnings.append(f"gate_results: no result for non-blocking gate {gate_id}")
 
     def _miss(self, gate: dict, message: str) -> None:
         """A gate that is missed fails when it blocks and warns when it does not."""
@@ -1181,6 +1253,9 @@ class _Checker:
             name, figure = "interval[1]", bounds[1]
         else:
             name, figure = "value", value
+        if basis in ("ci_lower", "ci_upper") and bounds and bounds[0] == bounds[1]:
+            self.warnings.append(f"{label}.interval: has no width, as a bootstrap gives when no unit differs; use an "
+                                 "exact or Wilson interval")
         threshold, op = gate["threshold"], gate["op"]
         if (op == ">=" and figure < threshold) or (op == "<=" and figure > threshold):
             self._miss(gate, f"{label}: {name} {figure} misses the gate ({op} {threshold})")
@@ -1202,7 +1277,7 @@ class _Checker:
         bundle = signature.get("bundle")
         if not _text(bundle):
             self.fail("signature.bundle: missing (the path of the signature bundle file, relative to the root)")
-        elif URL.match(bundle) and not FILE_URL.match(bundle):  # type: ignore[arg-type]
+        elif URL.match(bundle):  # type: ignore[arg-type]
             self.fail(f"signature.bundle: {bundle} is a URL; give the local path of the bundle, which is "
                       "published beside release.json")
         else:
@@ -1248,7 +1323,9 @@ class _Checker:
                       f"{why}")
 
     def pointer(self, key: str) -> None:
-        value = self.record.get(key)
+        self.pointer_value(key, self.record.get(key))
+
+    def pointer_value(self, key: str, value: object) -> None:
         if not isinstance(value, dict):
             self.fail(f"{key}: missing (needs path, commit and date)")
             return
@@ -1352,7 +1429,7 @@ class _Checker:
         if not isinstance(parity, dict):
             self.fail("export_parity: missing (a parity result, or not_applicable with a reason)")
         else:
-            self.keys("export_parity", parity, KEYS["export_parity"])
+            self.keys("export_parity", parity, KEYS["export_parity"], optional=True)
             if "not_applicable" in parity:
                 if not _text(parity.get("not_applicable")):
                     self.fail("export_parity.not_applicable: needs a reason")
@@ -1378,7 +1455,7 @@ class _Checker:
             self.fail("calibration: missing (temperature, threshold and checkpoint; method platt with a, b, threshold "
                       "and checkpoint; or not_applicable with a reason)")
         else:
-            self.keys("calibration", calibration, KEYS["calibration"])
+            self.keys("calibration", calibration, KEYS["calibration"], optional=True)
             if "not_applicable" in calibration:
                 if not _text(calibration.get("not_applicable")):
                     self.fail("calibration.not_applicable: needs a reason")
@@ -1396,7 +1473,7 @@ class _Checker:
         self.quality_floor_gate(snapshot)
         self.gate_results(snapshot)
 
-        # RG18: optional; checked before RG13 for the same reason.
+        # RG18: warned when missing at review, required at publish; checked before RG13 for the same reason.
         self.valid_for()
 
         # RG15: optional with a warning; checked before RG13, which may return early at review.

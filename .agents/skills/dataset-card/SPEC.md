@@ -1,6 +1,6 @@
 # Dataset card spec
 
-Version 0.2 (draft, 2026-12-19). A dataset card is the human record of one version of one dataset: where it came from, on what terms, how it was collected and labelled, how it was split, and what is known to be wrong with it. The machine record (the manifest) holds the per-file facts; the card points to it by hash and never repeats it file by file.
+Version 0.5 (draft, 2026-12-23). Changed from 0.4: DC5 asks whether an earlier decision shaped the labels; DC6 asks whether each input is known when the answer is given. Changed from 0.3: DC3 asks whether the inputs show what the labels need; DC4 asks about shared origin. Changed from 0.2: DC5 asks for generated text. A dataset card is the human record of one version of one dataset: where it came from, on what terms, how it was collected and labelled, how it was split, and what is known to be wrong with it. The machine record (the manifest) holds the per-file facts; the card points to it by hash and never repeats it file by file.
 
 Each item has an ID. **MUST** items are required for a card to be complete. **SHOULD** items may be left out only with a one-line reason in the card. Write "none known" rather than leaving a MUST item empty: an empty section reads as "not checked".
 
@@ -38,9 +38,13 @@ Each item has an ID. **MUST** items are required for a card to be complete. **SH
 
 How the raw files were produced: instruments or phones, capture settings, preparation of the subject (for trap photos: how the tray was set out and lit), who captured, and any written protocol. State what varied without being recorded.
 
+- **Input usability**: can someone who knows the subject see, in the file alone, what the label rests on? Give the number checked out of the total, how they were drawn (at random within each class, or across the range where labels are numbers; not picked), the kind of expertise, the criteria, and the share that fail per class or range. A correct label on a file that does not show the evidence teaches the model something else. In a published dataset of ten woods, over three-quarters of the images in four classes showed no relevant detail (Ravindran & Wiedenhoeft 2022, DOI 10.3390/f13040632). If this has not been checked, write "not checked yet" and list it in DC8. Checking a locked split's files this way does not score a model, so it is not a test look, but the result must not be used to drop hard test files.
+- **Difficulty mix**: where cases range from easy to hard (mild and severe symptoms, clean and noisy recordings), the count per level and per split, or "not recorded". A model trained on clear cases can fail on mild ones: a cassava app scored F1 0.54 on pronounced symptoms and 0.26 on mild ones (Ramcharan et al. 2019, DOI 10.3389/fpls.2019.00272).
+
 ## DC4 Units and counts (MUST)
 
 - The **independent unit**: what counts as one independent observation for splits, intervals and bootstraps. In this repository it is the split group (families merged by near-duplicate images or by capture session), not the photo.
+- **Shared origin**: whether two units with different ids could come from one source (two samples of the same tree, two records of the same person, two listings of the same product), including across the collections that were combined. State how it was checked and how many units were merged. Where the records cannot tell, say so here and list it as a leakage threat in DC8.
 - Counts per class and per split, in units and in files.
 - The minimum units per class the pipeline enforces, and the classes dropped for falling below it.
 
@@ -51,6 +55,13 @@ How the raw files were produced: instruments or phones, capture settings, prepar
 - Annotations per item: how many people or passes labelled each unit, and whether that differs across splits.
 - Annotator expertise: the kind of expertise behind the labels (a trained entomologist, a student with a key, a crowd worker), not names.
 - Machine-annotation tools: every model or tool that proposed or assigned labels, with its version, and which labels it touched. Write "none" if every label came from a person.
+- Labels shaped by an earlier decision, made by a model, a rule or a person: whether it changed what happened to the units, which units have an outcome recorded, or what the labeller saw. A lender knows who repaid only among those it lent to. If so, name who or what decided (with the version, for a model), which units it touched, and which kinds of unit have no outcome (ml-lifecycle, [Retraining after use](../ml-lifecycle/RULES.md#retraining-after-use)). Write "none" only if no earlier decision affected which units have a label or what it says.
+- Generated text: any text a model wrote or rewrote that a model under test reads or is scored against (class descriptions, captions, prompts, retrieval catalogue entries). Write "none" if there is none. Otherwise record:
+  1. The generating model with its revision, the sampling settings, and where the prompt is kept. Point to the prompt; do not paste it if it quotes restricted data.
+  2. What it was generated from, and whether that source was made from images in an evaluation split. If it was, the text may describe the test images themselves: list it as a threat in DC8.
+  3. The SHA-256 of the original and of the generated text (for many files, one hash over their sorted per-file hashes). The text is part of the dataset, so DC1's content hash must cover it. If the project's hash does not, report that as a gap in DC8 and cite the text's hash beside the content hash wherever that is cited, until it does. Replacing the text changes existing data, so it is a MAJOR bump (DC1).
+  4. The human check: how many items out of how many, drawn how, by what kind of expert, against what criteria, and the number and kinds of errors found.
+  5. The same evaluation scored with the original text and with the generated text, on a split that is not locked, or "no comparison yet". This measures the effect of the rewrite; it does not make the two versions comparable (DC1). Without it, a score cannot be separated from the effect of the rewrite.
 - Croissant-RAI records two of these as `rai:annotationsPerItem` and `rai:machineAnnotationTools`; its nearest field for annotators is `rai:annotatorDemographics`, which records demographics, not expertise, so an export keeps expertise out of it (Jain et al. 2024, arXiv:2407.16883). Denton et al. 2021 (arXiv:2112.04554) show that who the annotators are affects the labels and recommend documenting them.
 - Every relabel since the first version: date, what changed, how many units, and why. A relabel creates a new version (DC1).
 
@@ -60,6 +71,11 @@ How the raw files were produced: instruments or phones, capture settings, prepar
 - Which near-duplicate and same-source checks run, with their thresholds.
 - Which splits are locked, and what guards them (in this repository, the split rule keeps each group in one split, and the test-look ledger `data/test_looks.json` with `tools/test_look.py` refuses an unrecorded look at the test split).
 - Temporal ordering: whether any training unit was collected after any test unit, and how that is guarded (a date cut-off between splits, or a stated reason dates do not matter). Write "dates not recorded" if they are not. Kapoor & Narayanan 2023 (arXiv:2207.07048) name temporal leakage as type L3.1 in their leakage taxonomy.
+- Known at prediction time: for each input, or each family of inputs, when its value is really available in use, against the moment the answer is given. This is a different question from temporal ordering: every test unit can be newer than every training unit and an input can still give the answer away. Look for:
+  1. Values recorded after that moment, or because of the outcome: a drug given for the disease being predicted. Kapoor & Narayanan name this as type L2, features that are not legitimate.
+  2. Values that arrive late or are corrected later. Train and test on the value as it stood then, not on the final one; if only the final one was kept, say so in DC8.
+  3. Totals and averages whose window runs past that moment.
+  An input that fails is recomputed as it stood at that moment (an earlier value, a window that ends there), or removed, or the moment of the answer is moved. If the only input is captured at the moment of use, one line saying so is enough.
 
 ## DC7 Known confounds (MUST)
 
