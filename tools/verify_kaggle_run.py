@@ -131,6 +131,28 @@ def compare(variant: str, summary: dict) -> list[dict]:
     return out
 
 
+def session_problems(run_dir: Path, summary: dict, edition: dict) -> list[str]:
+    """A run may continue after a session that ended early; every session must be recorded and use the same setup."""
+    try:
+        sessions = json.loads((run_dir / "sessions.json").read_text(encoding="utf-8"))
+        starts = [s["first_epoch"] for s in sessions]
+        same = all((s["variant"], s["seed"]) == (edition["variant"], edition["seed"]) for s in sessions)
+        gpus = all("T4" in s["gpu"] for s in sessions)
+        in_order = starts[0] == 0 and starts == sorted(starts) and starts[-1] <= edition["epochs"]
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+        return [f"sessions.json unreadable ({exc!r})"]
+    problems = []
+    if not same:
+        problems.append("sessions.json names another run")
+    if not gpus:
+        problems.append("a session did not use a T4")
+    if not in_order or any(first == 0 for first in starts[1:]):
+        problems.append(f"sessions start at epochs {starts}")
+    if summary["training"].get("resumed") is not (len(sessions) > 1):
+        problems.append(f"{len(sessions)} session(s) recorded, but resumed is {summary['training'].get('resumed')!r}")
+    return problems
+
+
 def split2_problems(run_dir: Path, summary: dict, detections: dict, manifest: dict, coco_sha256: str,
                     declaration: dict) -> list[str]:
     """What the shared checks do not cover for a split v2 run: its seed, data, recipe, threshold and completeness."""
@@ -153,8 +175,7 @@ def split2_problems(run_dir: Path, summary: dict, detections: dict, manifest: di
         problems.append("judged on other validation annotations")
     if epochs != list(range(edition["epochs"])):
         problems.append(f"history.jsonl does not hold epochs 0 to {edition['epochs'] - 1} once each")
-    if summary["training"].get("resumed") is not False:
-        problems.append("the run was resumed; a repeated run starts from the beginning")
+    problems += session_problems(run_dir, summary, edition)
     if detections.get("threshold") != edition["threshold"]:
         problems.append(f"val_detections.json threshold {detections.get('threshold')!r}, "
                         f"declared {edition['threshold']!r}")
@@ -238,6 +259,8 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
         problems = split2_problems(run_dir, summary, detections, manifest, hashlib.sha256(coco_bytes).hexdigest(),
                                    declaration)
         result["split_v2_check"] = problems
+        if not any("sessions.json unreadable" in p for p in problems):
+            result["sessions"] = json.loads((run_dir / "sessions.json").read_text(encoding="utf-8"))
         failed += ["split v2 check: " + p for p in problems]
         if any("each validation photo" in p for p in problems):  # nothing sound to recompute
             result.update(verdict="FAILED", findings=failed)

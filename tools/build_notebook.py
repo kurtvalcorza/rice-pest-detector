@@ -477,7 +477,7 @@ def _edition_cells(variant: str, revision: str) -> list:
         _cell(code, "env-log", kc.ENV_LOG_SOURCE),
         _cell(code, "fetch", kc.FETCH_SOURCE),
         _cell(code, "validate", kc.VALIDATE_SOURCE),
-        *([] if split2 else [_cell(code, "resume", kc.RESUME_SOURCE)]),
+        _cell(code, "resume", kc.RESUME_SOURCE),
         _cell(md, "fit-text", kc.fit_text(ed)),
         _cell(code, "fit", kc.FIT_SOURCE),
         _cell(code, "evaluate", kc.EVALUATE_SOURCE),
