@@ -191,7 +191,14 @@ def test_an_unfinished_attempt_continues_from_its_newest_complete_copy(notebooks
     assert [s["first_epoch"] for s in json.loads((run_dir / "sessions.json").read_text())] == [0, 5]
     (second / "sessions.json").write_text("[{cut sh")
     assert _session(cells, tmp_path)["SESSIONS"][0] == {"first_epoch": 0, "kept with": 4}
-    (second / "resume" / "epoch-04" / "complete.json").write_text("5")
+    kept = second / "resume" / "epoch-04"
+    longer = [{"first_epoch": 0}, {"first_epoch": 5}]  # the copy reached Drive before the attempt's own list
+    (kept / "sessions.json").write_text(json.dumps(longer))
+    hashes = json.loads((kept / "complete.json").read_text())
+    (kept / "complete.json").write_text(json.dumps({**hashes, "sessions.json": kd.sha256_file(kept / "sessions.json")}))
+    (second / "sessions.json").write_text(json.dumps(longer[:1]))
+    assert _session(cells, tmp_path)["SESSIONS"][:-1] == longer
+    (kept / "complete.json").write_text("5")
     (second / "run_summary.json").write_text("{}")
     (second / "saved.json").write_text(json.dumps({"run_summary.json": "hash of the whole file"}))
     _copy(second, 39)  # it stopped while the results were being uploaded
@@ -369,6 +376,9 @@ def test_a_continued_run_is_verified_and_its_sessions_are_recorded(run):
     assert [s["first_epoch"] for s in result["sessions"]] == [0, 15, 15, 40]
     (folder / "sessions.json").unlink()
     assert "sessions.json unreadable" in " ".join(vk.verify(folder, decl)["findings"])
+    (folder / "config.json").unlink()
+    result = vk.verify(folder, decl)
+    assert result["verdict"] == "FAILED" and result["sessions"] is None
 
 
 def test_a_run_that_stopped_early_or_used_another_threshold_fails(run):

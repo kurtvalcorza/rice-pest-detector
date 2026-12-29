@@ -144,7 +144,7 @@ def intact(folder, marker, needed):
 
 def newest_copy(attempt):
     for folder in sorted(attempt.glob('resume/epoch-*'), reverse=True):
-        if intact(folder, 'complete.json', {kd.RESUME_FILES!r}):
+        if intact(folder, 'complete.json', {(*kd.RESUME_FILES, 'sessions.json')!r}):
             return folder
         print('not a complete copy, ignored:', folder)
     return None
@@ -160,10 +160,11 @@ ATTEMPT_DIR.mkdir(parents=True, exist_ok=bool(RESUME_COPY))
 _record = ATTEMPT_DIR / 'sessions.json'
 SESSIONS = []
 if RESUME_COPY:
-    try:
-        SESSIONS = json.loads(_record.read_text())
-    except (OSError, ValueError):  # not uploaded in time: use the list kept with the training state
-        SESSIONS = json.loads((RESUME_COPY / 'sessions.json').read_text())
+    SESSIONS = json.loads((RESUME_COPY / 'sessions.json').read_text())
+    try:  # the attempt's own list can be newer, or older when it was not uploaded in time; it only ever grows
+        SESSIONS = max(SESSIONS, json.loads(_record.read_text()), key=len)
+    except (OSError, ValueError, TypeError):
+        pass
 SESSIONS.append({{'variant': EDITION['variant'], 'seed': EDITION['seed'], 'started_utc': _started, 'gpu': GPUS[0],
                  'first_epoch': int(RESUME_COPY.name.split('-')[1]) + 1 if RESUME_COPY else 0}})
 _record.with_suffix('.tmp').write_text(json.dumps(SESSIONS, indent=1))

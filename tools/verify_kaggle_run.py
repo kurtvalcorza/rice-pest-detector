@@ -265,8 +265,10 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
         problems = split2_problems(run_dir, summary, detections, manifest, hashlib.sha256(coco_bytes).hexdigest(),
                                    declaration)
         result["split_v2_check"] = problems
-        if not any("sessions.json unreadable" in p for p in problems):
+        try:
             result["sessions"] = json.loads((run_dir / "sessions.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):  # the session check has failed the run, or another check did first
+            result["sessions"] = None
         failed += ["split v2 check: " + p for p in problems]
         if any("each validation photo" in p for p in problems):  # nothing sound to recompute
             result.update(verdict="FAILED", findings=failed)
