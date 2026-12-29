@@ -274,7 +274,8 @@ def test_evaluate_rejects_mismatched_coco(monkeypatch):
 def test_evaluate_alignment_check_survives_python_O():
     import subprocess
     import sys
-    code = ("import sys; from pathlib import Path; import torch\n"
+    src = str(Path(__file__).resolve().parents[1] / "src")  # a new process does not get pytest's pythonpath
+    code = (f"import sys; sys.path.insert(0, {src!r}); from pathlib import Path; import torch\n"
             "from rice_pest_detector.train import ManifestDataset, evaluate\n"
             "assert False, 'asserts are on'\n")  # under -O this line is stripped
     script = code + (
