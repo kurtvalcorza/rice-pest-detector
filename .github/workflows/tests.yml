@@ -44,8 +44,8 @@ jobs:
       # and check parity. It proves the pipeline runs and learns on easy synthetic data, not that a real
       # model is any good, and it runs as its own step so a break shows by name. The dataset is generated in the test,
       # never downloaded: no real image reaches CI. The CPU kernels are pinned to AVX2, which every hosted
-      # runner has: the seeded run's last-epoch mAP50 depends on which kernels run (0.804 with AVX2, 0.875
-      # with the generic kernels, 0.466 on some runners), and without the pin the same commit passed and failed.
+      # runner has: the scores depend on which kernels run, and without the pin the same commit once passed
+      # and failed. The test takes the middle of three trainings, so one weak run does not fail it.
       - name: Pipeline smoke test (synthetic data, CPU)
         env:
           CUDA_VISIBLE_DEVICES: ""
