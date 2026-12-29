@@ -223,8 +223,8 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
         if not isinstance(summary["artifacts"].get(name), dict):
             (onnx if name in ONNX_OUTPUTS else failed).append(f"{name} is not recorded in run_summary.json")
     for name, rec in summary["artifacts"].items():
-        if split2 and rec is None and name in ONNX_OUTPUTS and not (run_dir / name).is_file():
-            result["artifacts"][name] = "not exported"
+        if split2 and name in ONNX_OUTPUTS and not (run_dir / name).is_file():  # already listed as missing
+            result["artifacts"][name] = "missing"
             continue
         ok = rec is not None and kd.sha256_file(run_dir / name) == rec["sha256"]
         result["artifacts"][name] = "match" if ok else "MISMATCH"

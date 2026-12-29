@@ -11,7 +11,8 @@ detections in the folder. Every figure is on the validation split; the test spli
 - J1: the mean of r50-v5's three figures against the prediction written before the runs.
 - J5: for each photo, the share of seeds that count it right, r50-v5 minus RF-DETR-M; the mean with a two-sided 95% t
   interval clustered by capture session.
-- The published threshold is a second reading and decides nothing.
+- Two further readings decide nothing: the published threshold, and the same out-of-fold choice with the threshold
+  searched up to 0.80, which shows whether the 0.50 limit of the main search matters.
 """
 
 import argparse
@@ -31,6 +32,7 @@ from tools.kaggle_driver import sha256_file
 J1_REFERENCE = 0.834  # r50-v5 on split v1, out of fold
 J1_EXPECTED_DROP = 0.03
 J1_REFUTED_AT = 0.81
+WIDE_GRID = np.round(np.arange(0.02, 0.8001, 0.02), 2)  # GRID continued to 0.80
 EPS = 1e-9
 
 
@@ -77,16 +79,16 @@ def counted_right(preds: list[dict], refs: list[dict]) -> np.ndarray:
     return np.array([count_accuracy([p], [r]) for p, r in zip(preds, refs, strict=True)])
 
 
-def out_of_fold(images: list[dict], sessions: list[str]) -> tuple[np.ndarray, list[float]]:
+def out_of_fold(images: list[dict], sessions: list[str], grid=GRID) -> tuple[np.ndarray, list[float]]:
     """(1 or 0 for each photo, the threshold each fold is counted at)."""
     folds = np.array(family_folds(sessions, K))
     right, thresholds = np.zeros(len(images)), []
     for fold in range(K):
-        threshold, _ = choose_threshold([im for im, f in zip(images, folds, strict=True) if f != fold], GRID)
+        threshold, _ = choose_threshold([im for im, f in zip(images, folds, strict=True) if f != fold], grid)
         held = np.flatnonzero(folds == fold)
         part = [images[i] for i in held]
         right[held] = counted_right(_counts_at(part, threshold), [im["refs"] for im in part])
-        thresholds.append(threshold)
+        thresholds.append(float(threshold))
     return right, thresholds
 
 
@@ -124,12 +126,15 @@ def compare(runs: dict[str, dict], records: list[dict]) -> dict:
         images = photos(detections, records)
         refs = [im["refs"] for im in images]
         oof, thresholds = out_of_fold(images, sessions)
+        wide, wide_thresholds = out_of_fold(images, sessions, WIDE_GRID)
         published = detections["threshold"]
         right.setdefault(v["source"], []).append(oof)
         rows.append({"variant": variant, "model": v["label"], "seed": v["seed"],
                      "count_accuracy_out_of_fold": float(oof.mean()), "fold_thresholds": thresholds,
                      "published_threshold": published,
-                     "count_accuracy_at_published_threshold": count_accuracy(_counts_at(images, published), refs)})
+                     "count_accuracy_at_published_threshold": count_accuracy(_counts_at(images, published), refs),
+                     "count_accuracy_out_of_fold_grid_to_0.80": float(wide.mean()),
+                     "fold_thresholds_grid_to_0.80": wide_thresholds})
     j1_mean = float(np.mean(right["r50v5"]))
     interval = clustered_interval(np.mean(right["r50v5"], axis=0) - np.mean(right["rfdetr-m"], axis=0), sessions)
     return {"split": "validation, split v2", "photos": len(records), "sessions": len(set(sessions)), "runs": rows,

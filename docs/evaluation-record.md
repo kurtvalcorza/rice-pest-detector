@@ -691,7 +691,7 @@ Six runs measure how well the r50-v5 and RF-DETR-M recipes count on capture sess
 3. A run is repeated only for a technical failure: it did not finish, or the checker failed it. It starts again from the beginning with the same seed. Every attempt is recorded. A low score is never a reason. A problem with the ONNX export is not one either: the figures come from the trained model's own detections, saved before the export, so the notebook goes on and the checker records the problem without failing the run.
 4. No result changes the demo model automatically. That stays the owner's decision.
 
-**Counting threshold.** It is chosen again on split v2 for each run, out of fold. The photos are divided into five folds, and each capture session stays in one fold. Each fold is counted at the threshold chosen on the other four, by the rule used so far (lowest total count error, grid up to 0.50). The v1 figure of 0.834 is out of fold too, with folds by photo family. The published threshold, 0.48, is reported beside it as a second reading and decides nothing.
+**Counting threshold.** It is chosen again on split v2 for each run, out of fold. The photos are divided into five folds, and each capture session stays in one fold. Each fold is counted at the threshold chosen on the other four, by the rule used so far (lowest total count error, grid up to 0.50). The v1 figure of 0.834 is out of fold too, with folds by photo family. Two further readings are reported beside it and decide nothing: the published threshold, 0.48, and the same out-of-fold choice with the grid continued to 0.80.
 
 **What is judged.**
 
@@ -702,4 +702,4 @@ Six runs measure how well the r50-v5 and RF-DETR-M recipes count on capture sess
 
 - Between the models, three seeds can show only a gap of roughly 4 to 5 points (80% chance of detecting it). This is an estimate from the 2026-11-14 seed runs, and it assumes photos of one session are mildly alike (correlation 0.02 to 0.10), which has not been measured. The gap seen on v1 is about half a point. An interval that includes 0 means "not shown to differ", never "equal".
 - The checkpoint is chosen on the same validation photos, as in every earlier run, so the figures are somewhat optimistic for new traps.
-- Several v1 folds chose 0.50, the top of the threshold grid, so the best threshold may lie above it (J11). The grid is kept so that the v1 and v2 figures are chosen alike.
+- Eight of the ten fold choices in r50-v5's two 2026-11-14 seed runs, divided the same way by capture session, were 0.50, the top of the threshold grid, so the best threshold may lie above it (J11). The grid is kept so that the v1 and v2 figures are chosen alike; the second reading up to 0.80 shows whether the limit matters.

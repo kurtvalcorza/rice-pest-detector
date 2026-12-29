@@ -216,6 +216,14 @@ def test_an_onnx_problem_is_recorded_and_does_not_fail_the_run(run):
     assert vk.verify(folder, decl)["verdict"] == "FAILED"
 
 
+def test_a_recorded_onnx_file_that_is_not_in_the_folder_is_reported(run):
+    folder, decl = run
+    (folder / "model.onnx").unlink()
+    result = vk.verify(folder, decl)
+    assert result["verdict"] == "VERIFIED-REMOTE" and result["artifacts"]["model.onnx"] == "missing"
+    assert result["onnx_problems"] == ["missing output: model.onnx"]
+
+
 @pytest.mark.parametrize("spoil", [
     lambda f: (f / "model.onnx").write_text("changed"),  # a file that is not the recorded one
     lambda f: (f / "best.pt").unlink(),
@@ -311,6 +319,17 @@ def test_out_of_fold_keeps_a_session_in_one_fold_and_never_uses_a_photo_to_choos
     held = [set(range(30)) - s for s in seen]
     assert sorted(i for h in held for i in h) == list(range(30))
     assert all(len({sessions[i] for i in h} & {sessions[i] for i in s}) == 0 for h, s in zip(held, seen, strict=True))
+
+
+def test_the_wider_search_is_a_separate_reading_that_only_extends_the_grid():
+    assert cs.WIDE_GRID[:len(cs.GRID)].tolist() == pytest.approx(list(cs.GRID)) and max(cs.WIDE_GRID) == 0.8
+    # One real insect at 0.9 and one false one at 0.6 a photo: only a threshold above 0.50 counts right.
+    images = [{"refs": {"RBB": 1, "WSB": 0}, "dets": [{"class_id": 0, "score": 0.9}, *[{"class_id": 0, "score": 0.6}] * 3]}
+              for _ in range(20)]
+    sessions = [f"s{i}" for i in range(20)]
+    assert cs.out_of_fold(images, sessions)[0].mean() == 0.0
+    right, thresholds = cs.out_of_fold(images, sessions, cs.WIDE_GRID)
+    assert right.mean() == 1.0 and min(thresholds) > 0.5
 
 
 def test_the_interval_is_the_paired_t_interval_when_every_photo_is_its_own_session():
