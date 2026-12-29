@@ -1,7 +1,7 @@
 """Read the six split v2 runs once: r50-v5 and RF-DETR-M, three seeds each (docs/evaluation-record.md, "Split v2 runs").
 
     python -m tools.compare_split_v2 --runs <folder with one sub-folder per variant> \\
-        --out docs/kaggle-runs/split-v2-runs/comparison.json
+        --out docs/split-v2-runs/comparison.json
 
 It prints and writes nothing unless all six runs have a passing record from tools/verify_kaggle_run.py for the very
 detections in the folder. Every figure is on the validation split; the test split is never read.

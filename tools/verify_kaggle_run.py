@@ -16,7 +16,7 @@ equal the printed ones exactly, then they are compared with the evaluation recor
 the spec's verification contract before the first run. A number outside its tolerance is a finding (DIFFERS) for
 the owner, not an error.
 
-A split v2 run (bn.SPLIT2_VARIANTS) is checked against split v2 and its figures are withheld: the record says only
+A split v2 run (bn.SPLIT2_VARIANTS), made on Colab with the same package lock and driver, is checked against split v2 and its figures are withheld: the record says only
 whether the run is sound. tools/compare_split_v2.py reads the figures once, after all six runs are verified.
 """
 
@@ -59,7 +59,7 @@ REQUIRED_ARTIFACTS = ("best.pt", "model.onnx")
 # model's own detections, and an export problem is not a reason to repeat it (docs/evaluation-record.md).
 ONNX_OUTPUTS = ("model.onnx", "export_record.json", "reload_check.json", "reload_onnx_detections.json",
                 "predictions_val_sample.csv")
-SPLIT2_RECORDS = ROOT / "docs" / "kaggle-runs" / "split-v2-runs"
+SPLIT2_RECORDS = ROOT / "docs" / "split-v2-runs"
 USER_AGENT = "Mozilla/5.0 (compatible; anonymous-visibility-check)"
 
 
@@ -181,7 +181,8 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
     findings, failed = [], []
     split2 = bn.is_split2(variant)
     onnx = [] if split2 else failed  # where a problem with the ONNX file goes
-    result = {"variant": variant, "kernel": declaration["kaggle"]["id"], "kernel_version": kernel_version,
+    result = {"variant": variant, **({"platform": "colab"} if split2 else
+                                    {"kernel": declaration["kaggle"]["id"], "kernel_version": kernel_version}),
               "code_commit": code_commit}
     nb_path = _executed_notebook(run_dir, notebook)
     if nb_path is None or not nb_path.is_file():
@@ -362,7 +363,7 @@ def edition_status(ledger_text: str, declaration: dict) -> dict:
 def _row(result: dict, evidence: str) -> dict:
     seconds = result.get("training_seconds")
     return {"date": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d"), "edition": result["variant"],
-            "version": result.get("kernel_version") or "?", "commit": (result.get("code_commit") or "?")[:7],
+            "version": "Colab" if result.get("platform") == "colab" else result.get("kernel_version") or "?", "commit": (result.get("code_commit") or "?")[:7],
             "source": (result["source"]["observed"] or "none")[:12] + "…", "gpu": result.get("gpu") or "?",
             "time": f"{seconds / 3600:.1f} h" if seconds else "?", "verdict": result["verdict"],
             "evidence": evidence}
@@ -448,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     if args.ledger:
-        append_ledger(args.ledger, _row(result, f"{SPLIT2_RECORDS.name if split2 else short}/{out.name}"))
+        append_ledger(args.ledger, _row(result, f"{'../split-v2-runs' if split2 else short}/{out.name}"))
     print(json.dumps(result, indent=1))
     return 0 if result["verdict"] in VERIFIED_VERDICTS else 1
 
