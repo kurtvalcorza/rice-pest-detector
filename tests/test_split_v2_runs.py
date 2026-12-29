@@ -1,5 +1,6 @@
 """The six split v2 runs: their notebooks, the checker's extra rules and the one-time comparison. No torch, no GPU."""
 
+import datetime
 import hashlib
 import json
 import re
@@ -95,7 +96,8 @@ def test_the_runs_are_colab_notebooks_with_the_editions_training_side(notebooks)
         assert cells["carrier"] == base["carrier"].replace("Kaggle\\'s own", "Colab\\'s own")
         order = [c["id"] for c in nb["cells"]]
         assert order.index("runtime") < order.index("paths") < order.index("drive") < order.index("carrier")
-        assert order.index("summary") < order.index("save") and "resume" not in order
+        assert order.index("validate") < order.index("resume") < order.index("fit")
+        assert order.index("summary") < order.index("save")
         folder = bn.committed_path(name).parent
         assert sorted(p.name for p in folder.iterdir()) == ["declaration.json", bn.VARIANTS[name]["file"]]
         declared = json.loads((folder / "declaration.json").read_text(encoding="utf-8"))
@@ -120,7 +122,7 @@ def _redirect(source, tmp_path):
     return source.replace("/content/", f"{root}/content/").replace(f"'{kc.WORK}'", f"'{root}/work'")
 
 
-def test_an_attempt_starts_only_in_an_empty_run_folder(notebooks, tmp_path):
+def test_the_notebook_runs_only_with_an_empty_run_folder(notebooks, tmp_path):
     source = _redirect(_cells(notebooks[FIRST])["paths"], tmp_path)
     scope = {}
     _run_cell(source, scope)
@@ -137,14 +139,79 @@ def test_every_attempt_gets_its_own_drive_folder_before_training(notebooks, tmp_
     scope = {"GPUS": ["Tesla T4"]}
     _run_cell(_redirect(cells["paths"], tmp_path), scope)
     _run_cell(_redirect(cells["drive"], tmp_path), scope)
-    started = json.loads((scope["ATTEMPT_DIR"] / "started.json").read_text())
+    [started] = json.loads((scope["ATTEMPT_DIR"] / "sessions.json").read_text())
     assert (started["variant"], started["seed"], started["gpu"]) == (FIRST, 20261229, "Tesla T4")
+    assert started["first_epoch"] == 0 and scope["RESUME_COPY"] is None
     assert scope["ATTEMPT_DIR"].parent == tmp_path / "content/drive/MyDrive/rice-pest-detector/split-v2-runs" / \
         bn.VARIANTS[FIRST]["run"]
 
 
+def _session(cells, tmp_path):
+    """The cells before training, in a new session: an empty machine and the same Drive."""
+    shutil.rmtree(tmp_path / "content" / "runs", ignore_errors=True)
+    (tmp_path / "content" / "drive" / "MyDrive").mkdir(parents=True, exist_ok=True)
+    scope = {"GPUS": ["Tesla T4"], "shutil": shutil}
+    for cell in ("paths", "drive", "resume"):
+        _run_cell(_redirect(cells[cell], tmp_path), scope)
+    return scope
+
+
+def _copy(attempt, epoch, broken=False):
+    folder = attempt / "resume" / f"epoch-{epoch:02d}"
+    folder.mkdir(parents=True)
+    for name in kd.RESUME_FILES:
+        (folder / name).write_text(f"{name} after epoch {epoch}")
+    (folder / "sessions.json").write_text(json.dumps([{"first_epoch": 0, "kept with": epoch}]))
+    hashes = {name: kd.sha256_file(folder / name) for name in (*kd.RESUME_FILES, "sessions.json")}
+    (folder / "complete.json").write_text(json.dumps(hashes))
+    if broken:
+        (folder / "last.pt").write_text("cut short")
+
+
+def test_an_unfinished_attempt_continues_from_its_newest_complete_copy(notebooks, tmp_path, monkeypatch):
+    cells, clock = _cells(notebooks[FIRST]), iter(range(10, 60))
+    real = datetime.datetime
+
+    class Clock(real):
+        @classmethod
+        def now(cls, tz=None):
+            return real(2026, 12, 30, 1, 0, next(clock), tzinfo=tz)
+
+    monkeypatch.setattr(datetime, "datetime", Clock)
+    run_dir = tmp_path / "content" / "runs" / bn.VARIANTS[FIRST]["run"]
+    first = _session(cells, tmp_path)["ATTEMPT_DIR"]
+    second = _session(cells, tmp_path)["ATTEMPT_DIR"]
+    assert second != first  # it stopped before any copy: a new attempt, from the beginning
+    _copy(second, 4)
+    _copy(second, 9, broken=True)
+    scope = _session(cells, tmp_path)
+    assert scope["ATTEMPT_DIR"] == second and scope["RESUME_COPY"].name == "epoch-04"
+    assert (run_dir / "last.pt").read_text() == "last.pt after epoch 4"
+    assert json.loads((run_dir / "resume.json").read_text())["resumed"] is True
+    assert [s["first_epoch"] for s in json.loads((run_dir / "sessions.json").read_text())] == [0, 5]
+    (second / "sessions.json").write_text("[{cut sh")
+    assert _session(cells, tmp_path)["SESSIONS"][0] == {"first_epoch": 0, "kept with": 4}
+    kept = second / "resume" / "epoch-04"
+    longer = [{"first_epoch": 0}, {"first_epoch": 5}]  # the copy reached Drive before the attempt's own list
+    (kept / "sessions.json").write_text(json.dumps(longer))
+    hashes = json.loads((kept / "complete.json").read_text())
+    (kept / "complete.json").write_text(json.dumps({**hashes, "sessions.json": kd.sha256_file(kept / "sessions.json")}))
+    (second / "sessions.json").write_text(json.dumps(longer[:1]))
+    assert _session(cells, tmp_path)["SESSIONS"][:-1] == longer
+    (kept / "complete.json").write_text("5")
+    (second / "run_summary.json").write_text("{}")
+    (second / "saved.json").write_text(json.dumps({"run_summary.json": "hash of the whole file"}))
+    _copy(second, 39)  # it stopped while the results were being uploaded
+    scope = _session(cells, tmp_path)
+    assert scope["ATTEMPT_DIR"] == second and scope["SESSIONS"][-1]["first_epoch"] == 40
+    (second / "saved.json").write_text(json.dumps({"run_summary.json": kd.sha256_file(second / "run_summary.json")}))
+    assert _session(cells, tmp_path)["ATTEMPT_DIR"] not in (first, second)  # a finished attempt is never continued
+    assert not (run_dir / "last.pt").exists()
+
+
 def _save(tmp_path, attempt):
-    scope = {"json": json, "Path": Path, "RUN_DIR": str(tmp_path / "run"), "ATTEMPT_DIR": attempt}
+    scope = {"json": json, "Path": Path, "RUN_DIR": str(tmp_path / "run"), "ATTEMPT_DIR": attempt,
+             "shutil": shutil, "_sha256": kd.sha256_file}
     _run_cell(cc.SAVE_SOURCE, scope)
 
 
@@ -158,17 +225,19 @@ def test_the_outputs_are_copied_to_drive_and_a_failed_copy_does_not_stop_the_run
     monkeypatch.setitem(sys.modules, "google.colab", colab)
     required = re.search(r"REQUIRED = (\([^)]*\))", cc.SAVE_SOURCE).group(1)
     required = set(re.findall(r"'([^']+)'", required))
-    assert required == set(vk.EXPECTED_OUTPUTS) - set(vk.ONNX_OUTPUTS) | {"config.json"}  # what the checker needs
+    assert required == set(vk.EXPECTED_OUTPUTS) - set(vk.ONNX_OUTPUTS) | {"config.json", "sessions.json"}  # what the checker needs
     for name in (required | {"last.pt"}) - {"val_detections.json"}:
         (run / name).write_text(name)
     _save(tmp_path, attempt)
     assert "NOT SAVED TO DRIVE" in (out := capsys.readouterr().out) and "val_detections.json" in out
     assert not calls and not list(attempt.iterdir())  # an incomplete run is not marked as saved
     (run / "val_detections.json").write_text("{}")
+    _copy(attempt, 39)
+    (attempt / "model.onnx").write_text("from a session that ended while saving")
     _save(tmp_path, attempt)
-    assert "7 files copied" in capsys.readouterr().out and calls == [1_800_000]
-    assert {p.name for p in attempt.iterdir()} == required | {"saved.json"}
-    assert json.loads((attempt / "saved.json").read_text())["best.pt"]["sha256"] == kd.sha256_file(run / "best.pt")
+    assert "8 files copied" in capsys.readouterr().out and calls == [1_800_000]
+    assert {p.name for p in attempt.iterdir()} == required | {"saved.json", "resume"}
+    assert json.loads((attempt / "saved.json").read_text())["best.pt"] == kd.sha256_file(run / "best.pt")
     blocked = tmp_path / "blocked"
     blocked.write_text("a file where the folder should be")
     _save(tmp_path, blocked)  # no exception: an error output would fail a finished run
@@ -238,6 +307,8 @@ def run(tmp_path, perfect, val, manifest):
     files = {"val_detections.json": dets, "reload_check.json": reload_check, "val_metrics.json": {}, "best.json": {},
              "export_record.json": {}, "reload_onnx_detections.json": {}, "predictions_val_sample.csv": {},
              "best.pt": {}, "model.onnx": {},
+             "sessions.json": [{"variant": FIRST, "seed": 20261229, "gpu": "Tesla T4", "first_epoch": 0,
+                                "started_utc": "20261230T010000Z"}],
              "config.json": {**{k: edition[k] for k in ("base_model", "revision", "epochs", "batch_size",
                                                         "input_size", "seed")}, "experiment": experiment}}
     for name, body in files.items():
@@ -277,6 +348,13 @@ def test_a_sound_run_is_verified_and_its_figures_are_withheld(run, perfect):
     ("config.json", lambda c: c["experiment"].update(annotations_val_sha256="0"), "other validation annotations"),
     ("config.json", lambda c: c.pop("experiment"), "unreadable"),
     ("run_summary.json", lambda s: s["training"].update(resumed=True), "resumed"),
+    ("sessions.json", lambda s: s.append({**s[0], "first_epoch": 5}), "resumed is False"),
+    ("sessions.json", lambda s: s[0].update(first_epoch=5), "start at epochs [5]"),
+    ("sessions.json", lambda s: s[0].update(first_epoch=False), "start at epochs [False]"),
+    ("sessions.json", lambda s: s[0].update(started_utc=None), "session start times"),
+    ("sessions.json", lambda s: s[0].update(gpu="Tesla L4"), "did not use a T4"),
+    ("sessions.json", lambda s: s[0].update(seed=20261230), "another run"),
+    ("sessions.json", lambda s: s.clear(), "sessions.json unreadable"),
     ("run_summary.json", lambda s: s.update(test_look="ran (reproduction)"), "test look"),
     ("val_detections.json", lambda d: d.update(score_floor=0.3), "every detection"),
     ("val_detections.json", lambda d: d["images"].pop(), "each validation photo once"),
@@ -287,6 +365,20 @@ def test_an_unsound_run_fails(run, name, change, finding):
     _change(folder / name, change)
     result = vk.verify(folder, decl)
     assert result["verdict"] == "FAILED" and any(finding in f for f in result["findings"]), result["findings"]
+
+
+def test_a_continued_run_is_verified_and_its_sessions_are_recorded(run):
+    folder, decl = run
+    _change(folder / "sessions.json", lambda s: s.extend({**s[0], "first_epoch": e} for e in (15, 15, 40)))
+    _change(folder / "run_summary.json", lambda s: s["training"].update(resumed=True))
+    result = vk.verify(folder, decl)
+    assert result["verdict"] == "VERIFIED-REMOTE", result["findings"]
+    assert [s["first_epoch"] for s in result["sessions"]] == [0, 15, 15, 40]
+    (folder / "sessions.json").unlink()
+    assert "sessions.json unreadable" in " ".join(vk.verify(folder, decl)["findings"])
+    (folder / "config.json").unlink()
+    result = vk.verify(folder, decl)
+    assert result["verdict"] == "FAILED" and result["sessions"] is None
 
 
 def test_a_run_that_stopped_early_or_used_another_threshold_fails(run):
