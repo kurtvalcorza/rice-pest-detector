@@ -2,9 +2,11 @@
 
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
+import types
 from collections import Counter
 from pathlib import Path
 
@@ -75,6 +77,7 @@ def test_the_notebooks_train_on_split_v2_and_never_evaluate_the_test_split(noteb
         assert "'split_sizes': {'train': 4932, 'val': 253, 'test': 252}" in cells["paths"]
         assert f"training seed {bn.VARIANTS[name]['seed']} and a per-epoch" in cells["fit-text"]
         assert "no capture session is in two splits" in cells["problem"]
+        assert "embedded labels" not in cells["problem"]
         assert "families are independent" not in cells["problem"] and "split v2" in cells["interpret"]
         table = json.loads((bn.committed_path(name).parent / "declaration.json").read_text(encoding="utf-8"))["embedded"]
         assert not any("split-v1" in p or p == "tools/export_onnx.py" for p in table)
@@ -145,15 +148,26 @@ def _save(tmp_path, attempt):
     _run_cell(cc.SAVE_SOURCE, scope)
 
 
-def test_the_outputs_are_copied_to_drive_and_a_failed_copy_does_not_stop_the_run(tmp_path, capsys):
+def test_the_outputs_are_copied_to_drive_and_a_failed_copy_does_not_stop_the_run(tmp_path, capsys, monkeypatch):
     run, attempt = tmp_path / "run", tmp_path / "attempt"
     run.mkdir()
     attempt.mkdir()
-    for name in ("best.pt", "last.pt", "val_detections.json"):
+    calls = []
+    colab = types.ModuleType("google.colab")
+    colab.drive = types.SimpleNamespace(flush_and_unmount=lambda timeout_ms: calls.append(timeout_ms))
+    monkeypatch.setitem(sys.modules, "google.colab", colab)
+    required = re.search(r"REQUIRED = (\([^)]*\))", cc.SAVE_SOURCE).group(1)
+    required = set(re.findall(r"'([^']+)'", required))
+    assert required == set(vk.EXPECTED_OUTPUTS) - set(vk.ONNX_OUTPUTS) | {"config.json"}  # what the checker needs
+    for name in (required | {"last.pt"}) - {"val_detections.json"}:
         (run / name).write_text(name)
     _save(tmp_path, attempt)
-    assert "2 files copied" in capsys.readouterr().out
-    assert sorted(p.name for p in attempt.iterdir()) == ["best.pt", "saved.json", "val_detections.json"]
+    assert "NOT SAVED TO DRIVE" in (out := capsys.readouterr().out) and "val_detections.json" in out
+    assert not calls and not list(attempt.iterdir())  # an incomplete run is not marked as saved
+    (run / "val_detections.json").write_text("{}")
+    _save(tmp_path, attempt)
+    assert "7 files copied" in capsys.readouterr().out and calls == [1_800_000]
+    assert {p.name for p in attempt.iterdir()} == required | {"saved.json"}
     assert json.loads((attempt / "saved.json").read_text())["best.pt"]["sha256"] == kd.sha256_file(run / "best.pt")
     blocked = tmp_path / "blocked"
     blocked.write_text("a file where the folder should be")

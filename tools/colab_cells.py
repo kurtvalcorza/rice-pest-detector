@@ -75,7 +75,8 @@ attempt is never continued.
 def problem(ed: dict, credit: str) -> str:
     return _swap(kc.problem(ed, credit),
                  ("Kaggle limits a notebook's source to 1 MB, so the labels and the split manifest are not inside it.",
-                  "The labels and the split manifest are not inside this notebook."))
+                  "The labels and the split manifest are not inside this notebook."),
+                 ("The embedded labels are derived", "The labels are derived"))
 
 
 RUNTIME_SOURCE = _swap(
@@ -142,6 +143,8 @@ def fit_text(ed: dict) -> str:
 # the machine and can be downloaded, so it is no reason to train again.
 SAVE_SOURCE = """\
 import hashlib, shutil
+REQUIRED = ('best.pt', 'best.json', 'config.json', 'history.jsonl', 'run_summary.json', 'val_detections.json',
+            'val_metrics.json')
 
 
 def _sha256(path):
@@ -153,6 +156,9 @@ def _sha256(path):
 
 
 def save_outputs(run_dir, attempt_dir):
+    missing = [name for name in REQUIRED if not Path(run_dir, name).is_file()]
+    if missing:
+        raise OSError('missing from the run folder: ' + ', '.join(missing))
     saved = {}
     for source in sorted(p for p in Path(run_dir).rglob('*') if p.is_file() and p.name != 'last.pt'):
         name = source.relative_to(run_dir).as_posix()
@@ -167,10 +173,12 @@ def save_outputs(run_dir, attempt_dir):
 
 
 try:
-    print(len(save_outputs(RUN_DIR, ATTEMPT_DIR)), 'files copied and checked (SHA-256):', ATTEMPT_DIR)
-    print('Keep the session open until Drive has finished uploading them.')
+    _count = len(save_outputs(RUN_DIR, ATTEMPT_DIR))
+    from google.colab import drive
+    drive.flush_and_unmount(timeout_ms=30 * 60 * 1000)  # Drive uploads in the background: wait until it is done
+    print(_count, 'files copied, checked (SHA-256) and uploaded:', ATTEMPT_DIR)
 except Exception as exc:
-    print(f'NOT SAVED TO DRIVE: {exc!r}. The run itself is complete: download {RUN_DIR} before ending the session.')"""
+    print(f'NOT SAVED TO DRIVE: {exc!r}. Download {RUN_DIR} before ending the session.')"""
 
 
 def split2_text(ed: dict) -> str:

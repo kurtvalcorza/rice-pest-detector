@@ -1,7 +1,7 @@
 {
  "variant": "r50v5-split2-seed20261231",
- "notebook_sha256": "2416db3686ce7bd8728c6de861a0f5e0fbf1275fbe389a090509e44658d45b7a",
- "cell_sources_sha256": "ed3932a8e0199d8d45028c359d6616acd3578e1242b46ead23b4da80a911148e",
+ "notebook_sha256": "c69ebc9c9e31c941712dae5036f7c576ae7d746cca75aa7985c3da199113d043",
+ "cell_sources_sha256": "e2fa6970b11eeb4ebaec3a7af768befb04a0c7e526d0ffa95632c7db73a61579",
  "embedded": {
   "notebooks/split-v2/rice_pest_detector/__init__.py": "ad2a8e84b83c9043fe992aed2daeedf5b7a55c3552d3573fb328c70e15a73f2b",
   "notebooks/split-v2/rice_pest_detector/dedup.py": "618ae02dbca94cc39bb33f67ef9ba56465d00249b469a9a4a1bae2ec0824f2bb",
@@ -31,7 +31,7 @@
  "generator": {
   "tools/build_notebook.py": "a1e617a460340810dc23d6bac212a111620fd152",
   "tools/kaggle_cells.py": "62d7ae63320e88713f835d9a364bb35ce0385f75",
-  "tools/colab_cells.py": "993b5952be4bfaf2c577c9d8de842f2b5a66a3ac"
+  "tools/colab_cells.py": "d89533d87bfee5941840bd581c6cf91ea0ac7375"
  },
  "model": {
   "base_model": "PekingU/rtdetr_r50vd",
