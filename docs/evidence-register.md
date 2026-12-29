@@ -16,7 +16,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 | J2 | The sex classes "pass" partly because sex is tied to capture session | 2 | Sex accuracy on v2 validation, where sessions do not cross | project | open |
 | J3 | The dataset's labels are correct enough to serve as reference counts | 1 | Expert adjudication of the ranked label-audit list | pest expert | open |
 | J4 | Rule A's crowded-tray advantage for r50-v5 is real | 1 | More crowded trays from new sessions, and repeated seeds of both recipes | project | reopened 2026-12-29: not clear |
-| J5 | r50-v5 counts better than RF-DETR-M | 2 | Six new seeds per architecture, same split, paired t interval | project | open; not supported beyond seed noise so far |
+| J5 | r50-v5 counts better than RF-DETR-M | 1 | Six new seeds per architecture, same split, paired t interval | project | open; not supported beyond seed noise so far |
 | J6 | r50-v5 meets the three quality gates on held-out test | 1 | Not re-testable on v1: the look is spent | — | met on the point estimate; interval caveat |
 | J7 | r50-v5's test result was the split's single prospective look | 0 | Dated look ledger from here on (`data/test_looks.json`) | project | contradicted by the docs' own count |
 | J8 | The wave-2 selection rules were fixed before any wave-2 result | 2 | The private working history | — | holds (Closed) |
@@ -70,7 +70,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 
 ### J5. r50-v5 counts better than RF-DETR-M
 
-- **Level.** 2: every seed figure in the evaluation record was recomputed from the nine committed seed records (`docs/kaggle-runs/seed-runs/`), and two of them again by a second reader.
+- **Level.** 1 (2 until 2026-12-29): three seeds per model are too few to separate a gain from noise. Every seed figure in the evaluation record was recomputed from the nine committed seed records (`docs/kaggle-runs/seed-runs/`), and two of them again by a second reader.
 - **Evidence.** r50-v5's validation count accuracy is 0.846 and 0.814 on two repeat seeds; RF-DETR-M's is 0.830 and 0.822. The published runs differ by three photos (0.834 against 0.846, `docs/evaluation-record.md`, wave 2); the three-seed means differ by 0.005 before rounding (0.823 against 0.829, about 1.3 photos; the first was given as 0.824 until 2026-12-22). Both gaps are inside r50-v5's seed range of 0.036.
 - **Not shown.** With three seeds per model, no difference in four-class mAP50 or crowded-tray error can reach p < 0.10, even where the ranges do not overlap.
 - **Why it matters.** It decides which model the app ships. The selection rules chose r50-v5, which stands as a rule outcome; the implied "it counts best" does not follow.
