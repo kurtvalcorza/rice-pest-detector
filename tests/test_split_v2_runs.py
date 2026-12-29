@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 from collections import Counter
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -15,6 +16,7 @@ pytest.importorskip("pycocotools")
 import tools.compare_split_v2 as cs
 import tools.verify_kaggle_run as vk
 from tools import build_notebook as bn
+from tools import colab_cells as cc
 from tools import kaggle_cells as kc
 from tools import kaggle_driver as kd
 
@@ -60,7 +62,7 @@ def test_a_split_v2_run_changes_only_the_seed_and_the_split():
         assert (edition.pop("seed"), edition.pop("split")) == (v["seed"], 2)
         assert edition.pop("split_sizes") == bn.SPLIT2_SIZES
         assert {**edition, "variant": None} == {**base, "variant": None}
-        assert edition["threshold"] == 0.48 and bn.kernel_metadata(name)["is_private"] is True
+        assert edition["threshold"] == 0.48
 
 
 def test_the_notebooks_train_on_split_v2_and_never_evaluate_the_test_split(notebooks):
@@ -76,6 +78,93 @@ def test_the_notebooks_train_on_split_v2_and_never_evaluate_the_test_split(noteb
         assert "families are independent" not in cells["problem"] and "split v2" in cells["interpret"]
         table = json.loads((bn.committed_path(name).parent / "declaration.json").read_text(encoding="utf-8"))["embedded"]
         assert not any("split-v1" in p or p == "tools/export_onnx.py" for p in table)
+
+
+def test_the_runs_are_colab_notebooks_with_the_editions_training_side(notebooks):
+    for name, nb in notebooks.items():
+        cells, base = _cells(nb), _cells(json.loads(bn.committed_path(f"{bn.VARIANTS[name]['source']}-kaggle").read_bytes()))
+        code = "\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"
+                         and not c["id"].startswith(("module-", "lock")))
+        assert "/kaggle/" not in code and "phone-verified" not in code and "Settings > Accelerator" not in code
+        assert "on Kaggle" not in cells["runtime"] and nb["metadata"]["colab"] == {"gpuType": "T4"}
+        for same in ("lock", "env-log", "validate", "fit", "evaluate", "export", "reload", "inference", "summary"):
+            assert cells[same] == base[same], same  # the locked packages and every stage call
+        assert cells["carrier"] == base["carrier"].replace("Kaggle\\'s own", "Colab\\'s own")
+        order = [c["id"] for c in nb["cells"]]
+        assert order.index("runtime") < order.index("paths") < order.index("drive") < order.index("carrier")
+        assert order.index("summary") < order.index("save") and "resume" not in order
+        folder = bn.committed_path(name).parent
+        assert sorted(p.name for p in folder.iterdir()) == ["declaration.json", bn.VARIANTS[name]["file"]]
+        declared = json.loads((folder / "declaration.json").read_text(encoding="utf-8"))
+        assert declared["colab"] == {"accelerator": "T4"} and "kaggle" not in declared
+        assert "tools/colab_cells.py" in declared["generator"]
+
+
+def test_a_changed_shared_text_cannot_pass_unnoticed():
+    assert cc._swap("a b", ("a", "c")) == "c b"
+    for text in ("b", "a a"):
+        with pytest.raises(ValueError, match="expected once"):
+            cc._swap(text, ("a", "c"))
+
+
+def _run_cell(source, scope):
+    exec(source, scope)  # noqa: S102  (the notebook's own cell)
+
+
+def _redirect(source, tmp_path):
+    """A cell's source with the runtime's folders moved under tmp_path."""
+    root = tmp_path.as_posix()
+    return source.replace("/content/", f"{root}/content/").replace(f"'{kc.WORK}'", f"'{root}/work'")
+
+
+def test_an_attempt_starts_only_in_an_empty_run_folder(notebooks, tmp_path):
+    source = _redirect(_cells(notebooks[FIRST])["paths"], tmp_path)
+    scope = {}
+    _run_cell(source, scope)
+    _run_cell(source, {})  # nothing has been written yet, so running the cell twice is harmless
+    (tmp_path / "content" / "runs" / bn.VARIANTS[FIRST]["run"] / "last.pt").write_text("checkpoint")
+    with pytest.raises(RuntimeError, match="new session"):
+        _run_cell(source, {})
+    assert scope["EDITION"] == bn.kaggle_edition(FIRST)
+
+
+def test_every_attempt_gets_its_own_drive_folder_before_training(notebooks, tmp_path):
+    cells = _cells(notebooks[FIRST])
+    (tmp_path / "content" / "drive" / "MyDrive").mkdir(parents=True)
+    scope = {"GPUS": ["Tesla T4"]}
+    _run_cell(_redirect(cells["paths"], tmp_path), scope)
+    _run_cell(_redirect(cells["drive"], tmp_path), scope)
+    started = json.loads((scope["ATTEMPT_DIR"] / "started.json").read_text())
+    assert (started["variant"], started["seed"], started["gpu"]) == (FIRST, 20261229, "Tesla T4")
+    assert scope["ATTEMPT_DIR"].parent == tmp_path / "content/drive/MyDrive/rice-pest-detector/split-v2-runs" / \
+        bn.VARIANTS[FIRST]["run"]
+
+
+def _save(tmp_path, attempt):
+    scope = {"json": json, "Path": Path, "RUN_DIR": str(tmp_path / "run"), "ATTEMPT_DIR": attempt}
+    _run_cell(cc.SAVE_SOURCE, scope)
+
+
+def test_the_outputs_are_copied_to_drive_and_a_failed_copy_does_not_stop_the_run(tmp_path, capsys):
+    run, attempt = tmp_path / "run", tmp_path / "attempt"
+    run.mkdir()
+    attempt.mkdir()
+    for name in ("best.pt", "last.pt", "val_detections.json"):
+        (run / name).write_text(name)
+    _save(tmp_path, attempt)
+    assert "2 files copied" in capsys.readouterr().out
+    assert sorted(p.name for p in attempt.iterdir()) == ["best.pt", "saved.json", "val_detections.json"]
+    assert json.loads((attempt / "saved.json").read_text())["best.pt"]["sha256"] == kd.sha256_file(run / "best.pt")
+    blocked = tmp_path / "blocked"
+    blocked.write_text("a file where the folder should be")
+    _save(tmp_path, blocked)  # no exception: an error output would fail a finished run
+    assert "NOT SAVED TO DRIVE" in capsys.readouterr().out
+
+
+def test_the_dataset_is_taken_from_drive_when_it_is_there(tmp_path):
+    calls = []
+    _run_cell(cc.FETCH_SOURCE, {"run_stage": lambda *a: calls.append(a)})
+    assert calls == [("fetch", "--input-root", "/content/drive/MyDrive/rice-pest-detector")]
 
 
 def test_the_frozen_package_is_the_whole_package(notebooks):
@@ -120,7 +209,7 @@ def perfect(val):
 
 @pytest.fixture
 def run(tmp_path, perfect, val, manifest):
-    """A complete, sound split v2 run folder as Kaggle would return it."""
+    """A complete, sound split v2 run folder as a finished Colab session leaves it."""
     dets, numbers = perfect
     decl = json.loads((bn.committed_path(FIRST).parent / "declaration.json").read_text(encoding="utf-8"))
     edition = bn.kaggle_edition(FIRST)
@@ -162,6 +251,7 @@ def test_a_sound_run_is_verified_and_its_figures_are_withheld(run, perfect):
     assert result["verdict"] == "VERIFIED-REMOTE", result["findings"]
     assert result["seed"] == 20261229 and result["split_v2_check"] == [] and result["comparisons"] == []
     assert result["val_detections_sha256"] == kd.sha256_file(folder / "val_detections.json")
+    assert result["platform"] == "colab" and "kernel" not in result
     text = json.dumps(result)
     assert "withheld" in text and "count_accuracy" not in text and "map50" not in text
 
@@ -266,7 +356,12 @@ def test_the_wrapper_records_an_onnx_problem_and_finishes(tmp_path):
 def test_the_record_goes_to_the_split_v2_folder_by_default(run, tmp_path, monkeypatch):
     folder, _ = run
     monkeypatch.setattr(vk, "SPLIT2_RECORDS", tmp_path / "records")
-    assert vk.main([str(folder), "--declaration", str(bn.committed_path(FIRST).parent / "declaration.json")]) == 0
+    ledger = tmp_path / "LEDGER.md"
+    ledger.write_text(vk.LEDGER_HEADER + "\n")
+    assert vk.main([str(folder), "--declaration", str(bn.committed_path(FIRST).parent / "declaration.json"),
+                    "--ledger", str(ledger)]) == 0
+    row = vk.ledger_rows(ledger.read_text(encoding="utf-8"))[0]
+    assert (row["version"], row["evidence"]) == ("Colab", f"../split-v2-runs/{FIRST}-verification.json")
     assert json.loads(vk.split2_record(FIRST).read_text())["variant"] == FIRST
 
 

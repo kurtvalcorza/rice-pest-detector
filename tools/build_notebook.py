@@ -1,6 +1,7 @@
 """Generate the training notebooks from the package sources (never hand-edit a notebook).
 
-Colab variants write `notebooks/train_colab*.ipynb`; Kaggle variants write `notebooks/kaggle/<slug>/` (the notebook,
+Colab variants write `notebooks/train_colab*.ipynb`; split v2 runs write
+`notebooks/split-v2-runs/<variant>/`; Kaggle variants write `notebooks/kaggle/<slug>/` (the notebook,
 `kernel-metadata.json` and `declaration.json`). `--check-all` rebuilds every committed notebook and compares.
 """
 
@@ -240,6 +241,8 @@ for _name, _k in KAGGLE_VARIANTS.items():
 def build(out: Path, revision: str | None = None, variant: str = "r18") -> Path:
     v = VARIANTS[variant]
     revision = revision or v["revision"]
+    if is_split2(variant):
+        return build_split2(Path(out), variant, revision)
     if v.get("platform") == "kaggle":
         return build_kaggle(Path(out), variant, revision)
     test_source = TEST_EVAL_SOURCE
@@ -323,7 +326,9 @@ for _base in KAGGLE_VARIANTS:
 VARIANTS.update(SEED_VARIANTS)
 
 # Split v2 runs (fixed 2026-12-29, before any of them): the r50-v5 and RF-DETR-M recipes retrained on split v2 with
-# the same three seeds. Built like the seed runs above: private, validation only, deterministic CUDA settings.
+# the same three seeds. Validation only, with deterministic CUDA settings, like the seed runs above. They run on a
+# Colab T4 (owner, 2026-12-29) with the editions' package lock and driver; tools/colab_cells.py holds what differs.
+SPLIT2_RUNS = ROOT / "notebooks" / "split-v2-runs"
 SPLIT2_SEEDS = (20261229, 20261230, 20261231)
 SPLIT2_MODELS = ("r50v5-kaggle", "rfdetr-m-kaggle")
 SPLIT2_VARIANTS: dict[str, dict] = {}
@@ -332,8 +337,8 @@ for _seed in SPLIT2_SEEDS:  # this order is the run order: both models finish a 
         _b = VARIANTS[_base]
         _title = f"Rice pest v2 seed {_seed}: {_b['label']}"
         SPLIT2_VARIANTS[f"{_b['source']}-split2-seed{_seed}"] = {
-            **_b, "seed": _seed, "split": 2, "public": False, "title": _title, "slug": slugify(_title),
-            "run": f"{_b['run']}-split2-seed{_seed}", "file": f"train_kaggle_{_b['source']}_split2_seed{_seed}.ipynb"}
+            **_b, "platform": "colab", "seed": _seed, "split": 2, "public": False, "title": _title, "slug": slugify(_title),
+            "run": f"{_b['run']}-split2-seed{_seed}", "file": f"train_colab_{_b['source']}_split2_seed{_seed}.ipynb"}
 VARIANTS.update(SPLIT2_VARIANTS)
 
 
@@ -375,7 +380,7 @@ def kaggle_edition(variant: str, revision: str | None = None) -> dict:
 
 
 def carried_files(split: int = 1) -> list[tuple[str, Path, bool]]:
-    """(path under the work folder, repository file, is text) for everything a Kaggle notebook carries."""
+    """(path under the work folder, repository file, is text) for everything an edition or run carries."""
     package, export, data = ((SPLIT2_FROZEN / "rice_pest_detector", SPLIT2_FROZEN / "tools" / "export_onnx.py",
                               SPLIT2_DATA) if split == 2 else
                              (PACKAGE_DIR, EXPORT_ONNX, sorted(DATA_DIR.glob("*.json"))))
@@ -423,10 +428,14 @@ for name, (size, digest) in DATA_FILES.items():
     return _cell(new_code_cell, "data", source)
 
 
-def _kaggle_cells(variant: str, revision: str) -> list:
+def _edition_cells(variant: str, revision: str) -> list:
+    """The cells of a Kaggle edition or seed run, or of a split v2 run on Colab."""
     if str(ROOT) not in sys.path:  # run as a script: make the `tools` package importable
         sys.path.insert(0, str(ROOT))
-    from tools import kaggle_cells as kc
+    if is_split2(variant):
+        from tools import colab_cells as kc
+    else:
+        from tools import kaggle_cells as kc
 
     v = VARIANTS[variant]
     edition = kaggle_edition(variant, revision)
@@ -445,7 +454,8 @@ def _kaggle_cells(variant: str, revision: str) -> list:
     cells = [_cell(md, "intro", kc.intro(ed)), *([_cell(md, "seed-run", seed_note(ed))] if seed_run else []),
              _cell(md, "problem", kc.problem(ed, DATA_CREDIT)),
              _cell(code, "runtime", kc.RUNTIME_SOURCE),
-             _cell(code, "paths", kc.paths(ed, pprint.pformat(edition, sort_dicts=False, width=100)))]
+             _cell(code, "paths", kc.paths(ed, pprint.pformat(edition, sort_dicts=False, width=100))),
+             *([_cell(code, "drive", kc.drive(ed))] if split2 else [])]
     carried, modules, data_paths = {}, 0, []
     for target, path, is_text in carried_files(v.get("split", 1)):
         if not is_text:
@@ -467,7 +477,7 @@ def _kaggle_cells(variant: str, revision: str) -> list:
         _cell(code, "env-log", kc.ENV_LOG_SOURCE),
         _cell(code, "fetch", kc.FETCH_SOURCE),
         _cell(code, "validate", kc.VALIDATE_SOURCE),
-        _cell(code, "resume", kc.RESUME_SOURCE),
+        *([] if split2 else [_cell(code, "resume", kc.RESUME_SOURCE)]),
         _cell(md, "fit-text", kc.fit_text(ed)),
         _cell(code, "fit", kc.FIT_SOURCE),
         _cell(code, "evaluate", kc.EVALUATE_SOURCE),
@@ -476,6 +486,7 @@ def _kaggle_cells(variant: str, revision: str) -> list:
         _cell(code, "inference", kc.INFERENCE_SOURCE),
         *([] if seed_run else [_cell(code, "test-look", kc.TEST_LOOK_SOURCE)]),
         _cell(code, "summary", kc.SUMMARY_SOURCE),
+        *([_cell(code, "save", kc.SAVE_SOURCE)] if split2 else []),
         _cell(md, "interpret", kc.interpret(ed)),
         _cell(md, "did-not-work", kc.DID_NOT_WORK),
         _cell(md, "references", kc.REFERENCES),
@@ -501,7 +512,7 @@ def cell_sources_sha256(nb: dict) -> str:
 def declaration(variant: str, revision: str, notebook: Path) -> dict:
     v = VARIANTS[variant]
     edition = kaggle_edition(variant, revision)
-    meta = kernel_metadata(variant)
+    split2, meta = is_split2(variant), kernel_metadata(variant)
     data = notebook.read_bytes()
     embedded = {DECLARED_AS.get(path, path.relative_to(ROOT).as_posix()): _sha(_text_bytes(path) if is_text else path.read_bytes())
                 for _, path, is_text in carried_files(v.get("split", 1))}
@@ -513,11 +524,12 @@ def declaration(variant: str, revision: str, notebook: Path) -> dict:
         "lock": {"path": LOCK_PATH.relative_to(ROOT).as_posix(), "sha256": _sha(_text_bytes(LOCK_PATH)),
                  "uv": "0.12.15", "python": "3.12.12", "platform": "x86_64-manylinux_2_28"},
         "generator": {f"tools/{n}": _git_blob(_text_bytes(ROOT / "tools" / n))
-                      for n in ("build_notebook.py", "kaggle_cells.py")},
+                      for n in ("build_notebook.py", "kaggle_cells.py", *(["colab_cells.py"] if split2 else []))},
         "model": {"base_model": v["model"], "revision": revision, "manifest": f"models/{v['manifest']}",
                   "threshold": edition["threshold"], "input_size": edition["input_size"]},
-        "kaggle": {"id": meta["id"], "is_private": meta["is_private"], "accelerator": "NvidiaTeslaT4",
-                   "enable_internet": True},
+        **({"colab": {"accelerator": "T4"}} if split2 else
+           {"kaggle": {"id": meta["id"], "is_private": meta["is_private"], "accelerator": "NvidiaTeslaT4",
+                       "enable_internet": True}}),
     }
 
 
@@ -531,7 +543,7 @@ def build_kaggle(out: Path, variant: str, revision: str) -> Path:
     v = VARIANTS[variant]
     if len(v["title"]) >= 40 or slugify(v["title"]) != v["slug"]:
         raise ValueError(f"{variant}: the Kaggle title must be under 40 characters and slugify to its id")
-    nb = new_notebook(cells=_kaggle_cells(variant, revision), metadata={
+    nb = new_notebook(cells=_edition_cells(variant, revision), metadata={
         # Kaggle runs notebooks with papermill, which stops at once without a kernel name.
         "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
         "accelerator": "GPU",
@@ -546,10 +558,24 @@ def build_kaggle(out: Path, variant: str, revision: str) -> Path:
     return out
 
 
+def build_split2(out: Path, variant: str, revision: str) -> Path:
+    """Write a split v2 run's Colab notebook to `out`, and declaration.json beside it."""
+    nb = new_notebook(cells=_edition_cells(variant, revision), metadata={
+        "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+        "accelerator": "GPU", "colab": {"gpuType": "T4"}})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", encoding="utf-8", newline="\n") as fh:
+        nbformat.write(nb, fh)
+    _write_json(out.parent / "declaration.json", declaration(variant, revision, out))
+    return out
+
+
 def committed_path(variant: str) -> Path:
     v = VARIANTS[variant]
+    if is_split2(variant):
+        return SPLIT2_RUNS / variant / v["file"]
     if v.get("platform") == "kaggle":
-        folder = "split-v2-runs" if is_split2(variant) else "seed-runs" if "seed" in v else ""
+        folder = "seed-runs" if "seed" in v else ""
         return KAGGLE_DIR / folder / v["slug"] / v["file"]
     return ROOT / "notebooks" / ("train_colab.ipynb" if variant == "r18" else f"train_colab_{variant}.ipynb")
 
@@ -560,6 +586,8 @@ def check(variant: str, revision: str | None = None) -> list[str]:
     names = [target.name]
     if VARIANTS[variant].get("platform") == "kaggle":
         names += ["kernel-metadata.json", "declaration.json"]
+    elif is_split2(variant):
+        names += ["declaration.json"]
     with tempfile.TemporaryDirectory() as tmp:
         fresh = build(Path(tmp) / target.name, revision, variant)
         return [n for n in names if not (target.parent / n).is_file()

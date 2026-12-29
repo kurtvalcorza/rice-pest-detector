@@ -461,21 +461,3 @@ for _stage in ('export', 'reload', 'inference'):
     kaggle_driver.STAGES[_stage] = recorded(_stage, kaggle_driver.STAGES[_stage])
 kaggle_driver.STAGES['summary'] = summary
 """)
-
-
-def split2_text(ed: dict) -> str:
-    return f"""\
-## Split v2 run: {ed['label']}, training seed {ed['seed']}
-
-This is **one of six runs**, not a published edition. It trains the published {ed['label']} recipe on **split version \
-2**, which keeps every capture session in one split, with training seed **{ed['seed']}** and PyTorch's deterministic \
-CUDA settings on. The six runs (r50-v5 and RF-DETR-M, three seeds each) measure how well the recipes count on capture \
-sessions they were not trained on. The rules were written before any run, in "Split v2 runs" of the repository's \
-`docs/evaluation-record.md`.
-
-The figures come from the trained model's own detections. If the ONNX export or its reload check fails, the \
-problem is written to `onnx_problems.json` and the notebook goes on.
-
-The test split is not evaluated: this notebook has no test-look cell and does not download the test annotations \
-file. The published figures quoted below, and the section "What did not work", are about split version 1. The \
-notebook itself stays private on Kaggle."""

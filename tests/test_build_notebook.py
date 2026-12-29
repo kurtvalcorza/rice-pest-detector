@@ -257,7 +257,7 @@ def test_frozen_export_tool_is_the_one_every_declaration_records():
 
     v2_tool = bn.SPLIT2_FROZEN / "tools" / "export_onnx.py"
     v1, v2 = (hashlib.sha256(bn._text_bytes(p)).hexdigest() for p in (bn.EXPORT_ONNX, v2_tool))
-    declarations = sorted((ROOT / "notebooks" / "kaggle").rglob("declaration.json"))
+    declarations = sorted((ROOT / "notebooks").rglob("declaration.json"))
     assert len(declarations) == 15  # 3 published editions, 6 seed runs and 6 split v2 runs
     for path in declarations:
         embedded = json.loads(path.read_text(encoding="utf-8"))["embedded"]
