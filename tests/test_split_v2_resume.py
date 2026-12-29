@@ -11,16 +11,19 @@ import subprocess
 import sys
 
 import pytest
+
+pytest.importorskip("pycocotools")
+
 from synthetic_detection import make_dataset
 
+import tools.verify_kaggle_run as vk
 from rice_pest_detector.manifest import prepare
 from tools import build_notebook as bn
 from tools import kaggle_cells as kc
-from tools import kaggle_driver as kd
 
 VARIANT = "r50v5-split2-seed20261229"
 EPOCHS = 6
-KEPT = "training state after epoch 1 copied to Drive"
+AFTER_THE_COPY = '{"epoch": 2,'  # printed when one more epoch has been trained than the copy holds
 
 
 @pytest.fixture(scope="module")
@@ -52,7 +55,8 @@ def _session(cells, root, photos):
     shutil.copytree(package, work / "rice_pest_detector", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(bn.ROOT / "tools" / "kaggle_driver.py", work)
     (work / "seed_driver.py").write_text(cells["seed-driver"].split("\n", 1)[1], encoding="utf-8")
-    shutil.copy(photos / "out" / "split_manifest.json", work / "data")
+    for name in ("split_manifest.json", "annotations_val.json"):
+        shutil.copy(photos / "out" / name, work / "data")
     shutil.rmtree(work / "images")
     shutil.copytree(photos / "data", work / "images")
     shutil.copy(photos / "out" / "annotations_val.json", scope["RUN_DIR"])
@@ -74,11 +78,11 @@ runpy.run_path(work + "/seed_driver.py", run_name="__main__")
 """
 
 
-def _train(root, scope, kill_at=None):
+def _train(root, scope, kill_at=None, stage="fit"):
     launch = root / "launch.py"
     launch.write_text(LAUNCH, encoding="utf-8")
-    command = [sys.executable, "-u", str(launch), str(root / "work"), str(bn.ROOT / "tests"), "--stage", "fit", "--work",
-               str(root / "work"), "--run-dir", scope["RUN_DIR"]]
+    command = [sys.executable, "-u", str(launch), str(root / "work"), str(bn.ROOT / "tests"), "--stage", stage,
+               "--work", str(root / "work"), "--run-dir", scope["RUN_DIR"]]
     env = {**os.environ, "CUDA_VISIBLE_DEVICES": "", "HF_HUB_OFFLINE": "1", "OMP_NUM_THREADS": "2",
            "PYTHONPATH": os.environ.get("PYTHONPATH", "")}
     child = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -93,28 +97,28 @@ def _train(root, scope, kill_at=None):
     return text
 
 
-@pytest.mark.torch
-def test_a_run_cut_off_and_continued_ends_as_the_uninterrupted_run(cells, tmp_path):
-    torch = pytest.importorskip("torch")
+@pytest.fixture(scope="module")
+def photos(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("photos")
+    make_dataset(folder / "data", seed=3, per_class=8, size=64, box=(0.6, 0.9))
+    prepare(folder / "data", folder / "out")
+    return folder
+
+
+@pytest.fixture(scope="module")
+def whole(cells, photos, tmp_path_factory):
+    """The run without an interruption."""
     pytest.importorskip("transformers")
-    photos = tmp_path / "photos"
-    make_dataset(photos / "data", seed=3, per_class=8, size=64, box=(0.6, 0.9))
-    prepare(photos / "data", photos / "out")
+    root = tmp_path_factory.mktemp("whole")
+    scope = _session(cells, root, photos)
+    assert "resumed at epoch" not in _train(root, scope)
+    return scope
 
-    whole = _session(cells, tmp_path / "whole", photos)
-    assert "resumed at epoch" not in _train(tmp_path / "whole", whole)
-    copies = sorted(p.name for p in (whole["ATTEMPT_DIR"] / "resume").iterdir())
-    assert copies == ["epoch-03", "epoch-05"]  # the two newest
 
-    cut = _session(cells, tmp_path / "cut", photos)
-    assert KEPT in _train(tmp_path / "cut", cut, kill_at=KEPT)
-    again = _session(cells, tmp_path / "cut", photos)
-    assert again["ATTEMPT_DIR"] == cut["ATTEMPT_DIR"] and again["SESSIONS"][-1]["first_epoch"] == 2
-    assert "resumed at epoch 2" in _train(tmp_path / "cut", again)
-
+def _assert_same_training(scope, other):
+    torch = pytest.importorskip("torch")
     ends = []
-    for scope in (whole, again):
-        folder = scope["Path"](scope["RUN_DIR"])
+    for folder in (scope["Path"](s["RUN_DIR"]) for s in (scope, other)):
         history = [json.loads(line) for line in (folder / "history.jsonl").read_text().splitlines()]
         ends.append((history, *(torch.load(folder / n, map_location="cpu", weights_only=True)
                                 for n in ("best.pt", "last.pt"))))
@@ -125,10 +129,35 @@ def test_a_run_cut_off_and_continued_ends_as_the_uninterrupted_run(cells, tmp_pa
         assert a.keys() == b.keys() and all(torch.equal(a[k], b[k]) for k in a)
 
 
-def test_a_copy_that_fails_does_not_stop_training(cells, tmp_path, capsys):
-    source = cells["seed-driver"].split("\n", 1)[1]
-    scope = {"kaggle_driver": kd, "shutil": shutil, "json": json, "Path": type(tmp_path)}
-    exec(source[source.index("def keep_state("):source.index("def fit(")], scope)  # noqa: S102
-    scope["keep_state"](tmp_path, 4, tmp_path / "drive")  # the run folder is empty
-    assert "NOT copied to Drive" in capsys.readouterr().out
-    assert not (tmp_path / "drive" / "epoch-04" / "complete.json").exists()
+@pytest.mark.torch
+def test_a_run_cut_off_and_continued_ends_as_the_uninterrupted_run(cells, photos, whole, tmp_path):
+    cut = _session(cells, tmp_path, photos)
+    assert AFTER_THE_COPY in _train(tmp_path, cut, kill_at=AFTER_THE_COPY)
+    again = _session(cells, tmp_path, photos)
+    assert again["ATTEMPT_DIR"] == cut["ATTEMPT_DIR"] and again["SESSIONS"][-1]["first_epoch"] == 2
+    assert "resumed at epoch 2" in _train(tmp_path, again)
+    _assert_same_training(whole, again)
+    copies = sorted(p.name for p in (again["ATTEMPT_DIR"] / "resume").iterdir())
+    assert copies == ["epoch-03", "epoch-05"]  # the two newest
+
+    # The session ends again, after the last epoch: nothing is trained twice and the evaluation is the same.
+    last = _session(cells, tmp_path, photos)
+    assert [s["first_epoch"] for s in last["SESSIONS"]] == [0, 2, EPOCHS]
+    for stage in ("fit", "evaluate", "summary"):
+        _train(tmp_path, last, stage=stage)
+    _assert_same_training(whole, last)
+    _train(whole["Path"](whole["WORK"]).parent, whole, stage="evaluate")
+    detections = [json.loads((s["Path"](s["RUN_DIR"]) / "val_detections.json").read_text()) for s in (whole, last)]
+    assert detections[0] == detections[1]
+    summary = json.loads((last["Path"](last["RUN_DIR"]) / "run_summary.json").read_text())
+    assert summary["training"]["resumed"] is True
+    edition = {"variant": VARIANT, "seed": 20261229, "epochs": EPOCHS}
+    assert vk.session_problems(last["Path"](last["RUN_DIR"]), summary, edition) == []
+
+
+@pytest.mark.torch
+def test_a_copy_that_fails_does_not_stop_training(cells, photos, whole, tmp_path):
+    scope = _session(cells, tmp_path, photos)
+    (scope["ATTEMPT_DIR"] / "resume").write_text("a file where the folder should be")
+    assert _train(tmp_path, scope).count("NOT copied to Drive") == EPOCHS // 2
+    _assert_same_training(whole, scope)

@@ -7,6 +7,7 @@ few epochs the training state is copied to Drive.
 """
 
 from tools import kaggle_cells as kc
+from tools import kaggle_driver as kd
 from tools.kaggle_cells import (  # noqa: F401  (the cells both platforms share)
     DID_NOT_WORK,
     ENV_LOG_SOURCE,
@@ -132,15 +133,19 @@ def _sha256(path):
     return digest.hexdigest()
 
 
-def newest_copy(attempt):
+def intact(folder, marker, needed):
     # Drive uploads in the background, so a listed file can be absent or cut short: every hash is checked.
+    try:
+        files = json.loads((folder / marker).read_text())
+        return set(needed) <= set(files) and all(_sha256(folder / n) == digest for n, digest in files.items())
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
+def newest_copy(attempt):
     for folder in sorted(attempt.glob('resume/epoch-*'), reverse=True):
-        try:
-            files = json.loads((folder / 'complete.json').read_text())
-            if 'last.pt' in files and all(_sha256(folder / name) == digest for name, digest in files.items()):
-                return folder
-        except (OSError, ValueError):
-            pass
+        if intact(folder, 'complete.json', {kd.RESUME_FILES!r}):
+            return folder
         print('not a complete copy, ignored:', folder)
     return None
 
@@ -148,14 +153,21 @@ def newest_copy(attempt):
 _started = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
 _run = Path('{SAVED_TO}', '{ed['run']}')
 _earlier = sorted(_run.glob('attempt-*'))
-RESUME_COPY = newest_copy(_earlier[-1]) if _earlier and not (_earlier[-1] / 'saved.json').exists() else None
+_finished = bool(_earlier) and intact(_earlier[-1], 'saved.json', ['run_summary.json'])
+RESUME_COPY = newest_copy(_earlier[-1]) if _earlier and not _finished else None
 ATTEMPT_DIR = _earlier[-1] if RESUME_COPY else _run / f'attempt-{{_started}}'
 ATTEMPT_DIR.mkdir(parents=True, exist_ok=bool(RESUME_COPY))
 _record = ATTEMPT_DIR / 'sessions.json'
-SESSIONS = json.loads(_record.read_text()) if RESUME_COPY else []
+SESSIONS = []
+if RESUME_COPY:
+    try:
+        SESSIONS = json.loads(_record.read_text())
+    except (OSError, ValueError):  # not uploaded in time: use the list kept with the training state
+        SESSIONS = json.loads((RESUME_COPY / 'sessions.json').read_text())
 SESSIONS.append({{'variant': EDITION['variant'], 'seed': EDITION['seed'], 'started_utc': _started, 'gpu': GPUS[0],
                  'first_epoch': int(RESUME_COPY.name.split('-')[1]) + 1 if RESUME_COPY else 0}})
-_record.write_text(json.dumps(SESSIONS, indent=1))
+_record.with_suffix('.tmp').write_text(json.dumps(SESSIONS, indent=1))
+_record.with_suffix('.tmp').replace(_record)
 Path(RUN_DIR, 'sessions.json').write_text(json.dumps(SESSIONS, indent=1))
 Path(WORK, 'keep.json').write_text(json.dumps({{'folder': str(ATTEMPT_DIR / 'resume'), 'every': {KEEP_EVERY}}}))
 print('this attempt is saved to', ATTEMPT_DIR)
@@ -168,6 +180,8 @@ RESUME_SOURCE = """\
 if RESUME_COPY:
     _files = json.loads((RESUME_COPY / 'complete.json').read_text())
     for _name, _digest in _files.items():
+        if _name == 'sessions.json':  # the drive cell has already added this session to it
+            continue
         shutil.copyfile(RESUME_COPY / _name, Path(RUN_DIR, _name))
         if _sha256(Path(RUN_DIR, _name)) != _digest:
             raise RuntimeError(f'{_name}: the copy from Drive differs. Run all again in a new session.')
@@ -185,7 +199,7 @@ def keep_state(run_dir, epoch, folder):
         shutil.rmtree(target, ignore_errors=True)
         target.mkdir(parents=True)
         files = {}
-        for name in kaggle_driver.RESUME_FILES:
+        for name in (*kaggle_driver.RESUME_FILES, 'sessions.json'):
             files[name] = kaggle_driver.sha256_file(Path(run_dir, name))
             shutil.copyfile(Path(run_dir, name), target / name)
         (target / 'complete.json').write_text(json.dumps(files, indent=1))  # last
@@ -238,17 +252,19 @@ def save_outputs(run_dir, attempt_dir):
     missing = [name for name in REQUIRED if not Path(run_dir, name).is_file()]
     if missing:
         raise OSError('missing from the run folder: ' + ', '.join(missing))
+    for old in Path(attempt_dir).iterdir():  # left by a session that ended while saving; not part of this result
+        if old.is_file() and old.name != 'sessions.json':
+            old.unlink()
     saved = {}
     for source in sorted(p for p in Path(run_dir).rglob('*') if p.is_file() and p.name != 'last.pt'):
         name = source.relative_to(run_dir).as_posix()
         target = Path(attempt_dir, name)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-        saved[name] = {'bytes': source.stat().st_size, 'sha256': _sha256(source)}
-        if _sha256(target) != saved[name]['sha256']:
+        saved[name] = _sha256(source)
+        if _sha256(target) != saved[name]:
             raise OSError(f'{name}: the copy differs from the original')
     Path(attempt_dir, 'saved.json').write_text(json.dumps(saved, indent=1))  # last: marks a complete copy
-    shutil.rmtree(Path(attempt_dir, 'resume'), ignore_errors=True)  # the training state is no longer needed
     return saved
 
 

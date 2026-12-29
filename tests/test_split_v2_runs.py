@@ -161,7 +161,8 @@ def _copy(attempt, epoch, broken=False):
     folder.mkdir(parents=True)
     for name in kd.RESUME_FILES:
         (folder / name).write_text(f"{name} after epoch {epoch}")
-    hashes = {name: kd.sha256_file(folder / name) for name in kd.RESUME_FILES}
+    (folder / "sessions.json").write_text(json.dumps([{"first_epoch": 0, "kept with": epoch}]))
+    hashes = {name: kd.sha256_file(folder / name) for name in (*kd.RESUME_FILES, "sessions.json")}
     (folder / "complete.json").write_text(json.dumps(hashes))
     if broken:
         (folder / "last.pt").write_text("cut short")
@@ -188,7 +189,15 @@ def test_an_unfinished_attempt_continues_from_its_newest_complete_copy(notebooks
     assert (run_dir / "last.pt").read_text() == "last.pt after epoch 4"
     assert json.loads((run_dir / "resume.json").read_text())["resumed"] is True
     assert [s["first_epoch"] for s in json.loads((run_dir / "sessions.json").read_text())] == [0, 5]
-    (second / "saved.json").write_text("{}")
+    (second / "sessions.json").write_text("[{cut sh")
+    assert _session(cells, tmp_path)["SESSIONS"][0] == {"first_epoch": 0, "kept with": 4}
+    (second / "resume" / "epoch-04" / "complete.json").write_text("5")
+    (second / "run_summary.json").write_text("{}")
+    (second / "saved.json").write_text(json.dumps({"run_summary.json": "hash of the whole file"}))
+    _copy(second, 39)  # it stopped while the results were being uploaded
+    scope = _session(cells, tmp_path)
+    assert scope["ATTEMPT_DIR"] == second and scope["SESSIONS"][-1]["first_epoch"] == 40
+    (second / "saved.json").write_text(json.dumps({"run_summary.json": kd.sha256_file(second / "run_summary.json")}))
     assert _session(cells, tmp_path)["ATTEMPT_DIR"] not in (first, second)  # a finished attempt is never continued
     assert not (run_dir / "last.pt").exists()
 
@@ -217,10 +226,11 @@ def test_the_outputs_are_copied_to_drive_and_a_failed_copy_does_not_stop_the_run
     assert not calls and not list(attempt.iterdir())  # an incomplete run is not marked as saved
     (run / "val_detections.json").write_text("{}")
     _copy(attempt, 39)
+    (attempt / "model.onnx").write_text("from a session that ended while saving")
     _save(tmp_path, attempt)
     assert "8 files copied" in capsys.readouterr().out and calls == [1_800_000]
-    assert {p.name for p in attempt.iterdir()} == required | {"saved.json"}
-    assert json.loads((attempt / "saved.json").read_text())["best.pt"]["sha256"] == kd.sha256_file(run / "best.pt")
+    assert {p.name for p in attempt.iterdir()} == required | {"saved.json", "resume"}
+    assert json.loads((attempt / "saved.json").read_text())["best.pt"] == kd.sha256_file(run / "best.pt")
     blocked = tmp_path / "blocked"
     blocked.write_text("a file where the folder should be")
     _save(tmp_path, blocked)  # no exception: an error output would fail a finished run
@@ -290,7 +300,8 @@ def run(tmp_path, perfect, val, manifest):
     files = {"val_detections.json": dets, "reload_check.json": reload_check, "val_metrics.json": {}, "best.json": {},
              "export_record.json": {}, "reload_onnx_detections.json": {}, "predictions_val_sample.csv": {},
              "best.pt": {}, "model.onnx": {},
-             "sessions.json": [{"variant": FIRST, "seed": 20261229, "gpu": "Tesla T4", "first_epoch": 0}],
+             "sessions.json": [{"variant": FIRST, "seed": 20261229, "gpu": "Tesla T4", "first_epoch": 0,
+                                "started_utc": "20261230T010000Z"}],
              "config.json": {**{k: edition[k] for k in ("base_model", "revision", "epochs", "batch_size",
                                                         "input_size", "seed")}, "experiment": experiment}}
     for name, body in files.items():
@@ -332,6 +343,8 @@ def test_a_sound_run_is_verified_and_its_figures_are_withheld(run, perfect):
     ("run_summary.json", lambda s: s["training"].update(resumed=True), "resumed"),
     ("sessions.json", lambda s: s.append({**s[0], "first_epoch": 5}), "resumed is False"),
     ("sessions.json", lambda s: s[0].update(first_epoch=5), "start at epochs [5]"),
+    ("sessions.json", lambda s: s[0].update(first_epoch=False), "start at epochs [False]"),
+    ("sessions.json", lambda s: s[0].update(started_utc=None), "session start times"),
     ("sessions.json", lambda s: s[0].update(gpu="Tesla L4"), "did not use a T4"),
     ("sessions.json", lambda s: s[0].update(seed=20261230), "another run"),
     ("sessions.json", lambda s: s.clear(), "sessions.json unreadable"),

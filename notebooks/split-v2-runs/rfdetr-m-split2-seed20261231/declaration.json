@@ -1,7 +1,7 @@
 {
  "variant": "rfdetr-m-split2-seed20261231",
- "notebook_sha256": "a8d7fae942fd4db28503802a243af349989b145e0925e39d3b25922272f4f27e",
- "cell_sources_sha256": "7ebee0b7c3a2177eaf9badab13bc1ae8ac6b1200637f10b2809730ba914f6ce6",
+ "notebook_sha256": "2c005a8dcd02d92d8fd181e7009f42b9ee468b8ef33c7a64d57d22cda1531a37",
+ "cell_sources_sha256": "f7b22c091decb32e6a0bca7b4d7f04a529661ce904d477a9c05e6f29a877fa2c",
  "embedded": {
   "notebooks/split-v2/rice_pest_detector/__init__.py": "ad2a8e84b83c9043fe992aed2daeedf5b7a55c3552d3573fb328c70e15a73f2b",
   "notebooks/split-v2/rice_pest_detector/dedup.py": "618ae02dbca94cc39bb33f67ef9ba56465d00249b469a9a4a1bae2ec0824f2bb",
@@ -31,7 +31,7 @@
  "generator": {
   "tools/build_notebook.py": "a19995f1d653f46d44acbdb77054775e2790207c",
   "tools/kaggle_cells.py": "62d7ae63320e88713f835d9a364bb35ce0385f75",
-  "tools/colab_cells.py": "9e4fad1b2d739d230954b8ec7cb833e41b0e5660"
+  "tools/colab_cells.py": "b2a60745ed60c0284ce1a4d00308242cac82536e"
  },
  "model": {
   "base_model": "Roboflow/rf-detr-medium",

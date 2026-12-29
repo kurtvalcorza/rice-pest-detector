@@ -24,6 +24,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -138,7 +139,10 @@ def session_problems(run_dir: Path, summary: dict, edition: dict) -> list[str]:
         starts = [s["first_epoch"] for s in sessions]
         same = all((s["variant"], s["seed"]) == (edition["variant"], edition["seed"]) for s in sessions)
         gpus = all("T4" in s["gpu"] for s in sessions)
-        in_order = starts[0] == 0 and starts == sorted(starts) and starts[-1] <= edition["epochs"]
+        times = [s["started_utc"] for s in sessions]
+        in_order = (all(type(first) is int for first in starts) and starts[0] == 0 and starts == sorted(starts)
+                    and starts[-1] <= edition["epochs"])
+        timed = all(isinstance(t, str) and re.fullmatch(r"\d{8}T\d{6}Z", t) for t in times) and times == sorted(times)
     except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
         return [f"sessions.json unreadable ({exc!r})"]
     problems = []
@@ -146,6 +150,8 @@ def session_problems(run_dir: Path, summary: dict, edition: dict) -> list[str]:
         problems.append("sessions.json names another run")
     if not gpus:
         problems.append("a session did not use a T4")
+    if not timed:
+        problems.append(f"session start times {times}")
     if not in_order or any(first == 0 for first in starts[1:]):
         problems.append(f"sessions start at epochs {starts}")
     if summary["training"].get("resumed") is not (len(sessions) > 1):
