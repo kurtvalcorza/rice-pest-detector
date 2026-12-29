@@ -30,8 +30,8 @@
   "platform": "x86_64-manylinux_2_28"
  },
  "generator": {
-  "tools/build_notebook.py": "4e4edac0b4c3ec1f3ad51ea3ee9bc658299a75b7",
-  "tools/kaggle_cells.py": "1a6f4873fbfceaf76a4b355d5cb8edfff6613e89"
+  "tools/build_notebook.py": "bc2f39ba9fb8977be8d83108455b819ef2c7a1cb",
+  "tools/kaggle_cells.py": "64d95d1e486e79a5cd0d039816c2bdb2346fade8"
  },
  "model": {
   "base_model": "PekingU/rtdetr_r50vd",

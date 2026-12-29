@@ -6,5 +6,6 @@ notebooks/kaggle/*.txt text eol=lf
 notebooks/kaggle/*.in text eol=lf
 notebooks/kaggle/*/*.json text eol=lf
 notebooks/kaggle/seed-runs/*/*.json text eol=lf
+notebooks/kaggle/split-v2-runs/*/*.json text eol=lf
 notebooks/split-v1/data/*.json text eol=lf
 *.patch text eol=lf

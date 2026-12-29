@@ -1,0 +1,48 @@
+{
+ "variant": "r50v5-split2-seed20261230",
+ "notebook_sha256": "b6ed20140f48ed05bf8e2f535d85ef1d26936025a5c183756818a403a36782e8",
+ "cell_sources_sha256": "7ffd4b76d01e68830964129c73ed0416a3bc68d19eb75180d69210f69fb02eb5",
+ "embedded": {
+  "notebooks/split-v2/rice_pest_detector/__init__.py": "ad2a8e84b83c9043fe992aed2daeedf5b7a55c3552d3573fb328c70e15a73f2b",
+  "notebooks/split-v2/rice_pest_detector/dedup.py": "618ae02dbca94cc39bb33f67ef9ba56465d00249b469a9a4a1bae2ec0824f2bb",
+  "notebooks/split-v2/rice_pest_detector/families.py": "97a00ff6adfd99fb3ebbad2339ea33a49097783e38bd065d5dec89ed6908ed4a",
+  "notebooks/split-v2/rice_pest_detector/fetch.py": "f67fd9ac042c198b7e54e3ffa556785757875470fb5e989c68fc209d4aca2820",
+  "notebooks/split-v2/rice_pest_detector/infer.py": "2629db3c848450b96bb931b4082c4a2a32dc5df6dcb6202dc5ddf67b64d0d261",
+  "notebooks/split-v2/rice_pest_detector/labels.py": "2cd57832457cb02b7714d5b4a1e478fa4e8a9fc72cc648a5ff06a3b1f2d20864",
+  "notebooks/split-v2/rice_pest_detector/manifest.py": "1c185be1d09c3f363bc810b8234a748dba884dd6acf9c58db620b4309c4bbbcd",
+  "notebooks/split-v2/rice_pest_detector/metrics.py": "79c74c5b1fcc2da29fc54177bee533c0d22ff65cb31b0170eb932e8381e6062e",
+  "notebooks/split-v2/rice_pest_detector/sessions.py": "0cbe171fd1fff3aed8c94990da4a629594c6e46ee735447a81bbb12b19c1b849",
+  "notebooks/split-v2/rice_pest_detector/split.py": "774335817a4df59d6f671c04d155356edb23e4544c5002cb470efdfde59bd692",
+  "notebooks/split-v2/rice_pest_detector/train.py": "c1331d7351a1f42efa8472e98974cad35f418020185ca945427cb8ad35174b32",
+  "notebooks/split-v2/tools/export_onnx.py": "590d498fdcd1e4c3238b2f4cee9c47f258d2a204b1708acec96a5b9408504785",
+  "tools/kaggle_driver.py": "340e5fb8978880ace979eb1ae8e09f5e27497eb2cd31a92d0875570cf40eb937",
+  "notebooks/kaggle/requirements-kaggle.lock.txt": "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee",
+  "data/annotations_train.json": "4643fef5471ff025dc71c4ca0d189591986584b8a5d4172279491b82e2f0d683",
+  "data/annotations_val.json": "d7902ec8f00de35978e816fe03d132a283260a2e513a578442b741c13e3c4929",
+  "data/split_manifest.json": "c890737e260ad22f2ad96d6050273a7708e2c55b315a567d0650f391b1947cb3"
+ },
+ "lock": {
+  "path": "notebooks/kaggle/requirements-kaggle.lock.txt",
+  "sha256": "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee",
+  "uv": "0.12.15",
+  "python": "3.12.12",
+  "platform": "x86_64-manylinux_2_28"
+ },
+ "generator": {
+  "tools/build_notebook.py": "bc2f39ba9fb8977be8d83108455b819ef2c7a1cb",
+  "tools/kaggle_cells.py": "64d95d1e486e79a5cd0d039816c2bdb2346fade8"
+ },
+ "model": {
+  "base_model": "PekingU/rtdetr_r50vd",
+  "revision": "df939e661d8c52e80608d1ec566561aabd25a4e7",
+  "manifest": "models/rice-pest-r50-v5.manifest.json",
+  "threshold": 0.48,
+  "input_size": 640
+ },
+ "kaggle": {
+  "id": "kurtvalcorza/rice-pest-v2-seed-20261230-r50-v5",
+  "is_private": true,
+  "accelerator": "NvidiaTeslaT4",
+  "enable_internet": true
+ }
+}

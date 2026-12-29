@@ -22,10 +22,10 @@ from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Every committed notebook records a run on split v1, so the notebooks embed (Colab) or carry (Kaggle) the package
+# Every Colab notebook, Kaggle edition and 2026-11-14 seed run records a run on split v1, so they embed (Colab) or carry (Kaggle) the package
 # and data files exactly as they were for those runs, frozen in notebooks/split-v1/ (commit 7b96426), not the live
-# src/ and data/, which moved to split v2 on 2026-12-02. A notebook for a split v2 run needs a new variant built
-# from the live files: see "Split v2" in docs/evaluation-record.md.
+# src/ and data/, which moved to split v2 on 2026-12-02. The split v2 runs (SPLIT2_VARIANTS) carry their own frozen
+# copy, notebooks/split-v2/, and the labels in data/: see "Split v2 runs" in docs/evaluation-record.md.
 # The Kaggle editions also carry tools/export_onnx.py as those runs used it (main 862442e, SHA-256 e384068f...,
 # the value every declaration records), frozen in notebooks/split-v1/tools/, so a later fix to the live tool (F2)
 # does not change a notebook that records a run.
@@ -33,6 +33,12 @@ FROZEN = ROOT / "notebooks" / "split-v1"
 PACKAGE_DIR = FROZEN / "rice_pest_detector"
 DATA_DIR = FROZEN / "data"
 EXPORT_ONNX = FROZEN / "tools" / "export_onnx.py"
+# The split v2 runs: the package and the export tool as they were on main at aff04ec, copied before any run so that a
+# later change to src/ or tools/ cannot alter a notebook between the first run and the last. The labels are data/,
+# which holds split v2. annotations_test.json is left out: these runs never evaluate the test split.
+SPLIT2_FROZEN = ROOT / "notebooks" / "split-v2"
+SPLIT2_DATA = tuple(ROOT / "data" / n for n in ("annotations_train.json", "annotations_val.json", "split_manifest.json"))
+SPLIT2_SIZES = {"train": 4932, "val": 253, "test": 252}
 # Declarations name the frozen export tool by the path it had when the runs were made.
 DECLARED_AS = {EXPORT_ONNX: "tools/export_onnx.py"}
 
@@ -316,6 +322,29 @@ for _base in KAGGLE_VARIANTS:
             "run": f"{_b['run']}-seed{_seed}", "file": f"train_kaggle_{_b['source']}_seed{_seed}.ipynb"}
 VARIANTS.update(SEED_VARIANTS)
 
+# Split v2 runs (fixed 2026-12-29, before any of them): the r50-v5 and RF-DETR-M recipes retrained on split v2 with
+# the same three seeds. Built like the seed runs above: private, validation only, deterministic CUDA settings.
+SPLIT2_SEEDS = (20261229, 20261230, 20261231)
+SPLIT2_MODELS = ("r50v5-kaggle", "rfdetr-m-kaggle")
+SPLIT2_VARIANTS: dict[str, dict] = {}
+for _seed in SPLIT2_SEEDS:  # this order is the run order: both models finish a seed before the next one starts
+    for _base in SPLIT2_MODELS:
+        _b = VARIANTS[_base]
+        _title = f"Rice pest v2 seed {_seed}: {_b['label']}"
+        SPLIT2_VARIANTS[f"{_b['source']}-split2-seed{_seed}"] = {
+            **_b, "seed": _seed, "split": 2, "public": False, "title": _title, "slug": slugify(_title),
+            "run": f"{_b['run']}-split2-seed{_seed}", "file": f"train_kaggle_{_b['source']}_split2_seed{_seed}.ipynb"}
+VARIANTS.update(SPLIT2_VARIANTS)
+
+
+def is_split2(variant: str) -> bool:
+    return VARIANTS[variant].get("split") == 2
+
+
+def data_file(variant: str, name: str) -> Path:
+    """The label or manifest file of the split that `variant` trains on."""
+    return (ROOT / "data" if is_split2(variant) else DATA_DIR) / name
+
 
 def _text_bytes(path: Path) -> bytes:
     """A text file as the notebook embeds it: read with universal newlines, so the bytes match on any checkout."""
@@ -341,17 +370,20 @@ def kaggle_edition(variant: str, revision: str | None = None) -> dict:
             "threshold": manifest["threshold"], "review_below": manifest["review_below"], "epochs": 40,
             "batch_size": 4, "score_tolerance_enforced": v["score_tolerance_enforced"],
             "score_waiver": None if v["score_tolerance_enforced"] else D_FINE_WAIVER,
-            **({"seed": v["seed"]} if "seed" in v else {})}
+            **({"seed": v["seed"]} if "seed" in v else {}),
+            **({"split": 2, "split_sizes": SPLIT2_SIZES} if is_split2(variant) else {})}
 
 
-def carried_files() -> list[tuple[str, Path, bool]]:
-    """(path under the work folder, repository file, is text) for everything a Kaggle edition carries."""
-    files = [(f"rice_pest_detector/{m.name}", m, True)
-             for m in sorted(PACKAGE_DIR.glob("*.py"))]
-    files += [("rpd_tools/export_onnx.py", EXPORT_ONNX, True),
+def carried_files(split: int = 1) -> list[tuple[str, Path, bool]]:
+    """(path under the work folder, repository file, is text) for everything a Kaggle notebook carries."""
+    package, export, data = ((SPLIT2_FROZEN / "rice_pest_detector", SPLIT2_FROZEN / "tools" / "export_onnx.py",
+                              SPLIT2_DATA) if split == 2 else
+                             (PACKAGE_DIR, EXPORT_ONNX, sorted(DATA_DIR.glob("*.json"))))
+    files = [(f"rice_pest_detector/{m.name}", m, True) for m in sorted(package.glob("*.py"))]
+    files += [("rpd_tools/export_onnx.py", export, True),
               ("kaggle_driver.py", ROOT / "tools" / "kaggle_driver.py", True),
               ("requirements-kaggle.lock.txt", LOCK_PATH, True)]
-    files += [(f"data/{d.name}", d, False) for d in sorted(DATA_DIR.glob("*.json"))]
+    files += [(f"data/{d.name}", d, False) for d in data]
     return files
 
 
@@ -359,16 +391,17 @@ def carried_files() -> list[tuple[str, Path, bool]]:
 # public repository at this commit instead of embedding them (Colab notebooks still embed them). Every file is
 # checked for size and SHA-256 here and again by the `carried` cell.
 DATA_COMMIT = "ea10632e6eea1e24665f40c36cfb5f38e45e10a3"
+SPLIT2_DATA_COMMIT = "81fc06a46edd23e9bc9f36156ff845f8bd1a7c76"  # split v2, 2026-12-02
 DATA_URL = "https://raw.githubusercontent.com/kurtvalcorza/rice-pest-detector/{commit}/data/{name}"
 
 
-def _data_fetch_cell(paths: list[Path], work: str):
+def _data_fetch_cell(paths: list[Path], work: str, commit: str = DATA_COMMIT):
     files = {p.name: (p.stat().st_size, _sha(p.read_bytes())) for p in paths}
     rows = "\n".join(f"    {name!r}: ({size}, {digest!r})," for name, (size, digest) in files.items())
     source = f"""\
 # The split and label files, downloaded from the public repository at a fixed commit and checked before use.
 import hashlib, pathlib, time, urllib.request
-DATA_COMMIT = {DATA_COMMIT!r}
+DATA_COMMIT = {commit!r}
 DATA_FILES = {{
 {rows}
 }}
@@ -406,13 +439,15 @@ def _kaggle_cells(variant: str, revision: str) -> list:
                           f"{v['label']} resizes them to {edition['input_size']} × {edition['input_size']}, its "
                           "native input size.")}
     md, code = new_markdown_cell, new_code_cell
-    seed_run = "seed" in v
-    cells = [_cell(md, "intro", kc.intro(ed)), *([_cell(md, "seed-run", kc.seed_text(ed))] if seed_run else []),
+    seed_run, split2 = "seed" in v, is_split2(variant)
+    seed_note = kc.split2_text if split2 else kc.seed_text
+    seed_driver = kc.SPLIT2_DRIVER_SOURCE if split2 else kc.SEED_DRIVER_SOURCE
+    cells = [_cell(md, "intro", kc.intro(ed)), *([_cell(md, "seed-run", seed_note(ed))] if seed_run else []),
              _cell(md, "problem", kc.problem(ed, DATA_CREDIT)),
              _cell(code, "runtime", kc.RUNTIME_SOURCE),
              _cell(code, "paths", kc.paths(ed, pprint.pformat(edition, sort_dicts=False, width=100)))]
     carried, modules, data_paths = {}, 0, []
-    for target, path, is_text in carried_files():
+    for target, path, is_text in carried_files(v.get("split", 1)):
         if not is_text:
             data_paths.append(path)
             carried[target] = _sha(path.read_bytes())
@@ -423,11 +458,11 @@ def _kaggle_cells(variant: str, revision: str) -> list:
             cell_id, modules = f"module-{modules:02d}", modules + 1
         cells.append(_cell(code, cell_id, f"%%writefile {kc.WORK}/{target}\n" + path.read_text(encoding="utf-8")))
         carried[target] = _sha(_text_bytes(path))
-    cells.append(_data_fetch_cell(data_paths, kc.WORK))
+    cells.append(_data_fetch_cell(data_paths, kc.WORK, SPLIT2_DATA_COMMIT if split2 else DATA_COMMIT))
     cells += [
         _cell(code, "carried", kc.carried(carried)),
         _cell(code, "carrier", kc.CARRIER_SOURCE),
-        *([_cell(code, "seed-driver", kc.SEED_DRIVER_SOURCE), _cell(code, "seed-stage", kc.seed_stage_source())]
+        *([_cell(code, "seed-driver", seed_driver), _cell(code, "seed-stage", kc.seed_stage_source())]
           if seed_run else []),
         _cell(code, "env-log", kc.ENV_LOG_SOURCE),
         _cell(code, "fetch", kc.FETCH_SOURCE),
@@ -469,7 +504,7 @@ def declaration(variant: str, revision: str, notebook: Path) -> dict:
     meta = kernel_metadata(variant)
     data = notebook.read_bytes()
     embedded = {DECLARED_AS.get(path, path.relative_to(ROOT).as_posix()): _sha(_text_bytes(path) if is_text else path.read_bytes())
-                for _, path, is_text in carried_files()}
+                for _, path, is_text in carried_files(v.get("split", 1))}
     return {
         "variant": variant,
         "notebook_sha256": _sha(data),
@@ -514,7 +549,8 @@ def build_kaggle(out: Path, variant: str, revision: str) -> Path:
 def committed_path(variant: str) -> Path:
     v = VARIANTS[variant]
     if v.get("platform") == "kaggle":
-        return KAGGLE_DIR / ("seed-runs" if "seed" in v else "") / v["slug"] / v["file"]
+        folder = "split-v2-runs" if is_split2(variant) else "seed-runs" if "seed" in v else ""
+        return KAGGLE_DIR / folder / v["slug"] / v["file"]
     return ROOT / "notebooks" / ("train_colab.ipynb" if variant == "r18" else f"train_colab_{variant}.ipynb")
 
 
@@ -531,7 +567,7 @@ def check(variant: str, revision: str | None = None) -> list[str]:
 
 
 def check_all() -> int:
-    variants = [*COLAB_VARIANTS, *KAGGLE_VARIANTS, *SEED_VARIANTS]
+    variants = [*COLAB_VARIANTS, *KAGGLE_VARIANTS, *SEED_VARIANTS, *SPLIT2_VARIANTS]
     failed = 0
     for variant in variants:
         diff = check(variant)

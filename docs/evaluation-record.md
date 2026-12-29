@@ -624,7 +624,7 @@ Gap 1 and 60 s are the tightest rules that join consecutive shots; wider gaps st
 
 **What this changes.** Every model recorded above (r18-1, r50-1, r50-v5, RF-DETR-M, D-FINE-L and the Kaggle editions) was trained and judged on split v1. Their v1 figures stay as recorded, read as within-session results. None of them can be scored on the v2 validation or test split, because each trained on images v2 holds out; a v2 result needs a retrained model. The v2 test split is unseen by any model; how many looks it allows is for the next pre-registration to fix.
 
-**Notebooks stay on split v1 (owner, 2026-12-02).** The committed Colab notebooks and Kaggle editions record v1 runs, so `tools/build_notebook.py` now builds them from a frozen copy of the package and v1 data in `notebooks/split-v1/` (commit `7b96426`), not from the live `src/` and `data/`. All 8 notebooks are byte-identical to before. The three Kaggle `declaration.json` files changed only in the paths they list for the carried files (same SHA-256 each) and in the generator's hash, so their `cell_sources_sha256`, and the ledger's verified status, are unchanged. `tools/verify_kaggle_run.py` and `tools/check_lock_coverage.py` read the frozen files too. A model trained on split v2 needs a new notebook variant built from the live files.
+**Notebooks stay on split v1 (owner, 2026-12-02).** The committed Colab notebooks and Kaggle editions record v1 runs, so `tools/build_notebook.py` now builds them from a frozen copy of the package and v1 data in `notebooks/split-v1/` (commit `7b96426`), not from the live `src/` and `data/`. All 8 notebooks are byte-identical to before. The three Kaggle `declaration.json` files changed only in the paths they list for the carried files (same SHA-256 each) and in the generator's hash, so their `cell_sources_sha256`, and the ledger's verified status, are unchanged. `tools/verify_kaggle_run.py` and `tools/check_lock_coverage.py` read the frozen files too. A model trained on split v2 needs a new notebook variant built from the live files (built 2026-12-29: "Split v2 runs", the last section).
 
 ## Pinned dependencies and the app's ONNX Runtime (2026-12-02)
 
@@ -674,4 +674,32 @@ Mean difference in white stemborer absolute error, new model minus reference; be
 
 The session interval uses a cluster-robust standard error with the G/(G − 1) correction and 9 degrees of freedom; sessions come from `data/split_manifest.json`. The per-photo errors are in the run records named above, kept outside this repository because they list photos.
 
-**Later comparisons.** A comparison over a few photos or training seeds uses a two-sided 95% paired t interval, not a percentile bootstrap. The next one planned, r50-v5 against RF-DETR-M on six new training seeds each, is fixed in the [evidence register](evidence-register.md), J5.
+**Later comparisons.** A comparison over a few photos or training seeds uses a two-sided 95% paired t interval, not a percentile bootstrap. The next one planned, r50-v5 against RF-DETR-M, is fixed in the next section.
+
+## Split v2 runs (fixed 2026-12-29, not yet run): validation only
+
+Six runs measure how well the r50-v5 and RF-DETR-M recipes count on capture sessions they were not trained on. Everything in this section was fixed by the owner before any of them. **No run has started.**
+
+**Questions.** The main one is J1 of the [evidence register](evidence-register.md): how far does r50-v5's count accuracy fall when no capture session is shared between training and validation? The second is J5: does r50-v5 or RF-DETR-M count better on the same photos?
+
+**Runs.** Training seeds 20261229, 20261230 and 20261231 for each model, the published recipes unchanged, on a Kaggle T4. Split v2 has 4,932 training photos and 253 validation photos; the validation photos come from 45 capture sessions, none of which is in training. The notebooks are in `notebooks/kaggle/split-v2-runs/`. They carry a frozen copy of the package (`notebooks/split-v2/`), have no test-look cell and do not download the test annotations. The v2 test split stays unread. By the time the 2026-11-14 seed runs took, the six runs need about 42 GPU hours.
+
+**Rules.**
+
+1. Both models finish one seed before the next seed starts, in the order of `SPLIT2_VARIANTS` in `tools/build_notebook.py`.
+2. The results are read once, after all six runs. `tools/verify_kaggle_run.py` checks each run and withholds its figures; `tools/compare_split_v2.py` shows nothing until all six runs have passed. An incomplete set gets no result. Each notebook does print its own validation figures on Kaggle; they decide nothing.
+3. A run is repeated only for a technical failure: it did not finish, or the checker failed it. It starts again from the beginning with the same seed. Every attempt is recorded. A low score is never a reason. A problem with the ONNX export is not one either: the figures come from the trained model's own detections, saved before the export, so the notebook goes on and the checker records the problem without failing the run.
+4. No result changes the demo model automatically. That stays the owner's decision.
+
+**Counting threshold.** It is chosen again on split v2 for each run, out of fold. The photos are divided into five folds, and each capture session stays in one fold. Each fold is counted at the threshold chosen on the other four, by the rule used so far (lowest total count error, grid up to 0.50). The v1 figure of 0.834 is out of fold too, with folds by photo family. Two further readings are reported beside it and decide nothing: the published threshold, 0.48, and the same out-of-fold choice with the grid continued to 0.80.
+
+**What is judged.**
+
+- **J1:** the mean of r50-v5's three out-of-fold count accuracies. As predicted at 0.804 or lower (at least 0.03 below 0.834), refuted at 0.81 or higher, undecided between.
+- **J5:** for each photo, the share of seeds that count it right, r50-v5 minus RF-DETR-M. The mean is given with a two-sided 95% t interval clustered by capture session (44 degrees of freedom).
+
+**Limits, known in advance.**
+
+- Between the models, three seeds can show only a gap of roughly 4 to 5 points (80% chance of detecting it). This is an estimate from the 2026-11-14 seed runs, and it assumes photos of one session are mildly alike (correlation 0.02 to 0.10), which has not been measured. The gap seen on v1 is about half a point. An interval that includes 0 means "not shown to differ", never "equal".
+- The checkpoint is chosen on the same validation photos, as in every earlier run, so the figures are somewhat optimistic for new traps.
+- Eight of the ten fold choices in r50-v5's two 2026-11-14 seed runs, divided the same way by capture session, were 0.50, the top of the threshold grid, so the best threshold may lie above it (J11). The grid is kept so that the v1 and v2 figures are chosen alike; the second reading up to 0.80 shows whether the limit matters.

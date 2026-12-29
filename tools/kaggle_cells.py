@@ -66,7 +66,16 @@ This is a reference notebook: it reproduces the published recipe in full instead
 """
 
 
+FAMILY_SPLIT = """near-duplicate families were merged and the \
+families were re-split 70 / 15 / 15 at random by family with a fixed seed (20261013), on the assumption that \
+families are independent."""
+SESSION_SPLIT = """near-duplicate families and families from one capture session were merged into groups, and \
+the groups were split about 70 / 15 / 15 with a fixed seed (20261013), so no capture session is in two splits \
+(split version 2)."""
+
+
 def problem(ed: dict, credit: str) -> str:
+    split_note = SESSION_SPLIT if ed.get("split") == 2 else FAMILY_SPLIT
     return f"""## Problem and data
 
 **Problem.** Light traps catch many insects overnight; counting the two pests in a photo of the tray by hand is \
@@ -84,9 +93,7 @@ output.
 
 **Label lineage.** The original YOLO labels were converted to COCO JSON; 652 label files held polygon rows, each \
 converted to its bounding box; one image family was excluded because an image had no label file. Images were \
-grouped into families (an original and its augmented variants), near-duplicate families were merged and the \
-families were re-split 70 / 15 / 15 at random by family with a fixed seed (20261013), on the assumption that \
-families are independent. The images are pre-stretched to 640 × 640 in the archive; {ed['resize_note']}
+grouped into families (an original and its augmented variants), {split_note} The images are pre-stretched to 640 × 640 in the archive; {ed['resize_note']}
 
 **Where the labels come from.** Kaggle limits a notebook's source to 1 MB, so the labels and the split manifest are \
 not inside it. A cell below downloads them from the project's public repository at a fixed commit and checks each \
@@ -275,7 +282,7 @@ schedule over {ed['epochs']} epochs.
 - **Batch and precision:** batch {ed['batch_size']}; fp16 autocast, with the Hungarian matcher and the losses in \
 float32.
 - **Input:** {ed['input_size']} × {ed['input_size']} pixels; 300 queries.
-- **Seeds:** training seed 20261013 and a per-epoch data-loader seed.
+- **Seeds:** training seed {ed['seed'] if ed.get('split') == 2 else 20261013} and a per-epoch data-loader seed.
 - **Checkpoint selection:** after each epoch the model is evaluated on the validation split; `best.pt` keeps the \
 epoch with the highest validation species mAP50. The validation photos are never used for gradient updates, only \
 to choose the checkpoint.
@@ -286,6 +293,20 @@ state so that a run can be resumed from an attached earlier output."""
 
 
 def interpret(ed: dict) -> str:
+    if ed.get("split") == 2:
+        return f"""## How to read the results
+
+- **These are this run's numbers, on split v2.** The evaluation above is one validation pass at the published \
+threshold ({ed['threshold']}). It is a second reading: the figure the project judges chooses the threshold again on \
+split v2, out of fold, after all six runs.
+- **Do not compare them with the published figures as if only the seed had changed.** The published {ed['label']} \
+was trained and judged on split v1, where most validation photos share a capture session with training photos.
+- **One run decides nothing.** The results are read once, after all six runs are finished and checked.
+- **What the evaluation does not show.** It uses validation photos from the same dataset and traps; it says nothing \
+about other traps, cameras or regions. The base models were pretrained on COCO (and RF-DETR's backbone on a large \
+image collection), which cannot be shown to exclude similar images. Scores are raw sigmoid outputs, not calibrated \
+probabilities; the review flag (`review_below` = {ed['review_below']}) was set on split v1.
+- **Counting rule.** A detection is counted when its score is at least the threshold."""
     return f"""## How to read the results
 
 - **These are this run's numbers.** The evaluation above is one validation pass at the published threshold \
@@ -395,3 +416,66 @@ much the results vary from one training run to the next. Everything else (split,
 export and reload) is the published edition's. The test split is not read: this notebook has no test-look cell. \
 Its verified figures are recorded in the repository's `docs/evaluation-record.md`; the notebook itself stays \
 private on Kaggle."""
+
+
+# ---------------------------------------------------------------- split v2 runs (fixed 2026-12-29)
+# The seed wrapper, plus split v2's sizes for the driver's data check. kaggle_driver.py itself stays byte-identical,
+# because the published editions carry it.
+_HAND_OVER = "kaggle_driver.train_config = train_config\n"
+assert SEED_DRIVER_SOURCE.count(_HAND_OVER) == 1
+SPLIT2_DRIVER_SOURCE = SEED_DRIVER_SOURCE.replace(_HAND_OVER, _HAND_OVER + """\
+kaggle_driver.SPLIT_SIZES = json.loads(Path(__file__).with_name('edition.json').read_text())['split_sizes']
+print('split v2 sizes:', kaggle_driver.SPLIT_SIZES, flush=True)
+
+
+# The figures of a split v2 run come from the trained model's own detections, saved before the export. A problem with
+# the ONNX file is recorded and the notebook goes on, so that it is never a reason to train again.
+def record_onnx_problem(ctx, stage, exc):
+    path = ctx.run_dir / 'onnx_problems.json'
+    found = json.loads(path.read_text()) if path.exists() else []
+    path.write_text(json.dumps([*found, {'stage': stage, 'problem': repr(exc)}], indent=1))
+    print(f'[{stage}] ONNX problem recorded, not a reason to repeat the run: {exc!r}', flush=True)
+
+
+def recorded(stage, run):
+    def call(ctx):
+        try:
+            run(ctx)
+        except Exception as exc:
+            record_onnx_problem(ctx, stage, exc)
+    return call
+
+
+def summary(ctx, run=kaggle_driver.STAGES['summary']):
+    report = ctx.run_dir / 'reload_check.json'
+    if not report.exists():  # the export or the reload stopped before writing it
+        report.write_text(json.dumps({'photos': 0, 'detections_compared': 0, 'max_score_diff': None, 'min_iou': None,
+                                      'score_tolerance_enforced': None, 'verdict': 'FAIL'}))
+    try:
+        run(ctx)
+    except SystemExit as exc:  # raised after run_summary.json is written, only when the reload check did not pass
+        print(exc, flush=True)
+
+
+for _stage in ('export', 'reload', 'inference'):
+    kaggle_driver.STAGES[_stage] = recorded(_stage, kaggle_driver.STAGES[_stage])
+kaggle_driver.STAGES['summary'] = summary
+""")
+
+
+def split2_text(ed: dict) -> str:
+    return f"""\
+## Split v2 run: {ed['label']}, training seed {ed['seed']}
+
+This is **one of six runs**, not a published edition. It trains the published {ed['label']} recipe on **split version \
+2**, which keeps every capture session in one split, with training seed **{ed['seed']}** and PyTorch's deterministic \
+CUDA settings on. The six runs (r50-v5 and RF-DETR-M, three seeds each) measure how well the recipes count on capture \
+sessions they were not trained on. The rules were written before any run, in "Split v2 runs" of the repository's \
+`docs/evaluation-record.md`.
+
+The figures come from the trained model's own detections. If the ONNX export or its reload check fails, the \
+problem is written to `onnx_problems.json` and the notebook goes on.
+
+The test split is not evaluated: this notebook has no test-look cell and does not download the test annotations \
+file. The published figures quoted below, and the section "What did not work", are about split version 1. The \
+notebook itself stays private on Kaggle."""

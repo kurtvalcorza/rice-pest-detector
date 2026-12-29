@@ -6,7 +6,7 @@ This register records how well the project's claims about its data and its three
 
 This register is exploratory. It changes no pre-registered gate, rule or threshold; those stay in [evaluation-record.md](evaluation-record.md). No entry uses the locked test split as evidence. Three entries describe it: J6 rests on the test record of the look already taken (`runs/run-r50v5/test_metrics.json`), J7 on what the documents say about the looks, and J1 counts how many test **file names** share a capture session with training files (the split's structure, not its labels). This register read no test image or test annotation itself. J3 cites the label audit, which did: it ran the three models on the 252 test images and compared them with the test labels, computing no metric. The test-look ledger lists that run as its sixth look (owner, 2026-12-19).
 
-All three published models were trained and selected on **split v1** (`manifest_sha256` `d505f2d6…`, frozen in `notebooks/split-v1/`), which let capture sessions cross splits. Split v2 fixed that; no model has been trained on it yet.
+All three published models were trained and selected on **split v1** (`manifest_sha256` `d505f2d6…`, frozen in `notebooks/split-v1/`), which let capture sessions cross splits. Split v2 fixed that; no model has been trained on it yet (six runs are prepared: [evaluation-record.md](evaluation-record.md), "Split v2 runs").
 
 ## Summary
 
@@ -16,7 +16,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 | J2 | The sex classes "pass" partly because sex is tied to capture session | 2 | Sex accuracy on v2 validation, where sessions do not cross | project | open |
 | J3 | The dataset's labels are correct enough to serve as reference counts | 1 | Expert adjudication of the ranked label-audit list | pest expert | open |
 | J4 | Rule A's crowded-tray advantage for r50-v5 is real | 1 | More crowded trays from new sessions, and repeated seeds of both recipes | project | reopened 2026-12-29: not clear |
-| J5 | r50-v5 counts better than RF-DETR-M | 1 | Six new seeds per architecture, same split, paired t interval | project | open; not supported beyond seed noise so far |
+| J5 | r50-v5 counts better than RF-DETR-M | 1 | Three seeds per architecture on split v2, t interval clustered by session | project | open; not supported beyond seed noise so far |
 | J6 | r50-v5 meets the three quality gates on held-out test | 1 | Not re-testable on v1: the look is spent | — | met on the point estimate; interval caveat |
 | J7 | r50-v5's test result was the split's single prospective look | 0 | Dated look ledger from here on (`data/test_looks.json`) | project | contradicted by the docs' own count |
 | J8 | The wave-2 selection rules were fixed before any wave-2 result | 2 | The private working history | — | holds (Closed) |
@@ -33,7 +33,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 - **Evidence.** 238 of 253 v1 validation photos (94.1%) and 248 of 252 v1 test photos (98.4%) share a capture session with v1 training families (`notebooks/split-v1/data/split_manifest.json`, `src/rice_pest_detector/sessions.py`). The evaluation record already calls the v1 figures within-session ([evaluation-record.md](evaluation-record.md), "What this changes").
 - **Not shown.** How much any figure drops when sessions do not cross. Seed noise (J5) is about 0.03 in count accuracy, so a drop smaller than that cannot be seen with one run.
 - **Why it matters.** Every published figure, the model cards and release gate 1 rest on v1.
-- **Test.** Train the r50-v5 recipe on split v2 train, with three seeds; evaluate on split v2 validation only (the v2 test split stays unread until a look is pre-registered in the ledger).
+- **Test.** Train the r50-v5 recipe on split v2 train, with three seeds; evaluate on split v2 validation only (the v2 test split stays unread until a look is pre-registered in the ledger). The seeds, the out-of-fold threshold and the run rules were fixed 2026-12-29, before any run ([evaluation-record.md](evaluation-record.md), "Split v2 runs").
 - **Prediction.** Expected: mean v2 validation count accuracy at least 0.03 below v1's out-of-fold 0.834. Refuted if the v2 mean is 0.81 or higher (within r50-v5's v1 seed range). Between the two: undecided.
 - **Outcome.**
 
@@ -71,12 +71,12 @@ All three published models were trained and selected on **split v1** (`manifest_
 
 ### J5. r50-v5 counts better than RF-DETR-M
 
-- **Level.** 1 (2 until 2026-12-29): three seeds per model are too few to separate a gain from noise. Every seed figure in the evaluation record was recomputed from the nine committed seed records (`docs/kaggle-runs/seed-runs/`), and two of them again by a second reader.
+- **Level.** 1 (2 until 2026-12-29): three seeds per model are too few to separate a gain from noise. Every seed figure in the evaluation record was recomputed from the nine committed run records (six in `docs/kaggle-runs/seed-runs/`, three in the editions' own folders), and two of them again by a second reader.
 - **Evidence.** r50-v5's validation count accuracy is 0.846 and 0.814 on two repeat seeds; RF-DETR-M's is 0.830 and 0.822. The published runs differ by three photos (0.834 against 0.846, `docs/evaluation-record.md`, wave 2); the three-seed means differ by 0.005 before rounding (0.823 against 0.829, about 1.3 photos; the first was given as 0.824 until 2026-12-22). Both gaps are inside r50-v5's seed range of 0.036.
 - **Not shown.** With three seeds per model, a two-sided rank test cannot go below p = 0.10, even where the ranges of four-class mAP50 or crowded-tray error do not overlap. A paired t test can, but on 2 degrees of freedom it leans on assumptions three values cannot check.
-- **Why it matters.** It decides which model the app ships. The selection rules chose r50-v5, which stands as a rule outcome; the implied "it counts best" does not follow.
-- **Test.** Fixed 2026-12-29 (owner), before any of these runs; it replaces "five more seeds per architecture". Six new training seeds, the same six for both models, on the same split. The nine committed seed runs are not reused, because their results are known. The seeds are written in the evaluation record before the first run. Each model counts at its fixed threshold (0.48 for both). Each seed gives one difference in validation count accuracy, r50-v5 minus RF-DETR-M. The figure judged is the two-sided 95% paired t interval on the mean of the six, with all six listed. All six count, whatever they show; a run that fails for a technical reason is repeated with the same seed. The result speaks for this split only. No run has started.
-- **Prediction.** Expected: the interval includes 0. Refuted if it lies entirely above 0 (r50-v5 better). If it lies entirely below 0, RF-DETR-M counts better on this split.
+- **Why it matters.** The selection rules chose r50-v5, which stands as a rule outcome; the implied "it counts best" does not follow.
+- **Test.** Fixed 2026-12-29 (owner), before any of these runs. It replaces two earlier plans that were never run: "five more seeds per architecture", and six new seeds per architecture on split v1, which could have shown only a gap of about 3 points, on photos that share capture sessions with training. Now: three new training seeds on split v2, the same three for both models, each run counted at its own out-of-fold threshold. For each validation photo, take the share of seeds that count it right, r50-v5 minus RF-DETR-M. The figure judged is the mean with a two-sided 95% t interval clustered by capture session. The full rules are in [evaluation-record.md](evaluation-record.md), "Split v2 runs". The result speaks for these photos only, and no result changes the demo model automatically. No run has started.
+- **Prediction.** Expected: the interval includes 0, read as "not shown to differ". Refuted if it lies entirely above 0 (r50-v5 better). If it lies entirely below 0, RF-DETR-M counts better on these photos.
 - **Outcome.**
 
 ### J9. The review flag marks counts less than about 74% likely to be real
