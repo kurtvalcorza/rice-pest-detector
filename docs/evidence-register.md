@@ -15,8 +15,8 @@ All three published models were trained and selected on **split v1** (`manifest_
 | J1 | The v1 validation and test figures are optimistic because photos share capture sessions with training | 2 (exposure); size unknown | Retrain on v2, compare v2 validation with v1 validation | project | open |
 | J2 | The sex classes "pass" partly because sex is tied to capture session | 2 | Sex accuracy on v2 validation, where sessions do not cross | project | open |
 | J3 | The dataset's labels are correct enough to serve as reference counts | 1 | Expert adjudication of the ranked label-audit list | pest expert | open |
-| J4 | Rule A's crowded-tray advantage for r50-v5 is real | 2 | Bootstrap over sessions instead of photos | project | holds at session level (Closed) |
-| J5 | r50-v5 counts better than RF-DETR-M | 2 | More seeds per architecture, same split | project | open; not supported beyond seed noise so far |
+| J4 | Rule A's crowded-tray advantage for r50-v5 is real | 1 | More crowded trays from new sessions, and repeated seeds of both recipes | project | reopened 2026-12-29: not clear |
+| J5 | r50-v5 counts better than RF-DETR-M | 2 | Six new seeds per architecture, same split, paired t interval | project | open; not supported beyond seed noise so far |
 | J6 | r50-v5 meets the three quality gates on held-out test | 1 | Not re-testable on v1: the look is spent | — | met on the point estimate; interval caveat |
 | J7 | r50-v5's test result was the split's single prospective look | 0 | Dated look ledger from here on (`data/test_looks.json`) | project | contradicted by the docs' own count |
 | J8 | The wave-2 selection rules were fixed before any wave-2 result | 2 | The private working history | — | holds (Closed) |
@@ -59,13 +59,14 @@ All three published models were trained and selected on **split v1** (`manifest_
 
 ### J4. Rule A's crowded-tray advantage for r50-v5 is real
 
-- **Level.** 2: the photo-level interval was reproduced from the per-photo record by this pass (upper end −0.17, as recorded), and the session-level interval was computed from the same record.
+- **Level.** 1 (2 until 2026-12-29). The figures were reproduced from the per-photo record, but the gain is not separated from noise: both t intervals include 0, and each model is one training run.
 - **Evidence.** Rule A uses 18 validation photos with 30 or more white stemborers; its bootstrap resamples photos. Those 18 photos come from 10 capture sessions, one of which holds 5. A sign test on the quoted 12 better / 5 worse gives p = 0.144.
 - **Not shown.** Photos from one session are not independent, so a photo-level interval is too narrow. The interval's quoted upper end, −0.17, is close enough to zero that a session-level interval could cross it.
 - **Why it matters.** Rule A is one of the reasons r50-v5 was chosen.
 - **Test.** Recompute per-photo white stemborer errors for r50-v5 and the comparison model on the 18 photos (CPU, validation only, from the published ONNX files), then bootstrap over sessions.
 - **Prediction.** Expected: the session-level 95% interval includes 0. Refuted if it stays entirely below 0. Between: none.
 - **Outcome.** Refuted, 2026-12-18: the session-level 95% interval is −8.54 to −0.39 (10 sessions, 10,000 resamples, seed 20261017), entirely below 0; r50-v5 was better on 12 of the 18 photos, worse on 5. Rule A's result survives the independence threat. The same resampling leaves both rule B intervals across 0 (RF-DETR-M −0.44 to 3.57; D-FINE-L −1.00 to 0.64), so rule B's outcome does not change either. Record: the per-photo validation errors in the run records (`dense_wsb_bootstrap*.json`, kept outside this repository because they list photos); script kept with the pass's working files.
+- **Correction, 2026-12-29.** Reopened: the advantage is not clear. A percentile bootstrap is too narrow with 18 photos or 10 sessions. The two-sided 95% paired t interval on the same differences is −7.11 to +0.67 by photo and −8.02 to +1.57 by session, and one photo carries much of the mean. This check came after the result and is not part of rule A, which was met as written; r50-v5 stays the demo model (owner). Rule B's outcomes do not change. Figures: [evaluation record](evaluation-record.md), "Crowded-tray comparisons rechecked (2026-12-29)".
 
 ### J5. r50-v5 counts better than RF-DETR-M
 
@@ -73,8 +74,8 @@ All three published models were trained and selected on **split v1** (`manifest_
 - **Evidence.** r50-v5's validation count accuracy is 0.846 and 0.814 on two repeat seeds; RF-DETR-M's is 0.830 and 0.822. The published runs differ by three photos (0.834 against 0.846, `docs/evaluation-record.md`, wave 2); the three-seed means differ by 0.005 before rounding (0.823 against 0.829, about 1.3 photos; the first was given as 0.824 until 2026-12-22). Both gaps are inside r50-v5's seed range of 0.036.
 - **Not shown.** With three seeds per model, no difference in four-class mAP50 or crowded-tray error can reach p < 0.10, even where the ranges do not overlap.
 - **Why it matters.** It decides which model the app ships. The selection rules chose r50-v5, which stands as a rule outcome; the implied "it counts best" does not follow.
-- **Test.** Five more seeds per architecture on the same split, compared with a paired test fixed in advance.
-- **Prediction.** Expected: no significant difference in validation count accuracy (p ≥ 0.05). Refuted if r50-v5 is better at p < 0.05.
+- **Test.** Fixed 2026-12-29 (owner), before any of these runs; it replaces "five more seeds per architecture". Six new training seeds, the same six for both models, on the same split. The nine committed seed runs are not reused, because their results are known. The seeds are written in the evaluation record before the first run. Each model counts at its fixed threshold (0.48 for both). Each seed gives one difference in validation count accuracy, r50-v5 minus RF-DETR-M. The figure judged is the two-sided 95% paired t interval on the mean of the six, with all six listed. All six count, whatever they show; a run that fails for a technical reason is repeated with the same seed. The result speaks for this split only. No run has started.
+- **Prediction.** Expected: the interval includes 0. Refuted if it lies entirely above 0 (r50-v5 better). If it lies entirely below 0, RF-DETR-M counts better on this split.
 - **Outcome.**
 
 ### J9. The review flag marks counts less than about 74% likely to be real
@@ -117,7 +118,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 | J12 | The figures in the app's Settings describe the shipped model at its threshold | Confirmed: the app catalogue, the manifests, the evaluation record and the recomputed figures agree. Settings shows the out-of-fold 0.834, while the app counts at a fixed 0.48, where the figure is 0.838 (one photo); the evaluation record already notes this. | 2026-12-18 | `app/assets/model_catalog.json`, `models/*.manifest.json` |
 | J6 | r50-v5 meets the three quality gates on held-out test | Met on the point estimate: `runs/run-r50v5/test_metrics.json` gives count accuracy 0.8492 (214 of 252), species mAP50 0.943, bound to checkpoint `e0ae635d…`, the v1 manifest and the test annotation hash. The exact 95% interval on count accuracy is [0.799, 0.891]: its lower end sits just under the 0.80 gate, so "meets the gate" holds for the estimate, not the interval. Not re-testable on v1. | 2026-12-18 | `runs/run-r50v5/test_metrics.json` |
 | J8 | The wave-2 selection rules were fixed before any wave-2 result | Confirmed from the project's private working history: the rules were committed on 2026-10-17 at 02:48 UTC (`0500987`), 31 minutes before the first wave-2 training session started (03:19 UTC, its environment log); the first results were committed at 11:02 UTC (`71d6dc9`) and the test look at 23:45 UTC (`856c432`). The rule text is unchanged between pre-registration and the test look. Git times are recorded by the committer, so the cross-check with the Colab environment logs is what makes the order credible. | 2026-12-18 | private history; `runs/run-*/env-*.txt` |
-| J4 | Rule A's crowded-tray advantage for r50-v5 is real | Holds at session level: interval −8.54 to −0.39 (see J4). | 2026-12-18 | J4 |
+| J4 | Rule A's crowded-tray advantage for r50-v5 is real | Closed 2026-12-18 as holding at session level (bootstrap interval −8.54 to −0.39). **Reopened 2026-12-29:** a t interval includes 0, so the advantage is not clear (see J4). | 2026-12-18, reopened 2026-12-29 | J4 |
 | O1 | "No run was repeated, so no seed-to-seed variance has been measured" (model cards) | Refuted by the repository's own records: two repeat seeds per model are committed in `docs/kaggle-runs/seed-runs/`. | 2026-12-18 | J5 |
 
 ## Corrections the documents need

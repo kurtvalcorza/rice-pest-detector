@@ -259,7 +259,7 @@ Calibration error falls from 0.288 to 0.028 out-of-fold with Platt scaling (a = 
 **Prospectively documented rules, applied:**
 
 1. **Test look: not spent.** r50-1's out-of-fold count accuracy is 0.751, below the 0.80 gate. The owner's one test exception stays unused for the next recipe.
-2. **Replacing r18-1: both conditions met.** (a) On the 18 validation images with 30 or more white stemborers (18 families), the WSB absolute error falls from 15.78 (r18-1) to 11.89 (r50-1). The mean paired difference is −3.89, with a 95% bootstrap interval of [−7.56, −0.44] (10,000 resamples, seed 20261017), entirely below 0. r50-1 is better on 12 images and worse on 4. Signed bias: r18-1 +2.44, r50-1 +0.78. (b) Count accuracy 0.751 ≥ 0.632. Data: `runs/run-r50/dense_wsb_bootstrap.json`.
+2. **Replacing r18-1: both conditions met.** (a) On the 18 validation images with 30 or more white stemborers (18 families), the WSB absolute error falls from 15.78 (r18-1) to 11.89 (r50-1). The mean paired difference is −3.89, with a 95% bootstrap interval of [−7.56, −0.44] (10,000 resamples, seed 20261017), entirely below 0. r50-1 is better on 12 images and worse on 4. Signed bias: r18-1 +2.44, r50-1 +0.78. (b) Count accuracy 0.751 ≥ 0.632. Data: `runs/run-r50/dense_wsb_bootstrap.json`. (Rechecked 2026-12-29: the advantage holds when photos are grouped by session, but not quite by photo; see the last section.)
 
 **r50-1 therefore replaces r18-1 as the demo and workshop model.** It is still exploratory and still below the count gate. The demo threshold stays 0.04, so the workshop's 0.04 wording does not change. The "count accuracy 0.632" caveat becomes 0.751. Raw 0.06 maps to about 74% calibrated probability for r50-1 (77% for r18-1), so the 0.06 review flag stands. Swap done on 2026-10-17: the workshop's sample photos and reference counts were re-run on validation photos, and the emulator steps and quoted numbers were updated. The app pins no model yet; its demo runs r50-1 placed with `demo.json` until a wave-2 model is chosen and released.
 
@@ -302,7 +302,7 @@ Both runs were executed with the Colab CLI on Colab **T4**s, 40 epochs each, wit
 
 **Prospectively documented rules, applied:**
 
-- **A. r50-v5 vs r50-1: both conditions met.** On the 18 dense white-stemborer images, the WSB error falls from 11.89 to 8.67. The mean paired difference is −3.22, with a 95% bootstrap interval of [−7.17, −0.17] (10,000 resamples, seed 20261017), entirely below 0. r50-v5 is better on 12 images and worse on 5. Signed bias: r50-1 +0.78, r50-v5 −4.56 (r50-v5 undercounts dense trays). Count accuracy 0.834 ≥ 0.751. **r50-v5 qualifies to replace r50-1.** Data: `runs/run-r50v5/dense_wsb_bootstrap_vs_r50-1.json`. The bootstrap code reproduces the r50-1 vs r18-1 interval above exactly.
+- **A. r50-v5 vs r50-1: both conditions met.** On the 18 dense white-stemborer images, the WSB error falls from 11.89 to 8.67. The mean paired difference is −3.22, with a 95% bootstrap interval of [−7.17, −0.17] (10,000 resamples, seed 20261017), entirely below 0. r50-v5 is better on 12 images and worse on 5. Signed bias: r50-1 +0.78, r50-v5 −4.56 (r50-v5 undercounts dense trays). Count accuracy 0.834 ≥ 0.751. **r50-v5 qualifies to replace r50-1.** Data: `runs/run-r50v5/dense_wsb_bootstrap_vs_r50-1.json`. The bootstrap code reproduces the r50-1 vs r18-1 interval above exactly. **Correction, 2026-12-29:** the rule was met as written, but the crowded-tray advantage is not clear: a paired t interval on the same 18 differences is [−7.11, +0.67], which includes 0. See the last section.
 - **B. RF-DETR-M vs r50-v5: not met.** Count accuracy is higher (0.846 > 0.834), but the dense-tray interval is not below 0: WSB 30+ error 9.56 vs 8.67, mean paired difference +0.89, 95% interval [−0.72, +3.11]; better on 6 images, worse on 7. Data: `runs/run-rfdetr-m/dense_wsb_bootstrap_vs_r50-v5.json`.
 - **C. Test look: not yet spent.** Both models clear 0.80 out-of-fold count accuracy, so the look becomes available, for one model, once, after D-FINE-L is judged.
 - **D. Ship gates: both models pass.**
@@ -338,7 +338,7 @@ Executed with the Colab CLI on a Colab **T4**, 40 epochs, with the committed not
 - **Threshold grid edge.** Four of five folds chose 0.50, the top of the prospectively documented grid (`tools/choose_demo_threshold.py`), so D-FINE-L's count-optimal threshold may lie above it and its count accuracy may be understated. Recorded, not changed: the grid was fixed before any wave-2 result.
 - **D. Ship gates: size and speed met; parity not met at the prospectively documented tolerance.** ONNX `rice-pest-dfine-l.onnx` 125.2 MB (SHA-256 `c823f5d8…`); CPU 0.14 s per photo (median of 10). At threshold 0.48 on the 10 parity images (D-FINE-L counts at 0.50; parity was not run there), the kept detections and classes are identical and box IoU is 1.000, but scores differ by up to 2.95e-3, above the spec's 1e-3. At 0.04, query by query, the largest score difference is 7.5e-3 (minimum IoU 0.989) and two images differ by one or two detections near the cut. Data: `runs/run-dfine-l/parity_val10_t048.json`, `runs/run-dfine-l/parity_query_val10.json`.
 
-**Result of wave 2.** r50-v5 stays the demo model: it met rule A, and neither challenger met rule B. Three models clear the 0.80 out-of-fold count-accuracy line (RF-DETR-M 0.846, r50-v5 0.834, D-FINE-L 0.822), so the single test look (rule C) is now available, for one model, once.
+**Result of wave 2.** r50-v5 stays the demo model: it met rule A (on an interval later found too narrow; see the last section), and neither challenger met rule B. Three models clear the 0.80 out-of-fold count-accuracy line (RF-DETR-M 0.846, r50-v5 0.834, D-FINE-L 0.822), so the single test look (rule C) is now available, for one model, once.
 
 ### Test look (rule C), 2026-10-18: r50-v5 at 0.48
 
@@ -649,3 +649,29 @@ float64 failure (2026-10-25) was this gap: every check here passed on a runtime 
 `tests/test_app_runtime.py` only, not re-run on D-FINE-L, whose weights are not in this repository.
 
 **Test-look ledger (2026-12-18).** `data/test_looks.json` now records each look at a test split, keyed by that split's manifest digest (split v1, `d505f2d6…`): date, model, purpose, source line and the full `evaluation_id` where it is known. It is seeded with the five v1 looks listed above, with notes where the record disagrees about their count. A sixth row (2026-12-18) records the label audit's pass of the three published models over the test images, which computed no metric; the owner chose on 2026-12-19 to list every pass over the test split. `train.check_test_look` returns a recorded look, refuses an unknown one and appends a row (atomically) only when called with `new_look=True`. No notebook or driver calls it yet. `tools/test_look.py` checks a look against it from the command line (exit 2 refuses an unknown look), and the r50-v5, RF-DETR-M and D-FINE-L rows now carry the full `evaluation_id` copied from `runs/run-*/test_metrics.json`; r18-1's two looks stay null because neither has a recorded identity.
+
+## Crowded-tray comparisons rechecked (2026-12-29): validation only
+
+**Why.** Rules A and B, and the rule that chose r50-1, read a percentile bootstrap interval over 18 photos. With so few pairs that interval is too narrow, so it can pass a gain that is not there. The same per-photo differences were read again with a two-sided 95% paired t interval, once by photo and once with photos grouped by capture session (10 sessions, holding 1 to 5 photos). No model was run and no test photo was read.
+
+This check was made after the results were known. It is not one of the rules fixed in advance, and it does not change what those rules decided.
+
+Mean difference in white stemborer absolute error, new model minus reference; below 0 favours the new model:
+
+| Comparison | Mean | Bootstrap by photo (the rule) | t interval by photo | t interval by session |
+| :-- | --: | :-- | :-- | :-- |
+| r50-1 vs r18-1 | −3.89 | [−7.56, −0.44] | [−7.83, +0.05] | [−7.09, −0.69] |
+| r50-v5 vs r50-1 (rule A) | −3.22 | [−7.17, −0.17] | [−7.11, +0.67] | [−8.02, +1.57] |
+| RF-DETR-M vs r50-v5 (rule B) | +0.89 | [−0.72, +3.11] | [−1.27, +3.05] | [−1.45, +3.23] |
+| D-FINE-L vs r50-v5 (rule B) | −0.11 | [−0.89, +0.72] | [−1.00, +0.77] | [−1.03, +0.81] |
+
+- **r50-v5's advantage over r50-1 on crowded trays is not clear.** Both t intervals include 0. One photo, where r50-v5's error is 30 lower, carries much of the mean: without it the mean is −1.65, with a t interval by photo of [−3.80, +0.50].
+- **r50-1's advantage over r18-1 holds by session but not quite by photo.**
+- **Neither rule B outcome changes.** All of those intervals include 0.
+- The t interval assumes roughly symmetric differences, which one difference of −30 strains, and each model here is a single training run. A clear answer needs more crowded trays from new sessions, and repeated training runs.
+
+**What stays (owner, 2026-12-29).** r50-v5 stays the demo model. Rule A was fixed in advance and applied as written, and r50-v5's validation count accuracy was higher than r50-1's (0.834 against 0.751). What is withdrawn is the statement that r50-v5 is shown to be better on crowded trays. The recorded bootstrap figures and `tools/dense_tray_bootstrap.py` stay as they are, because they record what the rule used.
+
+The session interval uses a cluster-robust standard error with the G/(G − 1) correction and 9 degrees of freedom; sessions come from `data/split_manifest.json`. The per-photo errors are in the run records named above, kept outside this repository because they list photos.
+
+**Later comparisons.** A comparison over a few photos or training seeds uses a two-sided 95% paired t interval, not a percentile bootstrap. The next one planned, r50-v5 against RF-DETR-M on six new training seeds each, is fixed in the [evidence register](evidence-register.md), J5.
