@@ -86,8 +86,12 @@ def suspect(rank: int, path: Path = SUSPECTS) -> dict[str, str]:
 
 def count_accuracy(model: str, runs: Path = KAGGLE_RUNS) -> dict[int, float]:
     """Validation count accuracy by training seed, from the committed records of the Kaggle runs."""
-    (edition,) = (runs / model).glob(f"{model}-v*-verification.json")
-    rows = json.loads(edition.read_text(encoding="utf-8"))["comparisons"]
+    editions = sorted((runs / model).glob(f"{model}-v*-verification.json"))
+    if len(editions) != 1:
+        raise SystemExit(
+            f"expected one {model}-v*-verification.json in {runs / model}, found {len(editions)}"
+        )
+    rows = json.loads(editions[0].read_text(encoding="utf-8"))["comparisons"]
     found = {EDITION_SEED: next(row["kaggle"] for row in rows if row["metric"] == "count_accuracy")}
     for path in sorted((runs / "seed-runs").glob(f"{model}-seed*-verification.json")):
         record = json.loads(path.read_text(encoding="utf-8"))
@@ -97,13 +101,19 @@ def count_accuracy(model: str, runs: Path = KAGGLE_RUNS) -> dict[int, float]:
 
 def half_width(differences: list[float], pairs: int | None = None) -> float:
     """Half the 95% paired t interval on the mean; `pairs` asks for another number of pairs with the same spread."""
-    pairs = pairs or len(differences)
+    pairs = len(differences) if pairs is None else pairs
+    if len(differences) < 2 or pairs - 1 not in T95:
+        raise ValueError(
+            f"an interval needs 2 to {max(T95) + 1} pairs, got {len(differences)} differences for {pairs}"
+        )
     return T95[pairs - 1] * stdev(differences) / sqrt(pairs)
 
 
 def seeds(runs: Path = KAGGLE_RUNS) -> list[str]:
     a, b = count_accuracy("r50v5", runs), count_accuracy("rfdetr-m", runs)
     shared = sorted(a.keys() & b.keys())
+    if len(shared) < 2:
+        raise SystemExit(f"the two models share {len(shared)} training seeds; at least 2 are needed")
     differences = [a[seed] - b[seed] for seed in shared]
     middle, half = mean(differences), half_width(differences)
     interval = f"{middle - half:+.3f} to {middle + half:+.3f}"

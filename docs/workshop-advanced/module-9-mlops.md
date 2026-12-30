@@ -160,11 +160,11 @@ with 6 pairs and the same spread: mean +/- 0.021
 with 10 pairs and the same spread: mean +/- 0.014
 ```
 
-(Seed 20261013 is the published models' seed, trained again on Kaggle, so its figures differ a little from the published ones: the same seed on another machine does not give the same model.)
+(These figures are not directly comparable with the published 0.834 and 0.846. All three runs here count at one fixed threshold, while the published figures chose the threshold again inside five folds. Seed 20261013 is also the published models' seed trained again on Kaggle, and the same seed on another machine does not give exactly the same model.)
 
 The sign changes from seed to seed, and the interval runs from RF-DETR-M 5.5 points ahead to r50-v5 4.4 points ahead. So these runs do not show that either model counts better. That is not the same as showing they are equal: with three pairs, the interval is too wide to see a difference of a few points.
 
-The last two lines ask what more runs would buy. If the differences kept the same spread, ten pairs would narrow the interval to less than a third of its width. Comparisons of learning algorithms need several runs that vary the sources of randomness, and pairing them helps ([Bouthillier et al., 2021](https://doi.org/10.48550/arXiv.2103.03098)). The [shared rules](../../.claude/skills/ml-lifecycle/RULES.md#hyperparameter-search), rule 4, set the bar used here: with fewer than six pairs, report the comparison but do not claim a gain; from six pairs on, use a two-sided 95% paired t interval, and call the gain stable only if the interval leaves out zero.
+The last two lines ask what more runs would buy. If the differences kept the same spread, ten pairs would narrow the interval to less than a third of its width. Comparisons of learning algorithms need several runs that vary the sources of randomness, and pairing them helps ([Bouthillier et al., 2021](https://doi.org/10.48550/arXiv.2103.03098)). The [shared rules](../../.claude/skills/ml-lifecycle/RULES.md#hyperparameter-search), rule 4, set the bar used here. Read the pairs with a two-sided 95% paired t interval, not a bootstrap, which is too narrow for so few pairs. With fewer than six pairs, report the comparison but do not claim a gain, even if the interval leaves out zero. From six pairs on, call a gain stable only if the interval leaves out zero.
 
 Two limits. These runs used split v1, so step 2's problem applies to both models. And the interval covers the training seed only, on one set of photos; other photos could give another answer. Now find claim J5 in the [evidence register](../evidence-register.md): it holds the plan for the next comparison, on split v2, with the prediction written before the runs.
 
@@ -197,7 +197,7 @@ git show 1a14d6a -- tests/test_action_pins.py
 uv run --no-project --python 3.12 --with pytest python -m pytest tests/test_action_pins.py -q -p no:cacheprovider
 ```
 
-**Expected:** the first command shows the lines that marked `build-apk.yml` as a known failure being removed (lines starting with `-`), in the same commit that pinned its actions. The second prints 21 dots and exit code 0. The same test now guards the fix: an action used by tag again would fail it. One of the tests plants that fault, by turning a real pin into a tag, to show that the checker notices.
+**Expected:** the first command shows the lines that marked `build-apk.yml` as a known failure being removed (lines starting with `-`), in the same commit that pinned its actions. If git says `bad object` or `unknown revision`, your clone is shallow: run `git fetch --unshallow` once and try again. The second prints 21 dots and exit code 0. The same test now guards the fix: an action used by tag again would fail it. One of the tests plants that fault, by turning a real pin into a tag, to show that the checker notices.
 
 Then read "Mutation testing" in the same report. Mutation testing plants small changes in the code and counts how many the tests catch ([DeMillo et al., 1978](https://doi.org/10.1109/C-M.1978.218136); [Jia & Harman, 2011](https://doi.org/10.1109/TSE.2010.62)). Before this pass's tests, at commit `5d2f00d`, mutmut's score over 14 rule-enforcing modules was **0.594**: of 5,467 planted changes, 3,244 were caught by a failing test and 2 by a timeout. The rerun on the final code scored **0.675**, but only over the functions the pass had changed. The two scores cover different code, so they do not show an improvement of 0.081; the report says so.
 
@@ -317,7 +317,7 @@ No. The records show what was checked and what was not. No model here has been v
 <details>
 <summary>8. Which tier would you give this repository?</summary>
 
-Two answers can be defended, and the difference is the lesson. The app and the models are a demo: people outside the project can try them and are told not to act on the answers, which is Tier 1. But the model cards also publish performance figures, and a figure published as evidence asks for Tier 2 work: every stage in full, a field trial or a written reason for having none, and an approved release. By that reading, steps 8 and 9 show what is still missing. The skill says to write the tier in the decision log; this project's log does not name one yet.
+Two answers can be defended, and the difference is the lesson. The app and the models are a demo: people outside the project can try them and are told not to act on the answers, which is Tier 1. But the model cards also publish performance figures, and a figure published as evidence asks for Tier 2 work: every stage in full, a field trial or a written reason for having none, and an approved release. By that reading, steps 8 to 10 show what is still missing. The skill says to write the tier in the decision log; this project's log does not name one yet.
 </details>
 
 <details>

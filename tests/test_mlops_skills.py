@@ -291,6 +291,14 @@ def test_the_paired_interval_matches_a_worked_example():
     records = _records()
     assert records.half_width([1.0, 2.0, 3.0]) == pytest.approx(2.484, abs=1e-3)
     assert records.half_width([1.0, 2.0, 3.0], pairs=10) == pytest.approx(2.262 / 10**0.5)
+    for differences, pairs in (([1.0], None), ([1.0, 2.0], 0), ([1.0, 2.0], 1), ([1.0, 2.0], 11)):
+        with pytest.raises(ValueError, match="an interval needs 2 to 10 pairs"):
+            records.half_width(differences, pairs)
+
+
+def test_seeds_says_so_when_a_record_is_missing(tmp_path):
+    with pytest.raises(SystemExit, match="expected one r50v5-v"):
+        _records().seeds(tmp_path)
 
 
 def test_module_9_counts_the_action_pin_tests_and_names_the_workflow_lines():
@@ -299,6 +307,7 @@ def test_module_9_counts_the_action_pin_tests_and_names_the_workflow_lines():
          "tests/test_action_pins.py"],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
     )  # fmt: skip
+    assert listed.returncode == 0, listed.stdout + listed.stderr
     count = sum(
         line.startswith("tests/test_action_pins.py") and "::" in line for line in listed.stdout.splitlines()
     )
@@ -317,11 +326,22 @@ def test_module_9_counts_the_files_that_cite_split_v1():
         ["git", "grep", "-l", digest, "--", "runs", "releases", "data"],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
     )  # fmt: skip
-    assert f"then {len(found.stdout.splitlines())} files:" in _step(3)
+    files = found.stdout.splitlines()
+    assert f"then {len(files)} files:" in _step(3)
+    named = re.search(r"files: (.*?)\. That list", _step(3))[1]
+    expected = {"data/test_looks.json": 1, "runs/README.md": 1}
+    for word, pattern in re.findall(r"(three|four) `([^`]+)`", named):
+        expected[pattern] = {"three": 3, "four": 4}[word]
+    assert {p: sum(Path(f).match(p) for f in files) for p in expected} == expected
+    assert sum(expected.values()) == len(files) and all(f"`{p}`" in named for p in expected)
 
 
 def test_the_workshop_guide_agrees_with_the_test_look_ledger():
     looks = json.loads((ROOT / "data" / "test_looks.json").read_text(encoding="utf-8"))["looks"]
-    words = {6: "six", 7: "seven", 8: "eight", 9: "nine"}
+    words = dict(enumerate(["six", "seven", "eight", "nine", "ten", "eleven", "twelve"], 6))
     guide = (ROOT / "docs" / "workshop-setup.md").read_text(encoding="utf-8")
     assert f"The test photos have been looked at {words[len(looks)]} times" in guide
+    assert f", {len(looks)} looks`" in _step(8)
+    deck = (ROOT / "docs" / "presentations" / "coding-with-ai-agents-2h.html").read_text(encoding="utf-8")
+    assert f"all {words[len(looks)]} looks at the test photos are logged" in deck
+    assert f"have now been looked at {words[len(looks)]} times" in deck
