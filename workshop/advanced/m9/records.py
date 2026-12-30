@@ -3,12 +3,14 @@
     python workshop/advanced/m9/records.py hash data/split_manifest.json
     python workshop/advanced/m9/records.py straddle data/split_manifest.json
     python workshop/advanced/m9/records.py suspect 1
+    python workshop/advanced/m9/records.py seeds
     python workshop/advanced/m9/records.py looks
 
 `hash` prints a split manifest's content hash by the rule `_sha256_json` in src/rice_pest_detector/train.py uses
 (SHA-256 of `json.dumps(manifest, sort_keys=True)`), without importing PyTorch. `straddle` counts the pairs
 of photos taken one after another, read from their filenames, that a manifest puts in different splits.
-`suspect N` prints row N of the published label-audit list, one field per line. `looks` lists the test-look ledger, data/test_looks.json.
+`suspect N` prints row N of the published label-audit list, one field per line. `seeds` compares two models' validation
+count accuracy over the training seeds they share. `looks` lists the test-look ledger, data/test_looks.json.
 """
 
 import argparse
@@ -19,11 +21,18 @@ import re
 import sys
 from datetime import datetime
 from itertools import pairwise
+from math import sqrt
 from pathlib import Path
+from statistics import mean, stdev
 
 ROOT = Path(__file__).resolve().parents[3]
 SUSPECTS = ROOT / "docs" / "label-audit" / "suspects-v1-2026-12-18.csv"
 LEDGER = ROOT / "data" / "test_looks.json"
+KAGGLE_RUNS = ROOT / "docs" / "kaggle-runs"
+# The published editions' training seed (docs/evaluation-record.md, "Repeated-seed runs").
+EDITION_SEED = 20261013
+# Two-sided 95% critical values of Student's t, by degrees of freedom (pairs - 1).
+T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262}
 # Neighbouring photos: the next number, or at most 60 seconds later (the rule in rice_pest_detector/sessions.py).
 MAX_GAP = {"camera number": 1, "19-digit ID": 1, "timestamp": 60}
 
@@ -75,6 +84,40 @@ def suspect(rank: int, path: Path = SUSPECTS) -> dict[str, str]:
     raise SystemExit(f"no row with rank {rank} in {path.name}")
 
 
+def count_accuracy(model: str, runs: Path = KAGGLE_RUNS) -> dict[int, float]:
+    """Validation count accuracy by training seed, from the committed records of the Kaggle runs."""
+    (edition,) = (runs / model).glob(f"{model}-v*-verification.json")
+    rows = json.loads(edition.read_text(encoding="utf-8"))["comparisons"]
+    found = {EDITION_SEED: next(row["kaggle"] for row in rows if row["metric"] == "count_accuracy")}
+    for path in sorted((runs / "seed-runs").glob(f"{model}-seed*-verification.json")):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        found[record["seed"]] = record["validation"]["count_accuracy"]
+    return found
+
+
+def half_width(differences: list[float], pairs: int | None = None) -> float:
+    """Half the 95% paired t interval on the mean; `pairs` asks for another number of pairs with the same spread."""
+    pairs = pairs or len(differences)
+    return T95[pairs - 1] * stdev(differences) / sqrt(pairs)
+
+
+def seeds(runs: Path = KAGGLE_RUNS) -> list[str]:
+    a, b = count_accuracy("r50v5", runs), count_accuracy("rfdetr-m", runs)
+    shared = sorted(a.keys() & b.keys())
+    differences = [a[seed] - b[seed] for seed in shared]
+    middle, half = mean(differences), half_width(differences)
+    interval = f"{middle - half:+.3f} to {middle + half:+.3f}"
+    return [
+        "validation count accuracy, one pair per training seed",
+        *(
+            f"seed {seed}: r50-v5 {a[seed]:.3f}, RF-DETR-M {b[seed]:.3f}, difference {a[seed] - b[seed]:+.3f}"
+            for seed in shared
+        ),
+        f"mean difference {middle:+.3f}, 95% interval {interval} ({len(shared)} pairs)",
+        *(f"with {n} pairs and the same spread: mean +/- {half_width(differences, n):.3f}" for n in (6, 10)),
+    ]
+
+
 def looks(path: Path = LEDGER) -> list[str]:
     ledger = json.loads(path.read_text(encoding="utf-8"))
     lines = [f"split manifest {ledger['split_manifest_sha256'][:8]}..., {len(ledger['looks'])} looks"]
@@ -93,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         "manifest", type=Path
     )
     sub.add_parser("suspect", help="one row of the label-audit list").add_argument("rank", type=int)
+    sub.add_parser("seeds", help="two models compared over their shared training seeds")
     sub.add_parser("looks", help="the test-look ledger")
     args = ap.parse_args(argv)
     if args.command == "hash":
@@ -102,6 +146,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "suspect":
         for key, value in suspect(args.rank).items():
             print(f"{key}: {value}")
+    elif args.command == "seeds":
+        print("\n".join(seeds()))
     else:
         print("\n".join(looks()))
     return 0

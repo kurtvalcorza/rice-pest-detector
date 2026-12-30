@@ -1,18 +1,18 @@
-# Module 9. Operate: the MLOps stages around a model (about 75–105 minutes)
+# Module 9. Operate: the MLOps stages around a model (about 90–120 minutes)
 
-Modules 6 to 8 were about code. This module is about everything around a trained model: the data it learnt from, its labels, its runs, its checks, its release and what happens after. MLOps is the practice of bringing a model into production and operating it there ([Kreuzberger et al., 2023](https://doi.org/10.1109/ACCESS.2023.3262138)), and practitioners report problems at every stage of that workflow ([Paleyes et al., 2022](https://doi.org/10.1145/3533378)). You follow one thread through ten stages, from data to the field, using this repository's real records from its December 2026 MLOps run, and at each stage you check one record against another yourself. You train nothing and download no data.
+Modules 6 to 8 were about code. This module is about everything around a trained model: the data it learnt from, its labels, its runs, its checks, its release and what happens after. MLOps is the practice of bringing a model into production and operating it there ([Kreuzberger et al., 2023](https://doi.org/10.1109/ACCESS.2023.3262138)), and practitioners report problems at every stage of that workflow ([Paleyes et al., 2022](https://doi.org/10.1145/3533378)). You follow one thread through the stages, from requirements to the field, using this repository's real records from its December 2026 MLOps run, and at each stage you check one record against another yourself. You train nothing and download no data.
 
 **Passing tests show that the code does what its written contract says. They do not show that the model is accurate, validated in the field or suitable for decisions about crops.** This repository is a teaching demo; nothing here has been validated in the field. The records you read say the same, and a complete set of records does not change it.
 
 ## Before you start
 
-This module stands on its own, but it is easier after [Modules 6 and 7](README.md): it reuses the words *planted bug*, *mutation check* and *evidence*. **You need** [Git](../setup.md#git), [`uv`](../setup.md#uv-and-spec-kit) and your clone of this repository. You do not need a GPU, the dataset, model weights, Flutter or a GitHub account. A [coding agent](../setup.md#an-ai-coding-agent) is needed only for step 11.
+This module stands on its own, but it is easier after [Modules 6 and 7](README.md): it reuses the words *planted bug*, *mutation check* and *evidence*. **You need** [Git](../setup.md#git), [`uv`](../setup.md#uv-and-spec-kit) and your clone of this repository. You do not need a GPU, the dataset, model weights, Flutter or a GitHub account. A [coding agent](../setup.md#an-ai-coding-agent) is needed only for step 12.
 
 **Agents.** Any coding agent you are allowed to use works. Where this page names agents, it names them only as examples, in alphabetical order (for example Antigravity, Claude Code, Codex). Naming them is not a recommendation or an endorsement; see the note in [setup.md, "An AI coding agent"](../setup.md#an-ai-coding-agent).
 
 **The commands** run from the root of your clone, and are the same in PowerShell and in bash. Nothing here changes a file in your clone. Keep your notes in `../agents-practice/advanced-evidence/m9/trace.md`: for each step, the command, its output and one sentence on what it shows.
 
-**Tested with:** Windows 11, 2026-12-19, `uv` 0.13.15 and Git. The optional PyTorch step was run in an environment with `requirements.txt` installed (CPU-only PyTorch). Steps 2 and 11 were run on 2026-12-22, on Linux and on Windows 11 (PowerShell 7.7.1, `uv` 0.14.0), with the same results. For step 11, one fresh Claude Code session on each system was given the page's prompt; no other agent has been tried, and yours may answer differently. If a step differs from the page, please tell us (see [Getting help](../workshop-setup.md#getting-help)).
+**Tested with:** Windows 11, 2026-12-19, `uv` 0.13.15 and Git. The optional PyTorch step was run in an environment with `requirements.txt` installed (CPU-only PyTorch). Steps 2 and 12 were run on 2026-12-22, on Linux and on Windows 11 (PowerShell 7.7.1, `uv` 0.14.0), with the same results. Step 5, and the expected results of steps 6, 7, 9 and 12, were added or checked again on 2026-12-30, on Windows 11. For step 12, one fresh Claude Code session on each system was given the page's prompt; no other agent has been tried, and yours may answer differently. If a step differs from the page, please tell us (see [Getting help](../workshop-setup.md#getting-help)).
 
 ## What you will learn
 
@@ -20,7 +20,9 @@ This module stands on its own, but it is easier after [Modules 6 and 7](README.m
 - **One content hash per data version.** The split manifest's hash ties the data to every run, test look and release that used it. A relabel or a rebuild makes a new hash.
 - **Data is engineered, and tested.** Getting, cleaning, grouping and splitting the photos decided what the test scores mean. A mistake there can be counted, and a test on the data files stops it coming back.
 - **Labels are evidence too.** A model disagreeing with a label is a question for an expert, not a correction.
-- **A check counts once it has caught something.** The code checks plant bugs, and a known defect is pinned by a test that is expected to fail.
+- **A better score is not yet a better model.** Repeat both models with several training seeds, and look at the interval before you name a winner.
+- **A check counts once it has caught something.** The code checks plant bugs, and a known defect was pinned by a test until it was fixed.
+- **The work follows the risk.** A project does more of each stage as more people rely on its results.
 - **A release is a record that can fail.** One of the three published models fails its release check, and the record says why.
 - **Seven reusable skills.** This repository carries copies of the skills its run was checked with, in [`.claude/skills/`](../../.claude/skills/ml-lifecycle/SKILL.md) and, byte for byte the same, in `.agents/skills/`. Your agent can read them.
 
@@ -30,19 +32,33 @@ The map is the [ml-lifecycle skill](../../.claude/skills/ml-lifecycle/SKILL.md).
 
 | Stage | Question | Record in this repository | Step |
 | :-- | :-- | :-- | :-- |
-| 0. Requirements | Who is it for, and what counts as done? | [README.md](../../README.md), "Out of scope" | none |
+| 0. Requirements | Who is it for, and what counts as done? | [requirements.md](../requirements.md) | below |
 | 1. Data | Which data, under what terms? | [dataset-card.md](../dataset-card.md), `data/` | 1, 2 |
 | 2. Labels | Which labels may be wrong? | [label-audit-2026-12-18.md](../label-audit-2026-12-18.md) | 4 |
-| 3. Compute | Where does training run? | `notebooks/` | 5 |
+| Model choice | Which model, and is it really better? | [evaluation-record.md](../evaluation-record.md), "Wave 2"; `docs/kaggle-runs/` | 5 |
+| 3. Compute | Where does training run? | `notebooks/` | 6 |
 | 4. Tracking | Which run used which data? | `runs/` | 3 |
-| 5. CI smoke | Does the pipeline still run? | `tests/test_pipeline_smoke.py` | 5 |
-| 6. Code checks | Does the code do what it claims? | [verifier-pass/README.md](../verifier-pass/README.md) | 6 |
-| 7. Claim checks | Do the results support what we say? | [evidence-register.md](../evidence-register.md) | 7 |
-| 8. Release | Is this model fit to ship? | `releases/*/release.json` | 8 |
-| 9. Upstream watch | Has anything it depends on changed? | `models/dependabot/` | 9 |
-| 10. Field | How does it do on real photos? | [designs/field-monitoring.md](../designs/field-monitoring.md) | 9 |
+| 5. CI smoke | Does the pipeline still run? | `tests/test_pipeline_smoke.py` | 6 |
+| 6. Code checks | Does the code do what it claims? | [verifier-pass/README.md](../verifier-pass/README.md) | 7 |
+| 7. Claim checks | Do the results support what we say? | [evidence-register.md](../evidence-register.md) | 8 |
+| Field trial | Does it work on data from elsewhere, and in users' hands? | none run | 9, 10 |
+| 8. Release | Is this model fit to ship? | `releases/*/release.json` | 9 |
+| 9. Upstream watch | Has anything it depends on changed? | `models/dependabot/` | 10 |
+| 10. Field | How does it do on real photos? | [designs/field-monitoring.md](../designs/field-monitoring.md) | 10 |
 
-Stage 0 comes first in the skill's map: who the model is for and what counts as done, written before any data work. It has no step here because a teaching demo's requirements are its scope limits, which the README states. Process models for machine learning start there too: CRISP-ML(Q) runs from defining the scope, with business and data understanding together, to maintaining the deployed model ([Studer et al., 2021](https://doi.org/10.3390/make3020020)).
+Model choice and Field trial have no number because other documents cite the stages by number.
+
+**Stage 0 comes first.** Who the model is for and what counts as done are written before any data work. Process models for machine learning start there too: CRISP-ML(Q) runs from defining the scope, with business and data understanding together, to maintaining the deployed model ([Studer et al., 2021](https://doi.org/10.3390/make3020020)). Open [requirements.md](../requirements.md) and read its first lines and its change log. It was drafted on 2026-12-19, after training, from rules the README already held, and it says that git cannot show those rules were written before the first test looks. A record made late is still useful; it has to say that it is late.
+
+**How much of each stage?** That depends on who relies on the result, not on how good the model is. The skill has three tiers:
+
+| Tier | Who relies on it | What it asks for |
+| :-- | :-- | :-- |
+| 0. Explore | Only the project team, and nobody acts on it | Data terms, the right unit and an honest split; most other stages wait |
+| 1. Demo | Someone outside the team tries it, and is told not to act on its answers | A lighter version of most stages, and a short release record |
+| 2. Validated or field | Someone acts on the answers, or a performance figure is published as evidence | Every stage in full |
+
+Some rules hold in every tier, because they cannot be repaired later: the data's terms, splits by independent unit, and a log of every look at the test photos. Before you go on, write in `trace.md` which tier you would give this repository, and why. Reflection question 8 has our answer.
 
 ## Step 1. Data: check the card's hash against the manifest (10 minutes)
 
@@ -124,7 +140,35 @@ git grep -n "No label is changed" -- docs/decisions.md
 
 **Expected:** row 1 is a `missed_label` in `val`: all three models (`models_agreeing: 3`) found a `RBB_FEMALE` at score `0.949` where no label is. The second command finds line 26 of the decision log, which ends: "No label is changed until a pest expert adjudicates the ranked list, and no test-split metric was computed." So the row is a question, not an error: maybe an insect nobody labelled, maybe something else. Only the expert's answer turns it into a correction, and that answer would make a new data version with a new hash (step 1). Flags earn that caution. In the test sets of ten widely used datasets, at least 3.3% of labels were wrong on average, but human reviewers confirmed only 51% of the candidates an algorithm flagged ([Northcutt et al., 2021](https://doi.org/10.48550/arXiv.2103.14749)). ImageNet's reassessed labels were made the same way round: a diverse set of models proposed labels, and people annotated ([Beyer et al., 2020](https://doi.org/10.48550/arXiv.2006.07159)). The [label-audit skill](../../.claude/skills/label-audit/SKILL.md), "Rules that hold throughout", says why the agent ranks and a person decides.
 
-## Step 5. Compute and CI smoke: does the pipeline still run? (10 minutes)
+## Step 5. Model choice: is the best score really the best model? (10 minutes)
+
+Three detectors were trained here, and r50-v5 became the demo model under rules written before the results. The published validation figures put RF-DETR-M slightly ahead on count accuracy (0.846 against 0.834). Does that make it the better counter? A training run depends on its random seed, so one run per model cannot say. Three seeds of each model are on record, on the same 253 validation photos. **First write your guess in `trace.md`:** which model counts better, and how sure are you? Then compare them, seed by seed:
+
+```bash
+uv run --no-project --python 3.12 python workshop/advanced/m9/records.py seeds
+```
+
+**Expected:**
+
+```text
+validation count accuracy, one pair per training seed
+seed 20261013: r50-v5 0.810, RF-DETR-M 0.834, difference -0.024
+seed 20261114: r50-v5 0.846, RF-DETR-M 0.830, difference +0.016
+seed 20261115: r50-v5 0.814, RF-DETR-M 0.822, difference -0.008
+mean difference -0.005, 95% interval -0.055 to +0.044 (3 pairs)
+with 6 pairs and the same spread: mean +/- 0.021
+with 10 pairs and the same spread: mean +/- 0.014
+```
+
+(Seed 20261013 is the published models' seed, trained again on Kaggle, so its figures differ a little from the published ones: the same seed on another machine does not give the same model.)
+
+The sign changes from seed to seed, and the interval runs from RF-DETR-M 5.5 points ahead to r50-v5 4.4 points ahead. So these runs do not show that either model counts better. That is not the same as showing they are equal: with three pairs, the interval is too wide to see a difference of a few points.
+
+The last two lines ask what more runs would buy. If the differences kept the same spread, ten pairs would narrow the interval to less than a third of its width. Comparisons of learning algorithms need several runs that vary the sources of randomness, and pairing them helps ([Bouthillier et al., 2021](https://doi.org/10.48550/arXiv.2103.03098)). The [shared rules](../../.claude/skills/ml-lifecycle/RULES.md#hyperparameter-search), rule 4, set the bar used here: with fewer than six pairs, report the comparison but do not claim a gain; from six pairs on, use a two-sided 95% paired t interval, and call the gain stable only if the interval leaves out zero.
+
+Two limits. These runs used split v1, so step 2's problem applies to both models. And the interval covers the training seed only, on one set of photos; other photos could give another answer. Now find claim J5 in the [evidence register](../evidence-register.md): it holds the plan for the next comparison, on split v2, with the prediction written before the runs.
+
+## Step 6. Compute and CI smoke: does the pipeline still run? (10 minutes)
 
 Training ran on hosted GPUs from the notebooks in `notebooks/`; that costs money and time, so a broken pipeline should be found before it. The smoke test does that on a CPU, with synthetic photos, on every push. See how CI runs it:
 
@@ -132,7 +176,7 @@ Training ran on hosted GPUs from the notebooks in `notebooks/`; that costs money
 git grep -n test_pipeline_smoke -- .github/workflows/tests.yml
 ```
 
-**Expected:** two lines. Line 40 runs the main suite with `--ignore=tests/test_pipeline_smoke.py`; line 51 runs `python -m pytest -q --durations=5 tests/test_pipeline_smoke.py` as its own step, "Pipeline smoke test (synthetic data, CPU)". Read the docstring at the top of `tests/test_pipeline_smoke.py`: generate, build the manifest, train a tiny model for 30 epochs, check that it learned (the loss falls, no weight is NaN, validation mAP50 reaches at least 0.5), export, check parity. It proves the chain runs and learns on easy synthetic data. It says nothing about accuracy on real photos.
+**Expected:** two lines. Line 40 runs the main suite with `--ignore=tests/test_pipeline_smoke.py`; line 56 runs `python -m pytest -q --durations=5 tests/test_pipeline_smoke.py` as its own step, "Pipeline smoke test (synthetic data, CPU)". Read the docstring at the top of `tests/test_pipeline_smoke.py`: generate, build the manifest, train a tiny model for 30 epochs, check that it learned (the loss falls, no weight is NaN, validation mAP50 reaches at least 0.5), export, check parity. It proves the chain runs and learns on easy synthetic data. It says nothing about accuracy on real photos.
 
 **Optional, needs PyTorch.** If you have installed `requirements.txt` ([setup.md, Python tools and tests](../setup.md#python-tools-and-tests)), run it yourself. It downloads nothing beyond that install.
 
@@ -142,19 +186,22 @@ python -m pytest -q tests/test_pipeline_smoke.py
 
 **Expected:** four dots, `....`, and exit code 0: all four smoke tests passed. The repository's `pyproject.toml` already adds `-q`, so with a second `-q` pytest prints no summary line. To see an exit code: `echo $?` in bash, `$LASTEXITCODE` in PowerShell.
 
-## Step 6. Code checks: find a defect and the test that pins it (10 minutes)
+## Step 7. Code checks: follow a defect from found to fixed (10 minutes)
 
-Open the [verifier pass report](../verifier-pass/README.md) and read "Defects found". F4 says that `build-apk.yml` uses GitHub Actions by tag, not by commit. A tag can be moved to other code; a commit cannot. GitHub's own guidance is to pin actions to a full-length commit SHA, because "a tag can be moved or deleted if a bad actor gains access to the repository storing the action" ([GitHub, n.d.](https://docs.github.com/en/actions/reference/security/secure-use)). The defect is not fixed yet, but it is pinned by a test that is expected to fail:
+Open the [verifier pass report](../verifier-pass/README.md) and read "Defects found". F4 says that `build-apk.yml` used GitHub Actions by tag, not by commit. A tag can be moved to other code; a commit cannot. GitHub's own guidance is to pin actions to a full-length commit SHA, because "a tag can be moved or deleted if a bad actor gains access to the repository storing the action" ([GitHub, n.d.](https://docs.github.com/en/actions/reference/security/secure-use)).
+
+The defect was not fixed on the day it was found. It was pinned by a test marked as a *strict* expected failure: with `strict=True`, an unexpected pass fails the test suite ([pytest, n.d.](https://docs.pytest.org/en/stable/how-to/skipping.html#strict-parameter)). So nobody could fix the defect and leave the note about it behind. See the day it was fixed, then run the test as it is now:
 
 ```bash
-uv run --no-project --python 3.12 --with pytest python -m pytest tests/test_action_pins.py -q -rx -p no:cacheprovider
+git show 1a14d6a -- tests/test_action_pins.py
+uv run --no-project --python 3.12 --with pytest python -m pytest tests/test_action_pins.py -q -p no:cacheprovider
 ```
 
-**Expected:** a row of 20 dots and one `x` (20 passed, 1 expected failure), exit code 0, and the summary line `XFAIL tests/test_action_pins.py::test_every_action_is_pinned_to_a_commit[build-apk.yml] - I2: build-apk.yml uses actions/checkout@v7 and actions/setup-java@v5 (tags)`. The test is a *strict* expected failure: the day someone pins those actions, it passes, strict mode turns that into a failure, and the person must remove the mark: with `strict=True`, an unexpected pass fails the test suite ([pytest, n.d.](https://docs.pytest.org/en/stable/how-to/skipping.html#strict-parameter)). So the defect cannot be fixed, or quietly unfixed, without the test saying so.
+**Expected:** the first command shows the lines that marked `build-apk.yml` as a known failure being removed (lines starting with `-`), in the same commit that pinned its actions. The second prints 21 dots and exit code 0. The same test now guards the fix: an action used by tag again would fail it. One of the tests plants that fault, by turning a real pin into a tag, to show that the checker notices.
 
-Then read "Mutation testing" in the same report. Mutation testing plants small changes in the code and counts how many the tests catch ([DeMillo et al., 1978](https://doi.org/10.1109/C-M.1978.218136); [Jia & Harman, 2011](https://doi.org/10.1109/TSE.2010.62)). Before this pass's tests, at commit `5d2f00d`, mutmut's score over 14 rule-enforcing modules was **0.594**: of 5,467 planted changes, 3,244 were caught by a failing test and 2 by a timeout. The rerun on the final commit was still running when this page was written; the report has the current state.
+Then read "Mutation testing" in the same report. Mutation testing plants small changes in the code and counts how many the tests catch ([DeMillo et al., 1978](https://doi.org/10.1109/C-M.1978.218136); [Jia & Harman, 2011](https://doi.org/10.1109/TSE.2010.62)). Before this pass's tests, at commit `5d2f00d`, mutmut's score over 14 rule-enforcing modules was **0.594**: of 5,467 planted changes, 3,244 were caught by a failing test and 2 by a timeout. The rerun on the final code scored **0.675**, but only over the functions the pass had changed. The two scores cover different code, so they do not show an improvement of 0.081; the report says so.
 
-## Step 7. Claim checks and test looks: trace one claim (10 minutes)
+## Step 8. Claim checks and test looks: trace one claim (10 minutes)
 
 The [evidence register](../evidence-register.md) grades each claim about the data and models on a ladder from 0 (asserted) to 4 (tested). Find J7 in its summary table: "r50-v5's test result was the split's single prospective look", level 0, "contradicted by the docs' own count". Its deciding record is the test-look ledger:
 
@@ -164,7 +211,7 @@ uv run --no-project --python 3.12 python workshop/advanced/m9/records.py looks
 
 **Expected:** `split manifest d505f2d6..., 6 looks`, then six looks from 2026-10-13 to 2026-12-18. r50-v5's look, "rule C: the single test look for the chosen model", is number 3, not number 1. Two earlier looks are by r18-1, and the second of them (picking workshop sample photos) was outside the rules. The sixth is the label audit of step 4, which ran the models on the test photos but computed no score. Every look is spent for a reason, and the ledger says which one. The count matters because reusing a holdout set for analyses chosen after seeing its earlier results puts the validity of its figures at risk; that is why methods for reusing one safely exist ([Dwork et al., 2015](https://doi.org/10.1126/science.aaa9375)). From here on, `tools/test_look.py` refuses a test evaluation that is not in the ledger.
 
-## Step 8. Release: read a record, and see one model fail its gate (10 minutes)
+## Step 9. Release: read a record, and see one model fail its gate (10 minutes)
 
 A release record sits beside the model cards in `docs/model-cards/`, short documents that accompany a trained model and report its evaluation ([Mitchell et al., 2019](https://doi.org/10.1145/3287560.3287596)). Each published model has a `release.json`: the code commit, the data hash from step 3, the weight hashes, export parity, calibration, pointers to the two passes, the licence, the registry and an approval that is still empty. Check two of them with the release-gate skill's own script:
 
@@ -173,30 +220,31 @@ uv run --no-project --python 3.12 python .claude/skills/release-gate/scripts/rel
 uv run --no-project --python 3.12 python .claude/skills/release-gate/scripts/release.py check releases/d-fine-l/release.json --root .
 ```
 
-**Expected:** both exit 1. Each first prints its warnings: the calibration records no evidence of what data the fit used, six `gate_results` results were read on their gate's fixed date, 2026-10-18 (the test figures; dates alone cannot say which came first), and the release has no `signature`. Warnings are for a person to read; they do not fail the check. For r50-v5, 8 warnings and one problem: `weights[0].path: releases/r50-v5/rice-pest-r50-v5.onnx does not exist under .`. Its parity and CPU latency were first read on 2026-10-17, the day before their gates' fixed date, which the check failed; they were re-measured on 2026-12-20, so the results now come after the rules (`releases/README.md`, "The gate clock"). The weights are never committed (`releases/README.md`, "Weights"), so in a clone every record reports them missing; that is the clone, not the model. With the weights in place, r50-v5 passes. D-FINE-L has 9 warnings and three problems: the missing weights, `export_parity: max_abs_diff 0.002473626813935814 exceeds tolerance 0.001`, and the same miss as a gate, `gate_results[parity-score-delta]: value 0.002473626813935814 misses the gate (<= 0.001)`. Like r50-v5's, its parity and CPU latency were re-measured on the shipped file on 2026-12-20, so its `export_parity` names the runtime, precision, device and weights it ran on; its extra warning is that its calibration was fitted on a file that does not ship. Calibration is recorded because modern neural networks are often poorly calibrated, and a simple fitted correction, temperature scaling, often works best ([Guo et al., 2017](https://doi.org/10.48550/arXiv.1706.04599)); a calibration fitted before release can still fall short once the data shift ([Ovadia et al., 2019](https://doi.org/10.48550/arXiv.1906.02530)). The ONNX export's scores differ from PyTorch's by up to 2.47e-3, about two and a half times the tolerance. The owner waived that on 2026-10-18 (the decision log, "D-FINE-L's 1e-3 parity score tolerance is waived"), but the gate still says FAIL: a waiver is a person's decision, written down, not a pass. On Windows the `FAIL` line prints the path with `\`.
+**Expected:** both exit 1. Each first prints its warnings: the calibration records no evidence of what data the fit used; six `gate_results` results were read on their gate's fixed date, 2026-10-18 (the test figures; dates alone cannot say which came first); four gates that do not block a demo have no result, `field-validation` among them; no field trial is recorded (`valid_for.field_trial`); and the release has no `signature`. Warnings are for a person to read; they do not fail the check. For r50-v5, 13 warnings and one problem: `weights[0].path: releases/r50-v5/rice-pest-r50-v5.onnx does not exist under .`. Its parity and CPU latency were first read on 2026-10-17, the day before their gates' fixed date, which the check failed; they were re-measured on 2026-12-20, so the results now come after the rules (`releases/README.md`, "The gate clock"). The weights are never committed (`releases/README.md`, "Weights"), so in a clone every record reports them missing; that is the clone, not the model. With the weights in place, r50-v5 passes. D-FINE-L has 14 warnings and three problems: the missing weights, `export_parity: max_abs_diff 0.002473626813935814 exceeds tolerance 0.001`, and the same miss as a gate, `gate_results[parity-score-delta]: value 0.002473626813935814 misses the gate (<= 0.001)`. Like r50-v5's, its parity and CPU latency were re-measured on the shipped file on 2026-12-20, so its `export_parity` names the runtime, precision, device and weights it ran on; its extra warning is that its calibration was fitted on a file that does not ship. Calibration is recorded because modern neural networks are often poorly calibrated, and a simple fitted correction, temperature scaling, often works best ([Guo et al., 2017](https://doi.org/10.48550/arXiv.1706.04599)); a calibration fitted before release can still fall short once the data shift ([Ovadia et al., 2019](https://doi.org/10.48550/arXiv.1906.02530)). The ONNX export's scores differ from PyTorch's by up to 2.47e-3, about two and a half times the tolerance. The owner waived that on 2026-10-18 (the decision log, "D-FINE-L's 1e-3 parity score tolerance is waived"), but the gate still says FAIL: a waiver is a person's decision, written down, not a pass. On Windows the `FAIL` line prints the path with `\`.
 
-## Step 9. Upstream watch and the field (5 minutes)
+## Step 10. Upstream watch and the field (5 minutes)
 
-Two stages have records but nothing to run here.
+Two stages have records but nothing to run here, and one was never done.
 
 - **Upstream watch.** Read [models/dependabot/README.md](../../models/dependabot/README.md). Each published model has a manifest naming the base checkpoint it was fine-tuned from (pinned to a commit) and the dataset it was trained on, so a withdrawn checkpoint or a changed licence can be noticed. Read "What is not covered": no lock file describes the packages that built the models, so a clean check says nothing about vulnerable packages.
-- **Field.** Read section 5 of the [field monitoring design](../designs/field-monitoring.md). Its signals (section 3) are counts and histograms of the model's outputs; in a large comparison, detecting shift from a model's soft outputs worked well across many kinds of shift ([Rabanser et al., 2018](https://doi.org/10.48550/arXiv.1810.11953)). Nothing is built. It recommends that nothing leaves the phone unless the user exports a summary by hand, and every trigger in section 6 opens a question for a person; none changes a model.
+- **Field.** Read section 5 of the [field monitoring design](../designs/field-monitoring.md). Its signals (section 3) are counts and histograms of the model's outputs; in a large comparison, detecting shift from a model's soft outputs worked well across many kinds of shift ([Rabanser et al., 2018](https://doi.org/10.48550/arXiv.1810.11953)). Nothing is built. It recommends that nothing leaves the phone unless the user exports a summary by hand, and every trigger in section 6 opens a question for a person; none changes a model. If people ever act on a model's answers, those answers shape the data it learns from next: an alert that prevents the damage later looks like a false alarm. The skill's [retraining rules](../../.claude/skills/ml-lifecycle/RULES.md#retraining-after-use) start from that.
+- **Field trial.** None was run. It would test the model on photos from a source that gave no training data, then with the people meant to use it, under supervision. Monitoring does not replace it: monitoring counts what the system did, and mostly cannot say whether the answers were right. The release check in step 9 warns that this is missing.
 
-**Expected:** you can say, for each, what it would notice and what it cannot.
+**Expected:** you can say, for each of the three, what it would notice and what it cannot.
 
-## Step 10. Put the thread together (5 minutes)
+## Step 11. Put the thread together (5 minutes)
 
-In `trace.md`, write the chain for r50-v5 in one line per link: data version (step 3), the runs that cite it, its test look (step 7), its release record and what that record still lacks (step 8). Then mark each link with how you checked it: recomputed, found by `git grep`, or only read.
+In `trace.md`, write the chain for r50-v5 in one line per link: data version (step 3), the runs that cite it, its test look (step 8), its release record and what that record still lacks (step 9). Then mark each link with how you checked it: recomputed, found by `git grep`, or only read.
 
 **Expected:** every link names a file. The links you only read are the ones you are still trusting.
 
-## Step 11. Give the skills to your agent (10 minutes)
+## Step 12. Give the skills to your agent (10 minutes)
 
 The seven skills in `.claude/skills/` and `.agents/skills/` are the methods behind these records, cleaned for a public repository. Agents that read skill folders can use them; others can be pointed at the file. Give your agent this prompt, and keep the prompt and the agent's answer in `../agents-practice/advanced-evidence/m9/prompts.md`:
 
 > Read .claude/skills/release-gate/SKILL.md. Using its script, check releases/rf-detr-m/release.json from the repository root, without changing any file. Tell me every problem and warning it reports, which of them come from this clone rather than from the model, and what step 5 of the skill says must happen before anything is published.
 
-**Expected:** the agent runs the same `release.py check` as step 8, reports the same one problem and 8 warnings as r50-v5 in step 8 (the missing weights file, which comes from the clone, not from the model), and says that step 5 needs a person's approval and choice of registry, written into `approval` and `registry`, before `check --stage publish` can pass; an agent never approves.
+**Expected:** the agent runs the same `release.py check` as step 9, reports the same one problem and 13 warnings as r50-v5 in step 9 (the missing weights file, which comes from the clone, not from the model), and says that step 5 needs a person's approval and choice of registry, written into `approval` and `registry`, before `check --stage publish` can pass; an agent never approves.
 
 A careful agent also reads the record. In it, `registry` is already filled in (Kaggle, public, version 3), while `approval` and `dataset.terms_checked` are empty; for a public registry, the second must be true, which means a person has read the dataset's terms and they allow it. The model is already public: this is an *as-built* record, written after the upload (`releases/README.md`), so here the publish check shows what was not recorded before the model went out.
 
@@ -207,7 +255,7 @@ uv run --no-project --python 3.12 python .claude/skills/release-gate/scripts/rel
 uv run --no-project --python 3.12 python .claude/skills/release-gate/scripts/release.py check releases/rf-detr-m/release.json --root . --stage publish
 ```
 
-**Expected:** both exit 1. The first lists the one problem, the second four: the same missing weights file, then `dataset.terms_checked`, `approval.approved_by` and `approval.date`. In `trace.md`, write where the agent's answer matches your output and where it does not: an agent's account of a check is a claim, and the output is the evidence.
+**Expected:** both exit 1. The first lists the one problem, the second five: the same missing weights file, then `valid_for.field_trial` (a warning at review, a problem at publish), `dataset.terms_checked`, `approval.approved_by` and `approval.date`. In `trace.md`, write where the agent's answer matches your output and where it does not: an agent's account of a check is a claim, and the output is the evidence.
 
 Check your notes against the [evidence checklist](evidence-checklist.md#module-9-operate), and write your answers to the reflection questions into `reflection.md`.
 
@@ -237,9 +285,9 @@ The three models were trained on the same data, so they can share the same mista
 </details>
 
 <details>
-<summary>3. Why is a known defect pinned by a strict expected failure, rather than just written in a report?</summary>
+<summary>3. Why was a known defect pinned by a strict expected failure, rather than just written in a report?</summary>
 
-A report is read once; a test runs on every push. The strict mark makes both directions visible: the defect is still there (the test fails as expected), or it was fixed (the test passes and strict mode fails the run until someone updates it).
+A report is read once; a test runs on every push. The strict mark makes both directions visible: the defect is still there (the test fails as expected), or it was fixed (the test passes and strict mode fails the run until someone removes the mark, as commit `1a14d6a` did). Afterwards the same test keeps the defect from coming back.
 </details>
 
 <details>
@@ -257,18 +305,32 @@ The gate checks the record against its rules; it does not judge reasons. A waive
 <details>
 <summary>6. Which of these records would an agent be most tempted to "improve", and what stops it?</summary>
 
-For example the ledger (dropping an awkward look), a label (fixing a suspect), or a release record (filling in `approval`). What stops it here is not the agent: it is that each record is committed and reviewed, that the skills say the agent ranks or prepares and a person decides, and that you check the output yourself, as in step 11.
+For example the ledger (dropping an awkward look), a label (fixing a suspect), or a release record (filling in `approval`). What stops it here is not the agent: it is that each record is committed and reviewed, that the skills say the agent ranks or prepares and a person decides, and that you check the output yourself, as in step 12.
 </details>
 
 <details>
 <summary>7. Stages 1 to 10 all have a record. Is the detector ready for farmers?</summary>
 
-No. The records show what was checked and what was not. No model here has been validated in the field, the published models were trained on a split that lets capture sessions cross, the labels are not yet adjudicated, and no release has been approved. This repository is a teaching demo.
+No. The records show what was checked and what was not. No model here has been validated in the field, no field trial was run, the published models were trained on a split that lets capture sessions cross, the labels are not yet adjudicated, and no release has been approved. This repository is a teaching demo.
+</details>
+
+<details>
+<summary>8. Which tier would you give this repository?</summary>
+
+Two answers can be defended, and the difference is the lesson. The app and the models are a demo: people outside the project can try them and are told not to act on the answers, which is Tier 1. But the model cards also publish performance figures, and a figure published as evidence asks for Tier 2 work: every stage in full, a field trial or a written reason for having none, and an approved release. By that reading, steps 8 and 9 show what is still missing. The skill says to write the tier in the decision log; this project's log does not name one yet.
+</details>
+
+<details>
+<summary>9. In step 5, would three more seeds have settled which model counts better?</summary>
+
+Perhaps not. Six pairs is the fewest the rule accepts, not a number that guarantees an answer: with the same spread, six pairs could only show a difference of more than about two points. More seeds also cannot fix the split: on v1, both models may have seen the validation trays during training. That is why the next comparison uses split v2 and states its prediction first.
 </details>
 
 ## References
 
 Beyer, L., Hénaff, O. J., Kolesnikov, A., Zhai, X., & van den Oord, A. (2020). *Are we done with ImageNet?* (arXiv:2006.07159). arXiv. https://doi.org/10.48550/arXiv.2006.07159
+
+Bouthillier, X., Delaunay, P., Bronzi, M., Trofimov, A., Nichyporuk, B., Szeto, J., Sepah, N., Raff, E., Madan, K., Voleti, V., Kahou, S. E., Michalski, V., Serdyuk, D., Arbel, T., Pal, C., Varoquaux, G., & Vincent, P. (2021). *Accounting for variance in machine learning benchmarks* (arXiv:2103.03098). arXiv. https://doi.org/10.48550/arXiv.2103.03098
 
 DeMillo, R. A., Lipton, R. J., & Sayward, F. G. (1978). Hints on test data selection: Help for the practicing programmer. *Computer*, 11(4), 34–41. https://doi.org/10.1109/C-M.1978.218136
 
