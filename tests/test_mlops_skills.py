@@ -8,6 +8,9 @@ reach a file in this repository, and the hashes the module asks learners to reco
 import importlib.util
 import json
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -234,4 +237,111 @@ def test_straddle_says_so_when_the_file_is_not_a_split_manifest(tmp_path, conten
 
 def test_module_9_steps_are_numbered_in_order():
     steps = re.findall(r"^## Step (\d+)\.", MODULE.read_text(encoding="utf-8"), re.MULTILINE)
-    assert steps == [str(n) for n in range(1, 12)]
+    assert steps == [str(n) for n in range(1, 13)]
+
+
+def _page() -> str:
+    return MODULE.read_text(encoding="utf-8")
+
+
+def _step(number: int) -> str:
+    return re.split(r"^## ", _page().split(f"\n## Step {number}. ", 1)[1], maxsplit=1, flags=re.MULTILINE)[0]
+
+
+def _release_check(model: str, *extra: str) -> tuple[int, list[str]]:
+    """Warnings and problems of the check the module runs, with the weights counted as missing, as in a clone."""
+    script = CLAUDE / "release-gate" / "scripts" / "release.py"
+    done = subprocess.run(
+        [sys.executable, str(script), "check", f"releases/{model}/release.json", "--root", ".", *extra],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
+    )  # fmt: skip
+    lines = (done.stdout + done.stderr).splitlines()
+    problems = [line[2:].split(":")[0] for line in lines if line.startswith("- ")]
+    assert problems or done.returncode == 0, lines
+    return sum(line.startswith("warning:") for line in lines), sorted({*problems, "weights[0].path"})
+
+
+def test_module_9_states_what_the_release_checks_print():
+    parity = ["export_parity", "gate_results[parity-score-delta]", "weights[0].path"]
+    r50, dfine, rfdetr = (_release_check(m) for m in ("r50-v5", "d-fine-l", "rf-detr-m"))
+    assert r50[1] == rfdetr[1] == ["weights[0].path"] and dfine[1] == parity
+    assert f"For r50-v5, {r50[0]} warnings and one problem" in _step(9)
+    assert f"D-FINE-L has {dfine[0]} warnings and three problems" in _step(9)
+    assert f"the same one problem and {rfdetr[0]} warnings" in _step(12)
+    publish = _release_check("rf-detr-m", "--stage", "publish")[1]
+    assert len(publish) == 5 and "the second five:" in _step(12)
+    assert all(f"`{name}`" in _step(12) for name in publish if name != "weights[0].path")
+    table = (ROOT / "releases" / "README.md").read_text(encoding="utf-8")
+    assert table.count(f"passes ({r50[0]} warnings)") == 2 and r50[0] == rfdetr[0]
+
+
+def test_module_9_quotes_the_seed_comparison_and_reads_it_correctly():
+    records = _records()
+    printed = records.seeds()
+    assert "```text\n" + "\n".join(printed) + "\n```" in _step(5), (
+        "Module 9 must show the command's exact output"
+    )
+    low, high = map(float, re.search(r"interval (\S+) to (\S+)", printed[4]).groups())
+    assert low < 0 < high
+    assert f"RF-DETR-M {-low * 100:.1f} points ahead to r50-v5 {high * 100:.1f} points ahead" in _step(5)
+
+
+def test_the_paired_interval_matches_a_worked_example():
+    # Differences 1, 2, 3: mean 2, standard deviation 1, so half the interval is 4.303 / sqrt(3) = 2.484.
+    records = _records()
+    assert records.half_width([1.0, 2.0, 3.0]) == pytest.approx(2.484, abs=1e-3)
+    assert records.half_width([1.0, 2.0, 3.0], pairs=10) == pytest.approx(2.262 / 10**0.5)
+    for differences, pairs in (([1.0], None), ([1.0, 2.0], 0), ([1.0, 2.0], 1), ([1.0, 2.0], 11)):
+        with pytest.raises(ValueError, match="an interval needs 2 to 10 pairs"):
+            records.half_width(differences, pairs)
+
+
+def test_seeds_says_so_when_a_record_is_missing(tmp_path):
+    with pytest.raises(SystemExit, match="expected one r50v5-v"):
+        _records().seeds(tmp_path)
+
+
+def test_module_9_counts_the_action_pin_tests_and_names_the_workflow_lines():
+    listed = subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider",
+         "tests/test_action_pins.py"],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
+    )  # fmt: skip
+    assert listed.returncode == 0, listed.stdout + listed.stderr
+    count = sum(
+        line.startswith("tests/test_action_pins.py") and "::" in line for line in listed.stdout.splitlines()
+    )
+    if not count:  # quieter settings print "file: number" instead of one line per test
+        count = int(re.search(r"test_action_pins\.py: (\d+)", listed.stdout)[1])
+    assert f"prints {count} dots" in _step(7)
+    workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8").splitlines()
+    lines = [n for n, line in enumerate(workflow, 1) if "test_pipeline_smoke" in line]
+    assert re.findall(r"[Ll]ine (\d+) runs", _step(6)) == [str(n) for n in lines]
+
+
+@pytest.mark.skipif(not shutil.which("git") or not (ROOT / ".git").exists(), reason="needs a git checkout")
+def test_module_9_counts_the_files_that_cite_split_v1():
+    digest = _records().manifest_sha256(ROOT / "notebooks" / "split-v1" / "data" / "split_manifest.json")
+    found = subprocess.run(
+        ["git", "grep", "-l", digest, "--", "runs", "releases", "data"],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
+    )  # fmt: skip
+    files = found.stdout.splitlines()
+    assert f"then {len(files)} files:" in _step(3)
+    named = re.search(r"files: (.*?)\. That list", _step(3))[1]
+    expected = {"data/test_looks.json": 1, "runs/README.md": 1}
+    for word, pattern in re.findall(r"(three|four) `([^`]+)`", named):
+        expected[pattern] = {"three": 3, "four": 4}[word]
+    assert {p: sum(Path(f).match(p) for f in files) for p in expected} == expected
+    assert sum(expected.values()) == len(files) and all(f"`{p}`" in named for p in expected)
+
+
+def test_the_workshop_guide_agrees_with_the_test_look_ledger():
+    looks = json.loads((ROOT / "data" / "test_looks.json").read_text(encoding="utf-8"))["looks"]
+    words = dict(enumerate(["six", "seven", "eight", "nine", "ten", "eleven", "twelve"], 6))
+    guide = (ROOT / "docs" / "workshop-setup.md").read_text(encoding="utf-8")
+    assert f"The test photos have been looked at {words[len(looks)]} times" in guide
+    assert f", {len(looks)} looks`" in _step(8)
+    deck = (ROOT / "docs" / "presentations" / "coding-with-ai-agents-2h.html").read_text(encoding="utf-8")
+    assert f"all {words[len(looks)]} looks at the test photos are logged" in deck
+    assert f"have now been looked at {words[len(looks)]} times" in deck
