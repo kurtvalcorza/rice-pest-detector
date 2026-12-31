@@ -172,7 +172,8 @@ def split2_problems(run_dir: Path, summary: dict, detections: dict, manifest: di
         epochs = [row["epoch"] for row in history]
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return [f"config.json or history.jsonl unreadable ({exc!r})"]
-    for key in ("base_model", "revision", "epochs", "batch_size", "input_size", "seed"):
+    for key in ("base_model", "revision", "epochs", "batch_size", "input_size", "seed",
+                *(["fp16"] if "fp16" in edition else [])):
         if config.get(key) != edition[key]:
             problems.append(f"config.json {key} {config.get(key)!r}, declared {edition[key]!r}")
     manifest_sha256 = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode("utf-8")).hexdigest()

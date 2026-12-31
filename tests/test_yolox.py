@@ -109,6 +109,29 @@ def test_a_downloaded_file_with_another_checksum_is_not_used(tmp_path, monkeypat
         yolox.coco_weights(tmp_path)
 
 
+def test_a_downloaded_file_with_the_right_checksum_is_used_again(tmp_path, monkeypatch):
+    import hashlib
+
+    path = tmp_path / "yolox_l.pth"
+    torch.save({"model": {"a": torch.ones(2)}}, path)
+    monkeypatch.setattr(yolox, "WEIGHTS_SHA256", hashlib.sha256(path.read_bytes()).hexdigest())
+    monkeypatch.setattr(yolox, "download", lambda *args: pytest.fail("downloaded again"))
+    assert torch.equal(yolox.coco_weights(tmp_path)["a"], torch.ones(2))
+
+
+def test_a_photo_without_insects_does_not_disturb_the_other_photos_of_its_batch():
+    torch.manual_seed(0)
+    model = yolox.new_model(TINY).train()
+    empty = {"class_labels": torch.zeros(0, dtype=torch.long), "boxes": torch.zeros(0, 4)}
+    target = {"class_labels": torch.tensor([1]), "boxes": torch.tensor([[0.5, 0.5, 0.4, 0.4]])}
+    photos = torch.rand(2, 3, SIZE, SIZE)
+    one = model(pixel_values=photos, labels=[empty, target]).loss
+    other = model(pixel_values=photos.flip(0), labels=[target, empty]).loss
+    one.backward()
+    assert torch.isfinite(one) and one.item() == pytest.approx(other.item(), rel=1e-4)
+    assert all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None)
+
+
 def test_photos_without_insects_give_a_finite_loss():
     model = yolox.new_model(TINY).train()
     empty = {"class_labels": torch.zeros(0, dtype=torch.long), "boxes": torch.zeros(0, 4)}

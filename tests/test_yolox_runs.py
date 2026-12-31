@@ -9,10 +9,11 @@ pytest.importorskip("pycocotools")
 
 import test_split_v2_resume as resume
 from test_split_v2_resume import photos  # noqa: F401  (a fixture)
-from test_split_v2_runs import manifest, perfect, val  # noqa: F401  (fixtures)
+from test_split_v2_runs import _change, manifest, perfect, sound_run, val  # noqa: F401  (three are fixtures)
 
 import tools.compare_yolox as cy
 import tools.verify_kaggle_run as vk
+import tools.yolox_cells as yc
 from tools import build_notebook as bn
 from tools import kaggle_driver as kd
 
@@ -30,9 +31,18 @@ def test_the_runs_use_the_r50_v5_recipe_seeds_and_split():
     for name, v in bn.YOLOX_VARIANTS.items():
         ours, r50 = bn.kaggle_edition(name), bn.kaggle_edition(f"r50v5-split2-seed{v['seed']}")
         differs = {k for k in r50 if ours[k] != r50[k]}
-        assert ours.keys() == r50.keys() and differs == {"variant", "model_id", "base_model", "revision"}
+        assert ours.keys() - r50.keys() == {"fp16"} and r50.keys() <= ours.keys()
+        assert differs == {"variant", "model_id", "base_model", "revision"}
         for key in ("title", "slug", "run", "file"):
             assert Counter(x[key] for x in bn.VARIANTS.values() if key in x)[v[key]] == 1, key
+
+
+def test_the_three_runs_share_one_precision_and_the_notebook_text_states_it():
+    editions = [bn.kaggle_edition(name) for name in bn.YOLOX_VARIANTS]
+    assert len({ed["fp16"] for ed in editions}) == 1
+    assert "; fp16 autocast, with the label" in yc.fit_text({**editions[0], "fp16": True})
+    full = yc.fit_text({**editions[0], "fp16": False})
+    assert "full precision (float32)" in full and "fp16" not in full
 
 
 def test_the_notebooks_differ_from_the_six_runs_only_in_the_model_and_the_wording():
@@ -52,27 +62,48 @@ def test_the_notebooks_differ_from_the_six_runs_only_in_the_model_and_the_wordin
         assert "notebooks/split-v2/yolox/yolox.py" in declared["embedded"]
 
 
+def _full_precision(session):
+    """The other value of the setting that the notebooks carry: it must reach the training code."""
+    path = session["Path"](session["WORK"], "edition.json")
+    path.write_text(json.dumps({**json.loads(path.read_text()), "fp16": False}))
+    return session
+
+
 @pytest.mark.torch
 def test_the_notebook_trains_continues_and_exports_a_tiny_yolox(photos, tmp_path):  # noqa: F811
     pytest.importorskip("transformers")
     cells = _cells(FIRST)
-    whole = resume._session(cells, tmp_path / "whole", photos, *TINY)
+    whole = _full_precision(resume._session(cells, tmp_path / "whole", photos, *TINY))
     assert "resumed at epoch" not in resume._train(tmp_path / "whole", whole)
     root = tmp_path / "cut"
-    cut = resume._session(cells, root, photos, *TINY)
+    cut = _full_precision(resume._session(cells, root, photos, *TINY))
     assert resume.AFTER_THE_COPY in resume._train(root, cut, kill_at=resume.AFTER_THE_COPY)
-    again = resume._session(cells, root, photos, *TINY)
+    again = _full_precision(resume._session(cells, root, photos, *TINY))
     assert "resumed at epoch 2" in resume._train(root, again)
     resume._assert_same_training(whole, again)
 
     folder = again["Path"](again["RUN_DIR"])
+    assert json.loads((folder / "config.json").read_text())["fp16"] is False  # the edition's setting was used
     state = pytest.importorskip("torch").load(folder / "best.pt", map_location="cpu", weights_only=True)["model"]
     assert any(k.startswith("neck.backbone.dark2") for k in state)  # YOLOX was trained, not the driver's own model
+    edition = folder.parents[2] / "work" / "edition.json"  # six epochs give very low scores: compare all but the filler boxes
+    edition.write_text(json.dumps({**json.loads(edition.read_text()), "threshold": 1e-5}))
     for stage in ("evaluate", "export", "reload"):
         resume._train(root, again, stage=stage)
     assert (folder / "model.onnx").is_file() and (folder / "val_detections.json").is_file()
     report = json.loads((folder / "reload_check.json").read_text())
-    assert report["files"] and all(p["paired"] for p in report["per_photo"])
+    assert report["verdict"] == "PASS" and report["detections_compared"] > 0, report
+    assert not (folder / "onnx_problems.json").exists()
+
+
+def test_a_sound_run_is_verified_and_one_with_another_precision_fails(tmp_path, perfect, val, manifest):  # noqa: F811
+    folder, declaration = sound_run(FIRST, tmp_path, perfect, val, manifest)
+    result = vk.verify(folder, declaration)
+    assert result["verdict"] == "VERIFIED-REMOTE", result["findings"]
+    assert "withheld" in json.dumps(result) and "count_accuracy" not in json.dumps(result)
+    _change(folder / "config.json", lambda c: c.update(fp16=not c["fp16"]))
+    result = vk.verify(folder, declaration)
+    assert result["verdict"] == "FAILED" and any("fp16" in f for f in result["findings"])
 
 
 @pytest.fixture

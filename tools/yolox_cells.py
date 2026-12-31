@@ -29,8 +29,10 @@ from tools.colab_cells import (  # noqa: F401  (the cells all split v2 runs shar
     seed_stage_source,
 )
 
-# After the driver is imported: the same stages, with another model behind the two functions that build one.
+# After the driver is imported: the same stages, with another model behind the two functions that build one. The
+# edition also says whether to train in half precision, as all six earlier runs did.
 _IMPORTED = "import kaggle_driver  # noqa: E402\n"
+_RECIPE = "dataclasses.replace(_published(edition), seed=SEED)"
 SPLIT2_DRIVER_SOURCE = _swap(cc.SPLIT2_DRIVER_SOURCE, (_IMPORTED, _IMPORTED + """\
 from rice_pest_detector import train as _train  # noqa: E402
 from rice_pest_detector import yolox  # noqa: E402
@@ -38,7 +40,7 @@ from rice_pest_detector import yolox  # noqa: E402
 os.environ.setdefault('RPD_WEIGHTS', str(Path(__file__).parent))  # scratch: the COCO weights are not an output
 _train.build_model = yolox.build_model
 kaggle_driver.export_module().load_trained = yolox.load_trained
-"""))
+"""), (_RECIPE, _RECIPE.replace("seed=SEED", "seed=SEED, fp16=edition['fp16']")))
 
 
 def intro(ed: dict) -> str:
@@ -50,8 +52,9 @@ def intro(ed: dict) -> str:
 
 def fit_text(ed: dict) -> str:
     return _swap(cc.fit_text(ed),
-                 ("with the Hungarian matcher and the losses in float32",
-                  "with the label assignment (SimOTA) and the losses in float32"),
+                 ("fp16 autocast, with the Hungarian matcher and the losses in float32",
+                  "fp16 autocast, with the label assignment (SimOTA) and the losses in float32" if ed["fp16"] else
+                  "full precision (float32)"),
                  ("pixels; 300 queries.",
                   ("pixels, 0 to 255 in BGR order inside the model. Overlapping boxes of one species are removed after "
                    "the network (overlap limit 0.65); at most 300 boxes a photo.")),

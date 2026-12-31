@@ -353,6 +353,7 @@ for _seed in SPLIT2_SEEDS:
         "source": "yolox-l", "label": "YOLOX-L", "architecture": "YOLOX, large size", "model": "yolox-l",
         "revision": "0.1.1rc0", "input_size": 640, "score_tolerance_enforced": True,
         "settings": {"id": "yolox-l", "input_size": 640, "threshold": 0.48, "review_below": 0.64},
+        "fp16": True,  # False for all three runs if half precision fails (docs/evaluation-record.md)
         "platform": "colab", "seed": _seed, "split": 2, "public": False, "title": _title, "slug": slugify(_title),
         "run": f"run-yolox-l-split2-seed{_seed}", "file": f"train_colab_yolox-l_split2_seed{_seed}.ipynb"}
 VARIANTS.update(YOLOX_VARIANTS)
@@ -396,7 +397,8 @@ def kaggle_edition(variant: str, revision: str | None = None) -> dict:
             "batch_size": 4, "score_tolerance_enforced": v["score_tolerance_enforced"],
             "score_waiver": None if v["score_tolerance_enforced"] else D_FINE_WAIVER,
             **({"seed": v["seed"]} if "seed" in v else {}),
-            **({"split": 2, "split_sizes": SPLIT2_SIZES} if is_split2(variant) else {})}
+            **({"split": 2, "split_sizes": SPLIT2_SIZES} if is_split2(variant) else {}),
+            **({"fp16": v["fp16"]} if "fp16" in v else {})}
 
 
 def carried_files(split: int = 1, yolox: bool = False) -> list[tuple[str, Path, bool]]:
