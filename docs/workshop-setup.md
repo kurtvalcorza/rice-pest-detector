@@ -1,8 +1,12 @@
 # Coding with AI Agents: the workshop, at your own pace
 
-This page takes you through the *Coding with AI Agents* workshop on your own, in the same order as the session: six modules, three exercises, and a longer Spec Kit exercise to finish. Allow about three hours for the six modules and their exercises, and about 45 minutes more for the longer Spec Kit exercise, in as many sittings as you like. Training the model yourself (Module 5) is optional and takes hours more, mostly waiting. There is no facilitator, so every exercise has a way to check your work and an answer to compare with.
+The live session is a two-hour introduction. This page is the self-paced course: it follows the same six modules, with the slides, exercises and details that the session skips. You can use it after the session or instead of it.
 
-**The slides.** Open `docs/presentations/coding-with-ai-agents-2h.html` from your clone in a web browser (GitHub shows the file's source, not the slides). Move with the arrow keys, and press **N** to show each slide's notes: the "About this slide" part says what the speaker said. Each module below gives its slide numbers, which count only the slides shown by default (press **E** to show four hidden ones). The "Presenting" part of the notes was for the speaker; skip it.
+**What you can do at the end.** After the introduction, you can direct an agent to build one small, tested piece of an AI app. After this page and the [final project](workshop-project.md), you can build a small, tested AI solution and say what it cannot do. That is what the course is designed to teach; it has not been piloted with a class yet.
+
+**Time.** Allow about three and a quarter hours for the six modules and their exercises, in as many sittings as you like. The longer Spec Kit exercise takes about 45 minutes more, and the final project several sittings. Training the model yourself (Module 5) is optional and takes hours more, mostly waiting. There is no facilitator, so every exercise has a way to check your work and an answer to compare with.
+
+**The slides.** Open `docs/presentations/index.html` from your clone in a web browser (GitHub shows the file's source, not the slides). It lists the four decks in order. Under Deck 1, choose "open it with every slide". Move with the arrow keys, and press **N** to show each slide's notes: the "About this slide" part says what the speaker said. The slide numbers on this page count every slide of Deck 1; if yours do not match, press **E** to show the self-paced slides. The "Presenting" part of the notes was for the speaker; skip it.
 
 **What you need:** Git and this repository, an AI coding agent, an empty practice folder, and `uv` with Spec Kit for Module 3. Module 0 sets them up.
 
@@ -14,9 +18,10 @@ The repository holds the whole project, but you only need a few files for this w
 
 | File or folder | What it is | Used in |
 | :-- | :-- | :-- |
-| [`docs/presentations/coding-with-ai-agents-2h.html`](presentations/coding-with-ai-agents-2h.html) | The session deck, with speaker notes (press N) | Every module |
+| [`docs/presentations/index.html`](presentations/index.html) | The start page: the four decks and the self-paced steps, in order | Every module |
+| [`docs/presentations/1-live-session.html`](presentations/1-live-session.html) | Deck 1: the session, with speaker notes (press N) and the self-paced slides (press E) | Every module |
 | [`docs/setup.md`](setup.md) | What to install, by task, with the commands for each system | Module 0 |
-| [`AGENTS.md`](../AGENTS.md) | The briefing for agents working in this repository: what the project is and its rules. Codex reads it directly and Claude Code through `CLAUDE.md`, which imports it; with other agents, check that it was loaded or ask the agent to read it | Modules 0 and 1 |
+| [`AGENTS.md`](../AGENTS.md) | The briefing for agents working in this repository: what the project is and its rules. Codex [reads it directly](https://developers.openai.com/codex/guides/agents-md) and Claude Code through `CLAUDE.md`, which imports it; with other agents, check that it was loaded or ask the agent to read it | Modules 0 and 1 |
 | [`.claude/settings.json`](../.claude/settings.json), [`.claude/hooks/require_green_tests.py`](../.claude/hooks/require_green_tests.py) | A Stop hook: it runs the app's tests (`flutter test`) and blocks the agent's first attempt to finish while they fail. It lets the agent stop if Flutter is not installed, if the tests still fail after it has blocked once, or if it is switched off (`RICE_PEST_STOP_HOOK=off`), so passing tests stay your responsibility | Module 2 |
 | [`.claude/skills/refactor-safely/SKILL.md`](../.claude/skills/refactor-safely/SKILL.md) | A skill: reusable instructions for a behaviour-preserving refactor | Module 2 |
 | [`.claude/agents/find-callers.md`](../.claude/agents/find-callers.md) | A read-only sub-agent that lists every use of a setting | Module 2 |
@@ -24,9 +29,11 @@ The repository holds the whole project, but you only need a few files for this w
 | [`specs/001-model-training/`](../specs/001-model-training/) | Spec, plan, research and tasks for the model, written after it was built | Modules 3 and 5 |
 | [`specs/002-mobile-app/`](../specs/002-mobile-app/) | The same for the Android demo app, written after it was built | Modules 1 and 3 |
 | [`specs/003-desktop-app/`](../specs/003-desktop-app/) | A Spec Kit spec, plan and tasks for a desktop app, written before any code: the answer to compare with in Module 3 | Module 3 |
-| [`docs/presentations/demo-app-process.html`](presentations/demo-app-process.html) | Case study: how the app was built with an agent, including the prompts used | Modules 0, 1 and 5 |
-| [`docs/presentations/model-training.html`](presentations/model-training.html) | Case study: how the model was built, checked and released, stage by stage | Module 5 and Module 9 |
-| [`docs/presentations/harness-context-engineering.html`](presentations/harness-context-engineering.html) | Deep dive on agent harnesses and context engineering | Module 5 |
+| [`docs/presentations/2-building-the-app.html`](presentations/2-building-the-app.html) | Deck 2, case study: how the app was built with an agent, including the prompts used | Modules 0, 1 and 5 |
+| [`docs/presentations/3-training-the-model.html`](presentations/3-training-the-model.html) | Deck 3, case study: how the model was built, checked and released, stage by stage | Module 5 and Module 9 |
+| [`docs/presentations/4-agent-harnesses.html`](presentations/4-agent-harnesses.html) | Deck 4, optional: a deep dive on agent harnesses and context engineering | Module 5 |
+| [`workshop/live-build/`](../workshop/live-build/) | A spec, an empty function, seven tests and a boundary check | Module 3, Exercise 3 |
+| [`docs/workshop-project.md`](workshop-project.md), [`workshop/project/`](../workshop/project/) | The final project: its steps, and the brief, photos list, scoring script and one finished answer | After Module 5 |
 | [`notebooks/train_colab_r50v5.ipynb`](../notebooks/train_colab_r50v5.ipynb) | The training notebook for the demo model, generated by `tools/build_notebook.py` | Module 5 |
 | [`src/rice_pest_detector/train.py`](../src/rice_pest_detector/train.py) | The training loop the notebook runs: checkpoints, resume, best epoch | Module 5 |
 | [`docs/evaluation-record.md`](evaluation-record.md) | Every result, with its run, split and date | Module 5 |
@@ -40,13 +47,13 @@ Read slides 1–7: what the workshop covers, how it was made with AI, and why fr
 
 ### Install what you need
 
-Follow [setup.md](setup.md) for [Git](setup.md#git), [an AI coding agent](setup.md#an-ai-coding-agent) and [`uv` and Spec Kit](setup.md#uv-and-spec-kit), then clone this repository. You do not need to install Python, Flutter or the training tools: Exercise 1 runs its small Python tests through `uv`, which fetches a Python of its own if you have none. To see what you already have, [setup.md](setup.md#let-your-agent-check-what-is-installed) has a prompt that asks your agent to check, without installing anything.
+Follow [setup.md](setup.md) for [Git](setup.md#git), [an AI coding agent](setup.md#an-ai-coding-agent) and [`uv` and Spec Kit](setup.md#uv-and-spec-kit), then clone this repository. You do not need to install Python, Flutter or the training tools: the exercises run their small Python tests through `uv`, which fetches a Python of its own if you have none. To see what you already have, [setup.md](setup.md#let-your-agent-check-what-is-installed) has a prompt that asks your agent to check, without installing anything.
 
 ### Set up your agent safely
 
-1. **Check its terms.** Some agents exclude users under 18. Pick one whose terms allow you.
+1. **Check its terms.** Some agents exclude users under 18 (for example, the [Claude consumer terms](https://www.anthropic.com/legal/consumer-terms) and the [Gemini API terms](https://ai.google.dev/gemini-api/terms), read on 31 December 2026). Pick one whose terms allow you.
 2. **Sign in once** and send it a test message.
-3. **Switch training off.** Many free tiers may use what you type to improve their models. Find the data or training setting and turn it off.
+3. **Switch training off.** A free tier may use what you type to improve its products and models: the [Gemini API terms](https://ai.google.dev/gemini-api/terms) say so for unpaid use, for example. Find the data or training setting and turn it off.
 4. **Know what not to paste.** Never paste personal or confidential material (company code, client data) or graded work. Everything in this workshop is safe to type.
 
 Once your agent works, you can let it install the rest of what this workshop needs. Open it in the cloned `rice-pest-detector` folder and send:
@@ -69,7 +76,7 @@ With Git you can see and undo what the agent did. `git status` lists changed and
 
 ### Exercise 0: one prompt (slide 8, 5 minutes)
 
-The demo app counts rice pests in a photo of a light trap. An agent drafted it; a person directed every step. See it: the screenshots in the demo-app case study (open `docs/presentations/demo-app-process.html` in a browser), or run it yourself ([Optional: run the demo app](#optional-run-the-demo-app-on-an-emulator)).
+The demo app counts rice pests in a photo of a light trap. An agent drafted it; a person directed every step. See it: the screenshots in the demo-app case study (Deck 2, `docs/presentations/2-building-the-app.html`), or run it yourself ([Optional: run the demo app](#optional-run-the-demo-app-on-an-emulator)).
 
 Now **write down the one prompt you think built this app**. If you have an agent, try it in your practice folder and look at what comes back. Keep what you wrote: Module 1 shows how the app really started.
 
@@ -81,9 +88,9 @@ Read slides 9–18: why the one-shot prompt fails, the agent loop, `AGENTS.md`, 
 
 **Check yourself:** which decisions did your prompt leave to the agent? Typical gaps are the platform (phone, web or desktop), where the photos come from, what the model is and where it runs, what counts as "done", and what the app must never do (here: give spray or treatment advice).
 
-## Module 2. Context (slides 19–33, about 45 minutes)
+## Module 2. Context (slides 19–37, about 55 minutes)
 
-Read slides 19–33: an agent is a model plus a *harness*, context windows and why long sessions cost more, then five ways to shape what an agent does (slide 28). Your intent goes in at the top; you check what comes out at the bottom:
+Read slides 19–37: an agent is a model plus a *harness*, context windows and why long sessions cost more, then five ways to shape what an agent does (slide 29). Your intent goes in at the top; you check what comes out at the bottom:
 
 ```mermaid
 flowchart TB
@@ -110,13 +117,19 @@ Each one, with its example in this repository:
 | :-- | :-- | :-- |
 | Instructions | A file the agent reads when a session starts: what the project is, its rules | [`AGENTS.md`](../AGENTS.md) |
 | Skills | A procedure the agent loads when a task matches its description | [`.claude/skills/refactor-safely/SKILL.md`](../.claude/skills/refactor-safely/SKILL.md), mirrored in `.agents/skills/` |
-| Tools | What the agent can reach: its built-in tools, plus any MCP servers you connect | none added; MCP is on slide 30 |
+| Tools | What the agent can reach: its built-in tools, plus any [MCP](https://modelcontextprotocol.io/docs/getting-started/intro) servers you connect | none added; MCP is on slide 31 |
 | Controls | Hooks, tests and permissions: they run whatever the model decides | [`.claude/hooks/require_green_tests.py`](../.claude/hooks/require_green_tests.py), the Stop hook |
 | Delegation | A narrower job given to a sub-agent with its own context window | [`.claude/agents/find-callers.md`](../.claude/agents/find-callers.md) |
 
-The line that matters is on slide 31: **instructions and skills are requests, which the model may skip; controls check.** Exercise 1 shows both.
+The line that matters is on slide 32: **instructions and skills are requests, which the model may skip; controls check.** Exercise 1B shows both.
 
-### Exercise 1: brief your agent and give it a skill (about 20 minutes)
+### Exercise 1: conduct, do not one-shot (slide 35, 6 minutes)
+
+Take the prompt you wrote in Exercise 0. In a new folder, ask your agent for a plan first, and no code yet. Read the plan and correct one thing it assumed. Then approve one step only, watch what it runs, and stop it if it leaves the plan.
+
+**Check yourself** (slide 36's debrief): which assumption did you correct? When would you have stopped it? What did it never ask you? Typical gaps are who will use the app, what counts as done and what it must never do. Those are the gaps a spec closes, in Module 3.
+
+### Exercise 1B: brief your agent and give it a skill (slide 37, about 20 minutes)
 
 You write the instructions and a skill for a small project, check that your agent read them, and judge what it did against them. Any agent works; the steps say where agents differ.
 
@@ -199,11 +212,11 @@ Run the tests with `uv run --no-project python -m unittest` and check that all s
    - When you finish, say how you checked your work.
    ```
 
-   Agents differ in which file they read. Recent Claude Code versions read `AGENTS.md` directly (checked with 2.1.310 and 2.1.312); older ones read only `CLAUDE.md`, and Gemini CLI reads `GEMINI.md` by default. Antigravity (`agy`, checked with 1.4.10) reads `AGENTS.md` and finds skills in `.agents/skills/`. If step 2 shows your agent missed the rules, create the file your agent does read (`CLAUDE.md` for Claude Code, `GEMINI.md` for Gemini CLI) with the single line `@AGENTS.md`, which imports the file, as this repository does.
+   Agents differ in which file they read. Claude Code 2.1.277 or later reads `AGENTS.md` directly when the project has no `CLAUDE.md`; older versions read only `CLAUDE.md` ([Claude Code docs](https://code.claude.com/docs/en/memory)). Gemini CLI reads `GEMINI.md` by default ([Gemini CLI docs](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/gemini-md.md)). Antigravity (`agy`, checked with 1.4.10) reads `AGENTS.md` and finds skills in `.agents/skills/`. If step 2 shows your agent missed the rules, create the file your agent does read (`CLAUDE.md` for Claude Code, `GEMINI.md` for Gemini CLI) with the single line `@AGENTS.md`, which imports the file, as this repository does.
 
 2. **Check that it was read.** Start a fresh session in `brief/` and ask: *"What rules apply in this folder? Do not change anything."* If it cannot list your five rules, it did not load the file. If it gives no answer at all, check whether it tried a command you refused (such as listing the folder): that is not the same as missing the file, so ask again and approve the command, or add *"Answer from the rules you already have."* Ask it to read `AGENTS.md`, and note that your agent needs that.
 
-3. **Add the skill.** Copy this repository's [`.agents/skills/refactor-safely/SKILL.md`](../.agents/skills/refactor-safely/SKILL.md) to `brief/.agents/skills/refactor-safely/SKILL.md`. Claude Code looks in `.claude/skills/` instead, so with Claude Code put the copy in `brief/.claude/skills/refactor-safely/`. The skill was written for this repository, so fit it to `brief/`: in its first step, replace the test commands (`flutter test` in `app/`, or `pytest`) with `uv run --no-project python -m unittest`, the command in your `AGENTS.md`; remove what does not exist in `brief/` (the `find-callers` sub-agent and the sentence about the Stop hook); widen the `description` line, which only mentions moving code between modules, so it also covers your task (for example, *Use when refactoring code without changing behaviour.*); keep the steps that still apply. A skill you borrow usually needs this kind of fitting. Commit the instructions and the skill.
+3. **Add the skill.** Copy this repository's [`.agents/skills/refactor-safely/SKILL.md`](../.agents/skills/refactor-safely/SKILL.md) to `brief/.agents/skills/refactor-safely/SKILL.md`. Claude Code [looks in `.claude/skills/`](https://code.claude.com/docs/en/skills) instead, so with Claude Code put the copy in `brief/.claude/skills/refactor-safely/`. The skill was written for this repository, so fit it to `brief/`: in its first step, replace the test commands (`flutter test` in `app/`, or `pytest`) with `uv run --no-project python -m unittest`, the command in your `AGENTS.md`; remove what does not exist in `brief/` (the `find-callers` sub-agent and the sentence about the Stop hook); widen the `description` line, which only mentions moving code between modules, so it also covers your task (for example, *Use when refactoring code without changing behaviour.*); keep the steps that still apply. A skill you borrow usually needs this kind of fitting. Commit the instructions and the skill.
 
 4. **Ask for a refactor.** In a fresh session: *"`total_price` and `member_price` repeat the same code. Refactor `prices.py` so the repetition goes, without changing what either function returns."* Do not name the skill: see whether the agent finds it. Read its plan before you approve it. If the agent says it could not read files or run commands, its sandbox is blocking it: fix that first ([setup.md](setup.md#an-ai-coding-agent)), because a plan made without reading the code is not the behaviour you are testing. On Windows, Claude Code may ask to run the tests through PowerShell rather than Bash; the command is the same, so approve either.
 
@@ -235,17 +248,17 @@ Run the tests with `uv run --no-project python -m unittest` and check that all s
 
 - **Passing tests are evidence, not proof.** A refactor that changes `total > 100` to `total >= 100` would wrongly discount an order worth exactly 100. `test_exactly_100_has_no_discount` catches that mistake; without it, the other six tests would still pass. Tests check edge cases only if someone wrote them, so read the diff as well.
 - **Three kinds of evidence that the skill was used.** The agent *saying* it used the skill is its own report. Its activity log or trace *showing* it opened `SKILL.md` shows the skill was read. The diff and the tests *matching* the skill's steps show the work complied, which can also happen without the skill. Only the second shows the skill was loaded; only the third shows the result is right.
-- **Loading differs by agent.** Most agents that support `AGENTS.md` read it when a session starts; older Claude Code versions read it only through a `CLAUDE.md` import. Some agents load a skill on their own when its description matches the task; others use it only when you name it. If yours did not, ask again with *"Use the refactor-safely skill"*. The Agent Skills format fixes the folder and the file, but leaves when a skill loads to each agent (see the glossary).
-- **Requests and controls.** Your `AGENTS.md` and the skill both ask the agent to run the tests; nothing makes it do so. If it skipped them, that is slide 31. This repository backs the same rule with a control: the Stop hook in [`.claude/settings.json`](../.claude/settings.json) runs `flutter test` and blocks the agent's first attempt to finish while the tests fail. Give the rules that matter a test or a hook; check the rest yourself, with `git diff` and the tests.
+- **Loading differs by agent.** Most agents that support `AGENTS.md` read it when a session starts; Claude Code versions before 2.1.277 read it only through a `CLAUDE.md` import ([Claude Code docs](https://code.claude.com/docs/en/memory)). Some agents load a skill on their own when its description matches the task; others use it only when you name it. If yours did not, ask again with *"Use the refactor-safely skill"*. The [Agent Skills format](https://agentskills.io/specification) fixes the folder and the file, but leaves when a skill loads to each agent (see the glossary).
+- **Requests and controls.** Your `AGENTS.md` and the skill both ask the agent to run the tests; nothing makes it do so. If it skipped them, that is slide 32. This repository backs the same rule with a control: the Stop hook in [`.claude/settings.json`](../.claude/settings.json) runs `flutter test` and blocks the agent's first attempt to finish while the tests fail. Give the rules that matter a test or a hook; check the rest yourself, with `git diff` and the tests.
 - **Where things belong.** `AGENTS.md` holds the rules for every task in the folder; a skill holds the procedure for one kind of task, loaded only when needed.
 
 </details>
 
-**Going further (optional, about 10 minutes): the same briefing in a second harness.** Slide 20 says an agent is a model plus a harness. If you have a second agent, or the same agent's editor extension and its command-line tool ([setup.md, An AI coding agent](setup.md#an-ai-coding-agent)), undo the refactor (`git restore .`; check `git status` for new files), open `brief/` in the other harness, and repeat steps 2 and 4. Compare: did it find `AGENTS.md` and the skill without help? Did it plan first? Which commands did it ask permission for? The files were the same; whatever differs comes from the harness (slides 20–21), and even the same harness can answer the same prompt differently (slide 25).
+**Going further (optional, about 10 minutes): the same briefing in a second harness.** Slide 20 says an agent is a model plus a harness. If you have a second agent, or the same agent's editor extension and its command-line tool ([setup.md, An AI coding agent](setup.md#an-ai-coding-agent)), undo the refactor (`git restore .`; check `git status` for new files), open `brief/` in the other harness, and repeat steps 2 and 4. Compare: did it find `AGENTS.md` and the skill without help? Did it plan first? Which commands did it ask permission for? The files were the same; whatever differs comes from the harness (slides 20–22), and even the same harness can answer the same prompt differently (slide 26).
 
-## Module 3. Specify (slides 34–60, about 45 minutes)
+## Module 3. Specify (slides 38–66, about 60 minutes)
 
-**Spec-driven development (SDD)** means writing the spec first and having the agent build from it. Read slides 34–57: what a spec is, the anatomy of a real one, acceptance criteria, and ten SDD frameworks compared. They differ mainly in how long the spec stays current after the code is written, and in which of their rules are enforced by code rather than by prompts. The real specs are in this repository: [`.specify/memory/constitution.md`](../.specify/memory/constitution.md) and [`specs/`](../specs/), for the model (001), the phone app (002) and a desktop app (003).
+**Spec-driven development (SDD)** means writing the spec first and having the agent build from it. Read slides 38–61: what a spec is, the anatomy of a real one, acceptance criteria, and ten SDD frameworks compared. They differ mainly in how long the spec stays current after the code is written, and in which of their rules are enforced by code rather than by prompts. The real specs are in this repository: [`.specify/memory/constitution.md`](../.specify/memory/constitution.md) and [`specs/`](../specs/), for the model (001), the phone app (002) and a desktop app (003).
 
 The loop below is the core of SDD. You review each document before the agent moves on, and you edit it until you are happy with it; code comes last.
 
@@ -264,7 +277,7 @@ flowchart LR
 
 In Spec Kit, the steps map to its commands: `/speckit-specify` and `/speckit-clarify` write and settle the requirements (`spec.md`), `/speckit-plan` writes the design (`plan.md`), and `/speckit-tasks` and `/speckit-implement` build it. Exercise 2 stops at the first check: is the spec right?
 
-### Exercise 2: Spec Kit (slides 58–59, 15 minutes)
+### Exercise 2: Spec Kit (slides 62–63, 15 minutes)
 
 In a new folder, on an idea of your own (your Exercise 0 app is fine):
 
@@ -272,7 +285,7 @@ In a new folder, on an idea of your own (your Exercise 0 app is fine):
 specify init my-project --integration <your-agent-key>
 ```
 
-Your agent's key is in Spec Kit's [integrations list](https://github.github.io/spec-kit/reference/integrations.html), for example `agy`, `claude` or `codex`. Open the new folder in your agent and type in its chat (Codex uses `$speckit-…` instead of `/speckit-…`):
+Your agent's key is in Spec Kit's [integrations list](https://github.github.io/spec-kit/integrations/index.html), for example `agy`, `claude` or `codex`. Open the new folder in your agent and type in its chat (Codex uses `$speckit-…` instead of `/speckit-…`):
 
 ```text
 /speckit-constitution   the ground rules for the project
@@ -282,7 +295,43 @@ Your agent's key is in Spec Kit's [integrations list](https://github.github.io/s
 
 Read the `spec.md` it wrote.
 
-**Check yourself** (slide 60's debrief): is the spec ready to build from? Every requirement has a number where it needs one, and every question clarify asked has an answer. Name one question clarify asked that your Exercise 0 prompt never answered, one gap it missed, and one requirement that needed a number. Compare with the counting rule in [`specs/002-mobile-app/spec.md`](../specs/002-mobile-app/spec.md) (FR-002 and FR-006): a detection counts when its score is at or above the model's own threshold, an inclusive rule with a number (0.48 for the default model, from its manifest), not "when the model is confident".
+**Check yourself** (slide 64's debrief): is the spec ready to build from? Every requirement has a number where it needs one, and every question clarify asked has an answer. Name one question clarify asked that your Exercise 0 prompt never answered, one gap it missed, and one requirement that needed a number. Compare with the counting rule in [`specs/002-mobile-app/spec.md`](../specs/002-mobile-app/spec.md) (FR-002 and FR-006): a detection counts when its score is at or above the model's own threshold, an inclusive rule with a number (0.48 for the default model, from its manifest), not "when the model is confident".
+
+### Exercise 3: build one rule from a spec (slides 65–66, 15 minutes)
+
+Exercise 2 stops at the spec. Here the spec is ready, and you direct your agent to working code. You build the rule from the demo app that turns the model's scores into insect counts and a "please check" flag ([FR-002, FR-005 and FR-006](../specs/002-mobile-app/spec.md)). It needs no model, GPU or phone.
+
+**Set up.** From your `agents-practice` folder, next to your clone:
+
+```bash
+cp -r ../rice-pest-detector/workshop/live-build/starter build-one-rule
+cd build-one-rule
+git init
+git add .
+git commit -m "Starting point"
+uv run --no-project python -m unittest
+```
+
+All seven tests fail, because the function is empty. Read `SPEC.md`: five rules, each with a number or a fixed answer.
+
+1. **Ask for a plan.** Open `build-one-rule` in your agent and send: *"Build `count_photo` in counting.py from SPEC.md. Show me your plan first and wait for my approval."*
+2. **Check the plan against the spec,** then correct it or approve it. Does it use "0.48 or higher" and "more than 30"? Did it ask you anything?
+3. **Read the change.** `git diff` should show one file, `counting.py`.
+4. **Run the tests yourself,** then `uv run --no-project python try_it.py` to see three made-up trays.
+5. **Check the edges:** `uv run --no-project python ../../rice-pest-detector/workshop/live-build/check_boundaries.py`
+
+**Check yourself** (slide 66's debrief): change `>` to `>=` in the "more than 30" rule and run the tests, then the boundary check. Which one notices? Then find the gap in the spec: what should happen to a species code that is neither `RBB` nor `WSB`?
+
+<details>
+<summary>What good answers look like</summary>
+
+- **The seven tests still pass with `>=`;** only the boundary check fails. The tests use a tray of 40 insects, never exactly 30. Passing tests are evidence, not proof.
+- **The spec does not cover unknown species codes.** An agent may ignore them, raise an error or ask you. Asking is the best of the three. Whichever you prefer, write it into the spec and add a test.
+- One finished version is in [`workshop/live-build/solution/counting.py`](../workshop/live-build/solution/counting.py).
+
+</details>
+
+**Done when:** seven tests and six boundary checks pass, and only `counting.py` changed. You have directed an agent to build one small, tested piece of an AI app. The [final project](workshop-project.md) covers the rest.
 
 ### Going further: the whole Spec Kit flow on the desktop app (about 45 minutes)
 
@@ -362,21 +411,22 @@ Questions to answer for yourself:
 
 **Clean up:** if you made the `rice-pest-detector-main` copy, remove it first with `git worktree remove ../rice-pest-detector-main` (Git cannot switch to `main` while that copy has it checked out). Then `git switch main` and `git branch -D my-speckit-run`. `-D` deletes the branch even if it was never merged, so first copy anything from it you want to keep. If Spec Kit or your agent created a feature branch of its own (for example `001-desktop-app`), delete it the same way.
 
-## Module 4. Guard (slides 61–69, about 15 minutes)
+## Module 4. Guard (slides 67–75, about 15 minutes)
 
-Read slides 61–69: the agent acts with your permissions, prompt injection (including through files you ask it to review), the "lethal trifecta", secrets and sandboxes.
+Read slides 67–75: the agent acts with your permissions, prompt injection (including through files you ask it to review), the "lethal trifecta", secrets and sandboxes.
 
-**Do it:** open your agent's settings and check the six safe defaults on slide 69 against them: approvals on; network off unless the task needs it; no secrets in the repository; edits scoped to the folders the task needs; every command reviewed before it runs; every new dependency checked. Which one would be hardest to keep in your own work, and what would make it easier?
+**Do it:** open your agent's settings and check the six safe defaults on slide 75 against them: approvals on; network off unless the task needs it; no secrets in the repository; edits scoped to the folders the task needs; every command reviewed before it runs; every new dependency checked. Which one would be hardest to keep in your own work, and what would make it easier?
 
-## Module 5. Share (slides 70–82, about 20 minutes)
+## Module 5. Share (slides 76–89, about 20 minutes)
 
-Read slides 70–82: how an agent built the real app, licences, the model behind it, the safety of what you ship and how teams use agents. Then go deeper:
+Read slides 76–88: how an agent built the real app, licences, the model behind it, the safety of what you ship and how teams use agents. Then go deeper, in this order:
 
-- **Training the model:** `docs/presentations/model-training.html`, and [`specs/001-model-training/`](../specs/001-model-training/).
-- **Building the app:** `docs/presentations/demo-app-process.html`, and [`specs/002-mobile-app/`](../specs/002-mobile-app/).
-- **Agent harnesses and context engineering:** `docs/presentations/harness-context-engineering.html`.
+1. **Deck 2, building the app:** `docs/presentations/2-building-the-app.html`, and [`specs/002-mobile-app/`](../specs/002-mobile-app/).
+2. **Deck 3, training the model:** `docs/presentations/3-training-the-model.html`, and [`specs/001-model-training/`](../specs/001-model-training/).
+3. **The [final project](workshop-project.md):** build your own.
+4. **Deck 4, agent harnesses and context engineering** (optional): `docs/presentations/4-agent-harnesses.html`.
 
-**Safety of what you ship (slide 78).** Module 4 was about keeping the agent from harming you; this is about not harming other people with what you build. Six practices from the research literature, and how this project meets them, gaps included:
+**Safety of what you ship (slide 84).** Module 4 was about keeping the agent from harming you; this is about not harming other people with what you build. Six practices from the research literature, and how this project meets them, gaps included:
 
 | Practice | What the literature says | This project |
 | :-- | :-- | :-- |
@@ -385,7 +435,7 @@ Read slides 70–82: how an agent built the real app, licences, the model behind
 | **3. Expect it to fail on data it has not seen** | Models learn shortcuts that break outside their training conditions ([Geirhos et al., 2020](https://doi.org/10.1038/s42256-020-00257-z)). In agriculture, a plant-disease model scored 99.35% on its own held-out photos but just above 31% on photos taken under different conditions ([Mohanty et al., 2016](https://doi.org/10.3389/fpls.2016.01419)). | Stated, not solved: trained on light-trap photos only, with no check for unfamiliar inputs. Field validation on phone photos is still open. |
 | **4. Keep a person in the loop, and design against over-trust** | People over-rely on automated aids; this complacency is predictable and has to be designed against ([Parasuraman and Manzey, 2010](https://doi.org/10.1177/0018720810376055)). | Partly done: the app flags photos with low scores or more than 30 insects for a person to review. The model card says the flag can miss doubtful counts on photos unlike the validation set. |
 | **5. Manage risk over the whole life of the system** | Govern, map, measure and manage risk ([NIST AI RMF 1.0](https://doi.org/10.6028/NIST.AI.100-1)); test for production readiness ([Breck et al., 2017](https://doi.org/10.1109/BigData.2017.8258038)); audit internally at every stage ([Raji et al., 2020](https://doi.org/10.1145/3351095.3372873)). | Gaps: no field trial, no monitoring after release (a [design](designs/field-monitoring.md) only) and no independent review. The data-protection and wording reviews are still open. The records that do exist, stage by stage, are in [Module 9](workshop-advanced/module-9-mlops.md). |
-| **6. Treat text the system reads as untrusted** | Indirect prompt injection can take over applications built on large language models ([Greshake et al., 2023](https://doi.org/10.1145/3605764.3623985)). | Covered in Module 4 (slides 61–69). |
+| **6. Treat text the system reads as untrusted** | Indirect prompt injection can take over applications built on large language models ([Greshake et al., 2023](https://doi.org/10.1145/3605764.3623985)). | Covered in Module 4 (slides 67–75). |
 
 The open items in rows 3 and 5 are part of the lesson: they are why the app says "Demo".
 
@@ -397,7 +447,7 @@ The model-training case study shows how the detector was trained. Here you start
 
 1. **Open the notebook.** Open [`notebooks/train_colab_r50v5.ipynb` in Colab](https://colab.research.google.com/github/kurtvalcorza/rice-pest-detector/blob/main/notebooks/train_colab_r50v5.ipynb) (the badge in the README, "Training on Colab", does the same).
 2. **Choose a GPU.** Runtime → Change runtime type → **T4 GPU**. The notebook stops early if no GPU is attached.
-3. **Leave the settings as they are.** The notebook runs the published recipe unchanged: 40 epochs, which took 6.2 hours on a T4 for the published run. Keep the browser tab open; a free Colab session can end before that, and Run all then picks up where it stopped (step 4).
+3. **Leave the settings as they are.** The notebook runs the published recipe unchanged: 40 epochs, which took 6.2 hours on a T4 for the published run ([evaluation record](evaluation-record.md), "Wave 2"). Keep the browser tab open; a free Colab session can end before that ([Colab FAQ](https://research.google.com/colaboratory/faq.html)), and Run all then picks up where it stopped (step 4).
 
    *Short on time?* The published run's best checkpoint came at epoch 1 (counting from 0). You can change `epochs=40` to a smaller number in the training cell (the second to last, the one that contains `epochs=40`), but then it is your own experiment: the learning-rate schedule spreads over the epochs you choose, so your numbers will differ from the published run's.
 4. **Run it.** Runtime → Run all, and accept the Google Drive prompt. The notebook installs its packages, downloads the dataset from Zenodo and checks every image (about 20 minutes), then trains (about 9 minutes per epoch on a T4). If Colab disconnects, choose Run all again: training resumes from Drive.
@@ -444,9 +494,17 @@ To start runs from a terminal or let an agent drive Colab, see [setup.md, Colab 
 
 After the six modules, an [optional advanced track](workshop-advanced/README.md) takes you from using a coding agent to engineering a controlled agent workflow on this repository's real inference code. [Module 6, "Engineer: protect the inference contract"](workshop-advanced/module-6-engineer.md) (about 45–60 minutes) is ready: you break the detector's preprocessing on purpose in a throwaway worktree, see which controls notice, and build a small verifier that says PASS only when the tests really ran and passed. [Module 7, "Orchestrate: a bounded agent loop"](workshop-advanced/module-7-orchestrate.md) (about 60–75 minutes) is ready too, and [Module 8, "Automate: from issue to verified pull request"](workshop-advanced/module-8-automate.md) (about 60–90 minutes) is a draft still being tested. [Module 9, "Operate: the MLOps stages around a model"](workshop-advanced/module-9-mlops.md) (about 90–120 minutes) follows the detector's real MLOps records, stage by stage, without a GPU or data. The whole track takes about 4.5–6 hours. It needs only Git, `uv` and your agent from Module 0, and changes nothing in the core course.
 
+## Final project: build your own
+
+The exercises each cover one skill. The [final project](workshop-project.md) puts them together. In Part 1 you build a tool that counts pests in a folder of photos with our published model, and compare it with ours. In Part 2 you do the same with an idea of your own.
+
 ## Optional: run the demo app on an emulator
 
-Not needed for the session. Install Flutter, Android Studio and an emulator first: [setup.md, Demo app](setup.md#demo-app-optional) (allow one to two hours the first time). Then start the emulator and, from the repository's `app/` folder:
+Not needed for the session.
+
+**On an Android phone, without building anything.** The [releases page](https://github.com/kurtvalcorza/rice-pest-detector/releases) has the app as an APK file. Most recent phones need the one whose name contains `arm64-v8a`. Android asks you to allow the install, because the file does not come from an app store. Allow it only if you are comfortable with that, and switch the permission off again afterwards. The app is a teaching demo, not validated in the field.
+
+**On an emulator, from the code.** Install Flutter, Android Studio and an emulator first: [setup.md, Demo app](setup.md#demo-app-optional) (allow one to two hours the first time). Then start the emulator and, from the repository's `app/` folder:
 
 ```bash
 flutter run --no-enable-impeller -d emulator-5554
@@ -478,7 +536,7 @@ If your agent cannot solve it, ask in the open, where the answer helps the next 
 
 Never post personal or confidential material, keys or tokens, even when asking for help.
 
-## Before you go: a short survey (slide 83, optional)
+## Before you go: a short survey (slide 89, optional)
 
 To train and share the model in this course you used several separate services: GPU time on Colab or Kaggle, the dataset on Zenodo, the published models on Kaggle and the code on GitHub.
 
@@ -500,7 +558,7 @@ If you would like to take part, the survey is at [aiaas-market-study-st8x.vercel
 | Context window | Everything the model can see at once: your messages, the files it read, the tool output. It is limited, and the model remembers nothing between sessions unless it is written down. |
 | `AGENTS.md` | A file in a repository that briefs coding agents: what the project is and the rules to follow. Agents that support it read it; check, rather than assume, that yours did. |
 | Skill, hook, sub-agent | Ways to extend an agent: a skill is reusable instructions, a hook runs a check automatically (this repository's Stop hook runs the tests), a sub-agent is a helper with a narrower job. |
-| MCP | Model Context Protocol: a standard way to connect an agent to outside tools and data, such as Colab or Kaggle. |
+| MCP | [Model Context Protocol](https://modelcontextprotocol.io/docs/getting-started/intro): a standard way to connect an agent to outside tools and data, such as Colab or Kaggle. |
 | Agent Skills | An open format for skills: a folder holding a `SKILL.md` file, whose name and description tell the agent when to load it. It fixes the folder and the file, not when a skill loads; each agent decides that. |
 | ACP | Agent Client Protocol: a community standard for connecting a code editor to a coding agent, so one editor can work with several agents. |
 | A2A | Agent2Agent protocol: a standard for agents in different systems to send each other tasks and messages. Not the same as a sub-agent, which runs inside one agent's harness. |
@@ -515,7 +573,7 @@ If you would like to take part, the survey is at [aiaas-market-study-st8x.vercel
 | mAP50 | Mean average precision at 50% box overlap: how well the detector finds and ranks the insects, from 0 to 1. |
 | Count accuracy | The share of photos where both species are counted close enough: within 1 when the true count is under 10, otherwise within 10%. The project's headline measure. |
 | ONNX | A portable file format for trained models, used to run the model in the app and on a laptop. |
-| GPU, T4 | A graphics processor, which trains and runs models far faster than a CPU. The T4 is the GPU model Colab and Kaggle offer on their free tiers; the training notebooks expect one. |
+| GPU, T4 | A graphics processor, which trains and runs models far faster than a CPU. The training notebooks were run on a T4. Which GPUs Colab offers for free [varies over time](https://research.google.com/colaboratory/faq.html). |
 | CLI | Command-line interface: a program you run by typing commands in a terminal, such as `git`, `specify`, `claude` or `colab`. |
 | CI | Continuous integration: checks that run automatically on every change pushed to the repository. Here, GitHub runs the tests and the `--check` commands. |
 | SHA-256 | A fingerprint of a file's exact bytes. If even one byte differs, the fingerprint differs, so it proves a download or a model file is the expected one. |

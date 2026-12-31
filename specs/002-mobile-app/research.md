@@ -37,7 +37,7 @@ Decisions behind the plan, written after the app was built from what the code, t
 
 **Rationale**: The model was trained and evaluated on images resized by Pillow. Android's bitmap scaling and generic resize functions do not match it, and a different resize changes what the model sees. Golden fixtures make "matches the reference" a test instead of a hope: `tools/export_app_fixtures.py` writes 8 orientation cases, 8 resize shapes at 640 (up to 4032×3024) and 3 post-processing cases; `app/tool/export_resize_fixtures.py` adds 7 shapes at 576 for RF-DETR-M. No photos are stored: the test images are a deterministic pattern, `(x*7 + y*13 + c*101 + (x*y) % 31) % 256`, rebuilt in Dart. Pillow is pinned to 12.3.0 because 13.0 resizes some shapes differently (`docs/decisions.md`), and CI runs both generators with `--check`.
 
-Pillow orders its two passes differently for inputs under about 10 px wide, so the app rejects photos under 32 px a side (`minSide`, `PhotoTooSmall`); no camera produces such images.
+Pillow 12.3's output was seen to differ from the port for inputs under about 10 px wide, so the app rejects photos under 32 px a side (`minSide`, `PhotoTooSmall`); no camera produces such images.
 
 **Alternatives considered**: Letterboxing or a platform resize with a tolerance (rejected: the contract says no letterbox, and a tolerance would hide drift); resizing at pick time with `image_picker`'s `maxWidth` (rejected: it recompresses the photo, so the app passes no size or quality options).
 

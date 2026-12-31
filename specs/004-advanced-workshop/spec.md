@@ -10,7 +10,7 @@
 
 ## User Scenarios & Testing *(mandatory)*
 
-The learner has finished the core course (Modules 0–4 and Exercise 1 in `docs/workshop-setup.md`). The three modules are cumulative: Module 7 reuses Module 6's verifier and regression, and Module 8 reuses both. The whole track takes about 2.75–3.75 hours (45–60 + 60–75 + 60–90 minutes), on top of the core course's three hours.
+The learner has finished the core course (Modules 0–4 and Exercise 1B in `docs/workshop-setup.md`). The three modules are cumulative: Module 7 reuses Module 6's verifier and regression, and Module 8 reuses both. The whole track takes about 2.75–3.75 hours (45–60 + 60–75 + 60–90 minutes), on top of the core course's three hours.
 
 ### User Story 1 - Module 6, Engineer: protect the inference contract (Priority: P1)
 
@@ -123,8 +123,8 @@ A learner who finished the core course finds the advanced track from the course 
 
 **Module 6: Engineer**
 
-- **FR-007**: The core path of Modules 6 and 7 MUST run with one documented `uv` command that installs only NumPy and Pillow at the repository's pinned versions, pytest, and the package itself, in the style of Exercise 1 (`uv run --no-project ...`); no PyTorch, Flutter, emulator or model weights.
-- **FR-008**: Module 6 MUST use one intentional regression in `src/rice_pest_detector/infer.py` that `tests/test_infer.py` already catches, chosen in research R1 (owner decision, 2026-10-26: adding mean/std normalisation to `preprocess`), and MUST relate it explicitly to Exercise 1's exactly-100 lesson.
+- **FR-007**: The core path of Modules 6 and 7 MUST run with one documented `uv` command that installs only NumPy and Pillow at the repository's pinned versions, pytest, and the package itself, in the style of Exercise 1B (`uv run --no-project ...`); no PyTorch, Flutter, emulator or model weights.
+- **FR-008**: Module 6 MUST use one intentional regression in `src/rice_pest_detector/infer.py` that `tests/test_infer.py` already catches, chosen in research R1 (owner decision, 2026-10-26: adding mean/std normalisation to `preprocess`), and MUST relate it explicitly to Exercise 1B's exactly-100 lesson.
 - **FR-009**: The regression MUST ship as a patch file applied in a disposable Git worktree created by a documented command, never as a modified copy of source code in the repository.
 - **FR-010**: Module 6 MUST show that the Stop hook runs `flutter test` and cannot see a change to `infer.py`, list its fail-open cases, and distinguish three kinds of control: agent instructions (`AGENTS.md`, skills), local hooks (one agent's harness only) and independent CI.
 - **FR-011**: The verifier MUST work with any agent or none, run a given test command, and report PASS only when the command exits 0 and a fresh test report shows at least the required number of tests run with none failed or in error; every other outcome is FAIL or UNVERIFIED (fail-closed).
@@ -212,8 +212,8 @@ A learner who finished the core course finds the advanced track from the course 
 
 ## Assumptions
 
-- **Owner decision, 2026-10-26 (research R1)**: Module 6 uses the normalisation regression (mean/std subtraction added to `preprocess`), which `tests/test_infer.py` catches today, and refers back to Exercise 1 in one paragraph as "the same lesson, one level up: the contract, not the arithmetic". The alternative is the issue's `>=` to `>` change, framed as "the same bug class, now in real code". Both were checked to fail exactly one test.
-- Learners have finished the core Modules 0–4 and Exercise 1, can use Git, a terminal and their agent's approvals, and have the `agents-practice` folder from Module 0.
+- **Owner decision, 2026-10-26 (research R1)**: Module 6 uses the normalisation regression (mean/std subtraction added to `preprocess`), which `tests/test_infer.py` catches today, and refers back to Exercise 1B in one paragraph as "the same lesson, one level up: the contract, not the arithmetic". The alternative is the issue's `>=` to `>` change, framed as "the same bug class, now in real code". Both were checked to fail exactly one test.
+- Learners have finished the core Modules 0–4 and Exercise 1B, can use Git, a terminal and their agent's approvals, and have the `agents-practice` folder from Module 0.
 - A free GitHub account and a public fork are enough for Module 8; branch rulesets on public repositories are available on the free plan, and the module still works where they are not.
 - The GitHub facts in research R6 (Actions and Issues off on a new fork, the CLI's default target, no secrets on forks) are re-checked on the date the pages are written, because hosted tools change.
 - The Stop hook is a Claude Code hook; other agents do not run it. The track says so and makes no promise that hooks work the same across agents.

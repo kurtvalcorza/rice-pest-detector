@@ -6,7 +6,7 @@ The core course teaches you to use a coding agent. This optional track teaches y
 
 ## Who it is for
 
-You have finished the core course in [workshop-setup.md](../workshop-setup.md): Modules 0–4 and Exercise 1. You can read a short Python function and a test, run a command in a terminal, and review an agent's diff before you approve it. You do not need to know machine learning.
+You have finished the core course in [workshop-setup.md](../workshop-setup.md): Modules 0–4 and Exercise 1B. You can read a short Python function and a test, run a command in a terminal, and review an agent's diff before you approve it. You do not need to know machine learning.
 
 ## The modules
 

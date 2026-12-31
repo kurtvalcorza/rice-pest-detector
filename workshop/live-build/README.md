@@ -10,4 +10,4 @@ You direct an agent to build one small piece of the demo app: the rule that turn
 | `check_boundaries.py` | Checks the exact edges of each rule in the spec. Run it after the agent says it is done, and not before |
 | `solution/` | One correct answer. Look at it last |
 
-The tests in `starter/` fail until you build the rule. That is on purpose, so this repository's own test run skips them; `tests/test_live_build_exercise.py` checks the exercise instead.
+The tests in `starter/` fail until you build the rule. That is on purpose, so this repository's own test run skips them; `tests/test_workshop_builds.py` checks the exercise instead.
