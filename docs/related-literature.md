@@ -2,13 +2,15 @@
 
 **Status:** first version, 2026-12-31. Literature searched the same day.
 
+Two terms come up throughout. **YOLO** is a widely used family of object detectors. **RT-DETR**, used in our demo app, belongs to a newer family built on transformers.
+
 This page does two things. [Part 1](#part-1-related-work) sets the project beside published work on counting insects from trap photos. [Part 2](#part-2-review-of-our-method) compares each main choice in our method with published practice, and says where ours is weaker.
 
 **In short:**
 
-- Three choices follow published advice: splitting photos by capture session (split v2), judging models by their counts and not by detection scores alone, and intervals grouped by session.
-- Our evidence is weaker than the better studies in five places: the split behind our published figures (split v1), a checkpoint chosen on the photos it is scored on, labels no expert has checked, no count test on an Android phone, and no field test.
-- We have not trained any other type of detector on our split, so we cannot say RT-DETR was the best choice.
+- **Supported (5 of 12 choices, some only in part):** splitting photos by capture session, judging models by their counts, choosing the counting threshold on photos it is not scored on, three random starts per model, and intervals grouped by session. Three starts can show only large gaps. We found no published basis for our rule that a count within 10% is right.
+- **Mixed (4 choices):** RT-DETR as the demo model, one small image with no tiles, female and male classes, and the "please review" flag. All three models we trained are transformer detectors. We have not trained a YOLO model on our split, so we cannot say RT-DETR was the best choice.
+- **Weaker than the better studies:** labels no expert has checked, no count test on an Android phone, and no field test. Two supported choices also have a weaker side: our published figures rest on split v1, which does not keep sessions apart, and the training checkpoint is chosen on the validation photos it is scored on.
 - This page changes no rule, gate, threshold or pass mark. Part 2 was written before any result of the [split v2 runs](evaluation-record.md#split-v2-runs-fixed-2026-12-29-not-yet-run-validation-only) was read, so those results did not shape it.
 
 ## How the literature was searched
@@ -43,7 +45,7 @@ Crowding is the shared weak point. Counting error rises sharply in crowded image
 Three remedies appear often:
 
 - **Cutting the photo into tiles,** so small insects keep more pixels. On full-size light-trap photos, one detector found nothing correctly without tiles and reached 77.69% mAP50 with them, but took 3.94 seconds per photo instead of 0.06 [[9]](#ref-9). Tiles can also spoil the count: in a preprint, they raised one detector's count error from 3.7 to 11.2 [[10]](#ref-10).
-- **Estimating a density map** instead of drawing boxes, which gave R² = 0.97 for whiteflies on leaves [[11]](#ref-11). This gives a total, but no box for a person to check.
+- **Estimating a density map** instead of drawing boxes, which gave R² = 0.97 (1 is a perfect fit) for whiteflies on leaves [[11]](#ref-11). This gives a total, but no box for a person to check.
 - **Spreading the insects** in the trap [[3]](#ref-3).
 
 ### Transformer detectors and YOLO
@@ -73,7 +75,7 @@ A 2026 critical review of AI for insect pests concludes that accuracy on an inte
 | Ciampi et al. [[20]](#ref-20) | Whitefly sticky traps | Each training photo cut in half: one half to train, the other to validate | Neither photo nor trap, in validation |
 | Khairunniza-Bejo et al. [[5]](#ref-5) | 1,654 pieces of 10 light traps | 70:15:15; we found no statement that pieces of one trap were kept together | Not stated; 20 traps checked later by entomologists |
 | **This project, split v1** (published models) | Light-trap photos | By photo family (a photo and its altered copies) | Photos, but not capture session |
-| **This project, split v2** (retraining) | The same photos | By capture session | Session; not trap or place, which the dataset does not record |
+| **This project, split v2** (retrained models, not the published ones) | The same photos | By capture session | Session; not trap or place, which the dataset does not record |
 
 ## Part 2. Review of our method
 
@@ -110,11 +112,11 @@ A 2026 critical review of AI for insect pests concludes that accuracy on an inte
 
 **Supported.** A preprint on sticky traps shows why detection scores are not enough. The image size with the best detection score (F1) had a count error of 8.1 insects per trap; another size brought it down to 2.8 [[23]](#ref-23). We report count accuracy, average error, bias and error by crowding, beside the score a model would get by detecting nothing.
 
-**No evidence found for the ±10% band.** We call a photo right when the count of **each** species is within 10%, or within 1 insect when there are fewer than 10 ([the rule in code](../src/rice_pest_detector/metrics.py)). Because of the 1-insect allowance, a model that finds nothing still passes photos that hold a single insect: 47% of the split v1 validation photos. The band is the project's own. We found no study that sets such a band, and nothing that says how often two people counting the same tray would agree within it. Read our count accuracy as a way to compare models, not as a standard of acceptable error.
+**No evidence found for the ±10% band.** We call a photo right when the count of **each** species is within 10%, or within 1 insect when there are fewer than 10 ([the rule in code](../src/rice_pest_detector/metrics.py)). Because of the 1-insect allowance, a model that finds nothing still passes photos with at most one insect of each species: 47% of the split v1 validation photos. The band is the project's own. We found no study that sets such a band, and nothing that says how often two people counting the same tray would agree within it. Read our count accuracy as a way to compare models, not as a standard of acceptable error.
 
 ### 3. How the counting threshold and checkpoint are chosen
 
-**Supported for the threshold.** The threshold changes the count, as Monici et al. found by testing several [[15]](#ref-15). We choose it on validation photos. Our main validation figures score each photo with a threshold chosen without it. The app and the repeated-seed runs use one fixed threshold per model.
+**Supported for the threshold.** The threshold changes the count, as Monici et al. found by testing several [[15]](#ref-15). We choose it on validation photos. Our main validation figures score each photo with a threshold chosen without it. The app, the test figures and the repeated-seed runs use one fixed threshold per model.
 
 **Weaker for the checkpoint.** The training epoch we keep is chosen on the same validation photos that give the reported validation figures, so those figures are somewhat optimistic. Studies with a separate set for the final count check avoid this [[14]](#ref-14) [[15]](#ref-15).
 
@@ -126,7 +128,7 @@ Random starts are also not the largest source of variation. Changing which data 
 
 ### 5. Intervals grouped by session
 
-**Supported.** Photos from one session are alike, so 253 photos hold less information than 253 independent ones. A 2026 preprint shows that ignoring such groups gives intervals that are far too narrow, and that allowing for them corrects this [[26]](#ref-26). Our earlier rule for crowded trays resampled single photos, which made its interval too narrow. Checked again with t intervals, by photo and by session, the gain it had shown is no longer clear ([evaluation record](evaluation-record.md)). The split v2 comparison uses an interval grouped by session.
+**Supported.** Photos from one session are alike, so 253 photos hold less information than 253 independent ones. A 2026 preprint shows that ignoring such groups gives intervals that are far too narrow, and that allowing for them corrects this [[26]](#ref-26). Our earlier rule for crowded trays resampled single photos, which made its interval too narrow. Checked again with t intervals, which suit small samples, by photo and by session, the gain it had shown is no longer clear ([evaluation record](evaluation-record.md)). The split v2 comparison uses an interval grouped by session.
 
 ### 6. RT-DETR as the demo model
 
@@ -177,7 +179,7 @@ These are suggestions, in the order we would do them. None is a commitment, and 
 
 1. **Have a pest expert judge the 100 highest-ranked label disagreements,** as J3 of the evidence register plans. Every count figure depends on the labels.
 2. **Have two people count the same set of trays.** This would show how closely people agree, and give the ±10% band something to stand on.
-3. **Count the saved fixture photos on an Android phone** and compare them with the PC, as J10 plans. No test photo is needed.
+3. **Count the app's saved example photos on an Android phone** and compare them with the PC, as J10 plans. No test photo is needed.
 4. **Run a small field test:** phone photos of trays from traps and dates not used in training, with the insects also counted by hand. Report bias, and how often the count falls in the right class, as Monici et al. do.
 5. **Train one YOLO model on split v2,** with the same three starts and rules, to fill the gap in choice 6.
 6. **Fit the review flag for each species,** as J9 plans.
