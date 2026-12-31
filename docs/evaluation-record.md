@@ -772,6 +772,10 @@ All three models trained so far are transformer detectors. This baseline adds on
 
 **Rules.** Rules 2 to 4 of the split v2 runs apply, read for these three runs: the results are read once, after all three have passed `tools/verify_kaggle_run.py`; a run is repeated only for a technical failure, never for a low score; and no result changes the demo model automatically. The runs go in seed order. `tools/compare_yolox.py` shows nothing until all three have passed. r50-v5 is not trained again: its three finished runs are the other side.
 
+**Trial before the runs.** Half-precision training of YOLOX-L has not been tested on a T4. One short trial on training photos checks that it works and how long an epoch takes. It computes no accuracy figure and its weights are thrown away.
+
+**If half precision fails.** Half precision fails if training stops because the loss or the gradients are not finite, or because an epoch makes no update; `train.py` checks both. All three runs are then trained in full precision, any that had finished included, and the change is recorded here before they start. Nothing else in the recipe changes. A low score is not a failure.
+
 **How the result is read.** For each photo, the share of seeds that count it right, YOLOX-L minus r50-v5, with a two-sided 95% t interval clustered by capture session (44 degrees of freedom). The threshold is chosen out of fold, as for the six runs.
 
 | 95% interval | Reading |
