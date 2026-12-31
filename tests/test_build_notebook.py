@@ -183,7 +183,12 @@ COLAB_SHA256 = {  # recorded 2026-10-20 before spec 010 (baseline in docs/kaggle
 def test_every_variant_records_its_revision_and_colab_notebooks_build_unchanged(tmp_path: Path):
     import tools.build_notebook as bn
 
-    assert all(re.fullmatch(r"[0-9a-f]{40}", v["revision"]) for v in bn.VARIANTS.values())
+    assert all(re.fullmatch(r"[0-9a-f]{40}", v["revision"]) for k, v in bn.VARIANTS.items() if not bn.is_yolox(k))
+    # YOLOX weights are a GitHub release file, so the revision is a tag; the file is pinned by its SHA-256 instead
+    # (tests/test_yolox.py: a file with another checksum is not used).
+    adapter = bn.YOLOX_FROZEN.read_text(encoding="utf-8")
+    assert re.search(r'^WEIGHTS_SHA256 = "[0-9a-f]{64}"$', adapter, re.M)
+    assert all(f'"{v["revision"]}"' in adapter for v in bn.YOLOX_VARIANTS.values())
     for variant in bn.COLAB_VARIANTS:
         target = bn.committed_path(variant)
         assert hashlib.sha256(target.read_bytes()).hexdigest() == COLAB_SHA256[target.name]
