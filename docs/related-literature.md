@@ -6,8 +6,9 @@ This page does two things. [Part 1](#part-1-related-work) sets the project besid
 
 **In short:**
 
-- Our splitting, our use of count error instead of detection scores alone, and our intervals grouped by capture session follow published advice.
-- Our evidence is weaker than the better studies in four places: labels no expert has checked, no phone test, no field test, and no other type of detector trained on our split.
+- Three choices follow published advice: splitting photos by capture session (split v2), judging models by their counts and not by detection scores alone, and intervals grouped by session.
+- Our evidence is weaker than the better studies in five places: the split behind our published figures (split v1), a checkpoint chosen on the photos it is scored on, labels no expert has checked, no count test on an Android phone, and no field test.
+- We have not trained any other type of detector on our split, so we cannot say RT-DETR was the best choice.
 - This page changes no rule, gate, threshold or pass mark. Part 2 was written before any result of the [split v2 runs](evaluation-record.md#split-v2-runs-fixed-2026-12-29-not-yet-run-validation-only) was read, so those results did not shape it.
 
 ## How the literature was searched
@@ -24,11 +25,11 @@ Every DOI below was checked and resolves. The [reference list](#references) mark
 
 Rice black bug and white stemborer have been counted in light traps in the Philippines for years. Balleras et al. used 2018 to 2024 counts from one station to set outbreak levels: an early warning at 134 white stemborers or about 575 rice black bugs, and a severe outbreak at 250 or about 11,383 [[1]](#ref-1). Those levels come from weekly counts, made by people. They show what a count is for: a decision.
 
-The photos we use come from an open dataset that shares authors with that study [[2]](#ref-2). Its authors report a four-class mAP50 of 0.860 to 0.872 for three YOLO models on their own split ([evaluation record](evaluation-record.md)). That split differs from ours, so the figures cannot be compared directly. Apart from the dataset's own benchmark, our searches found no published detector for these two species with counts checked on trap photos.
+The photos we use come from an open dataset that shares authors with that study [[2]](#ref-2). Its authors report a four-class mAP50 (a detection score from 0 to 1, higher is better) of 0.860 to 0.872 for three YOLO models on their own split ([evaluation record](evaluation-record.md)). That split differs from ours, so the figures cannot be compared directly. Apart from the dataset's own benchmark, our searches found no published detector for these two species with counts checked on trap photos.
 
 ### Rice pests in light traps
 
-- Yao et al. built a trap that spreads the insects out before photographing them. Its daily counts followed manual counts closely over one year at one trap (r = 0.92) [[3]](#ref-3). Spreading the insects tackles crowding before the model sees the photo, which software alone cannot do.
+- Yao et al. built a trap that spreads the insects out before photographing them. Its daily counts followed manual counts closely over one year at one trap (r = 0.92, where 1 is a perfect match in trend) [[3]](#ref-3). Spreading the insects tackles crowding before the model sees the photo, which software alone cannot do.
 - Zhang et al. trained a YOLO-type detector on 24 pest classes from automatic traps and reached 71.3% mAP50 [[4]](#ref-4).
 - Khairunniza-Bejo et al. reported 97.69% mAP for four planthopper classes. Entomologists then checked 20 light traps. Most misses were on traps with over 1,000 insects: on one, 4,062 were detected and 1,252 missed [[5]](#ref-5).
 - Liu et al. adapted RT-DETR, the family our demo model belongs to, for 36 pest classes under ultraviolet traps. They say it still needs testing in other places, seasons and trap types [[6]](#ref-6).
@@ -37,7 +38,7 @@ These scores should not be ranked against each other or against ours. The specie
 
 ### Small and crowded insects
 
-Crowding is the shared weak point. Counting error rises sharply in crowded images of larvae [[7]](#ref-7), and missed insects rise on crowded aphid traps [[8]](#ref-8). Our models behave the same way: on photos with 30 or more white stemborers they miss 17% to 20% of them ([evaluation record](evaluation-record.md)).
+Crowding is the shared weak point. Counting error rises sharply in crowded images of larvae [[7]](#ref-7), and missed insects rise on crowded aphid traps [[8]](#ref-8). Our three published models behave the same way: on validation photos with 30 or more white stemborers they miss 17% to 20% of them ([evaluation record](evaluation-record.md)).
 
 Three remedies appear often:
 
@@ -56,7 +57,7 @@ On insect traps, Mafuwe et al. tuned a YOLO model and an RT-DETR model equally a
 Two studies come closest to what our app would need to show:
 
 - Hacinas et al. count cacao pod borers on low-cost Android phones, working offline, in the Philippines. They trained on traps from 2017 to 2020 and tested on 112 traps from 2022 to 2023, photographed with the weakest of their three phones. Counts did not differ significantly from expert counts (R² = 0.97), but fell slightly short above 60 insects [[14]](#ref-14).
-- Monici et al. photographed vineyard traps with a phone on a fixed stand and compared the counts with microscope counts on 281 separate traps. The app counted 11.11% too few overall, but put 86.5% of traps in the right infestation class [[15]](#ref-15).
+- Monici et al. photographed vineyard traps with a phone on a fixed stand and compared the counts with microscope counts on 281 separate traps. With their chosen model and threshold, the automatic count was 11.11% too low overall, but put 86.5% of traps in the right infestation class [[15]](#ref-15).
 
 A 2026 critical review of AI for insect pests concludes that accuracy on an internally split dataset is not enough for pest management, and that testing on later, independent data is still rare [[16]](#ref-16).
 
@@ -109,11 +110,11 @@ A 2026 critical review of AI for insect pests concludes that accuracy on an inte
 
 **Supported.** A preprint on sticky traps shows why detection scores are not enough. The image size with the best detection score (F1) had a count error of 8.1 insects per trap; another size brought it down to 2.8 [[23]](#ref-23). We report count accuracy, average error, bias and error by crowding, beside the score a model would get by detecting nothing.
 
-**No evidence found for the ±10% band.** We call a count right when it is within 10%, or within 1 insect when there are fewer than 10. That is the project's own rule. We found no study that sets such a band, and nothing that says how often two people counting the same tray would agree within it. Read our count accuracy as a way to compare models, not as a standard of acceptable error.
+**No evidence found for the ±10% band.** We call a photo right when the count of **each** species is within 10%, or within 1 insect when there are fewer than 10 ([the rule in code](../src/rice_pest_detector/metrics.py)). Because of the 1-insect allowance, a model that finds nothing still passes photos that hold a single insect: 47% of the split v1 validation photos. The band is the project's own. We found no study that sets such a band, and nothing that says how often two people counting the same tray would agree within it. Read our count accuracy as a way to compare models, not as a standard of acceptable error.
 
 ### 3. How the counting threshold and checkpoint are chosen
 
-**Supported for the threshold.** The threshold changes the count, as Monici et al. found by testing several [[15]](#ref-15). We choose it on validation photos, always scoring each photo with a threshold chosen without it.
+**Supported for the threshold.** The threshold changes the count, as Monici et al. found by testing several [[15]](#ref-15). We choose it on validation photos. Our main validation figures score each photo with a threshold chosen without it. The app and the repeated-seed runs use one fixed threshold per model.
 
 **Weaker for the checkpoint.** The training epoch we keep is chosen on the same validation photos that give the reported validation figures, so those figures are somewhat optimistic. Studies with a separate set for the final count check avoid this [[14]](#ref-14) [[15]](#ref-15).
 
@@ -125,7 +126,7 @@ Random starts are also not the largest source of variation. Changing which data 
 
 ### 5. Intervals grouped by session
 
-**Supported.** Photos from one session are alike, so 253 photos hold less information than 253 independent ones. A 2026 preprint shows that ignoring such groups gives intervals that are far too narrow, and that allowing for them corrects this [[26]](#ref-26). Our earlier rule for crowded trays resampled single photos; the project has since replaced it with intervals grouped by session.
+**Supported.** Photos from one session are alike, so 253 photos hold less information than 253 independent ones. A 2026 preprint shows that ignoring such groups gives intervals that are far too narrow, and that allowing for them corrects this [[26]](#ref-26). Our earlier rule for crowded trays resampled single photos, which made its interval too narrow. Checked again with t intervals, by photo and by session, the gain it had shown is no longer clear ([evaluation record](evaluation-record.md)). The split v2 comparison uses an interval grouped by session.
 
 ### 6. RT-DETR as the demo model
 
@@ -133,7 +134,7 @@ Random starts are also not the largest source of variation. Changing which data 
 
 ### 7. One small square image, no tiles
 
-**Mixed.** Tiles are common for small insects [[9]](#ref-9) [[14]](#ref-14) [[15]](#ref-15), but they are slower and can add false counts [[10]](#ref-10). A preprint on other small objects finds that much of their benefit is simply higher resolution [[27]](#ref-27).
+**Mixed.** Tiles are common for small insects [[9]](#ref-9) [[14]](#ref-14) [[15]](#ref-15), but they are slower [[9]](#ref-9) and can raise the count error [[10]](#ref-10). A preprint on other small objects finds that much of their benefit is simply higher resolution [[27]](#ref-27).
 
 For the dataset's photos, tiles have little to recover: they were already shrunk to 640 × 640 pixels before release. The question matters for **phone photos**, which hold far more detail. The app shrinks them to the model's small square and does not keep their shape. We have not measured what that costs.
 
@@ -149,11 +150,11 @@ Our own audit lists 655 places where all three models disagree with the labels, 
 
 **Mixed.** Sex can be read from images in some insects: 88.5% to 98.5% correct for a beetle and two wasps [[30]](#ref-30), and a planthopper system includes sex among its classes [[19]](#ref-19). We found no such study for our two species on trap photos, apart from the dataset itself.
 
-Our high figures also have another possible explanation. Guessing the most common sex in each session, without looking at the photo, is already right about 79% of the time ([evidence register](evidence-register.md), J2). The app shows species totals only, which fits this evidence.
+Our high figures also have another possible explanation. Guessing the most common sex in each session, without looking at the photo, is already right about 79% of the time ([evidence register](evidence-register.md), J2). The app shows species totals only ([README](../README.md#out-of-scope)), which fits this evidence.
 
 ### 10. The "please review" flag
 
-**Mixed.** Letting people filter out unreliable detections has been done for whitefly counts [[20]](#ref-20), and the pest AI review asks for doubtful cases to go to an expert [[16]](#ref-16). Our method for turning scores into probabilities, Platt scaling fitted on held-out photos, is a recommended baseline for detectors [[31]](#ref-31).
+**Mixed.** Letting people filter out unreliable detections has been done for whitefly counts [[20]](#ref-20), and the pest AI review asks for doubtful cases to go to an expert [[16]](#ref-16). Our method for turning scores into probabilities, Platt scaling fitted on validation photos, is a recommended baseline for detectors [[31]](#ref-31).
 
 Two parts are weak:
 
@@ -162,7 +163,7 @@ Two parts are weak:
 
 ### 11. Matching phone counts to PC counts
 
-**Weaker.** Hacinas et al. tested on the phones themselves [[14]](#ref-14). We compared the exported model with the original on a PC, on 10 photos, and tested the app's own code against saved examples. The same photos have not been counted on an Android phone ([evidence register](evidence-register.md), J10).
+**Weaker.** Hacinas et al. tested on the phones themselves [[14]](#ref-14). We compared the exported model with the original on a PC, on 10 photos. We ran it on a PC with the app's version of ONNX Runtime, on all 253 validation photos, and tested the app's own code against saved examples. The same photos have not been counted on an Android phone ([evidence register](evidence-register.md), J10).
 
 ### 12. No field test
 
@@ -176,7 +177,7 @@ These are suggestions, in the order we would do them. None is a commitment, and 
 
 1. **Have a pest expert judge the 100 highest-ranked label disagreements,** as J3 of the evidence register plans. Every count figure depends on the labels.
 2. **Have two people count the same set of trays.** This would show how closely people agree, and give the ±10% band something to stand on.
-3. **Count the test photos on an Android phone** and compare them with the PC, as J10 plans.
+3. **Count the saved fixture photos on an Android phone** and compare them with the PC, as J10 plans. No test photo is needed.
 4. **Run a small field test:** phone photos of trays from traps and dates not used in training, with the insects also counted by hand. Report bias, and how often the count falls in the right class, as Monici et al. do.
 5. **Train one YOLO model on split v2,** with the same three starts and rules, to fill the gap in choice 6.
 6. **Fit the review flag for each species,** as J9 plans.
