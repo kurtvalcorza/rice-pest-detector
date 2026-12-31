@@ -1,0 +1,161 @@
+{
+ "split": "validation, split v2",
+ "photos": 253,
+ "sessions": 45,
+ "runs": [
+  {
+   "variant": "r50v5-split2-seed20261229",
+   "model": "r50-v5",
+   "seed": 20261229,
+   "count_accuracy_out_of_fold": 0.7628458498023716,
+   "fold_thresholds": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.7430830039525692,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.7628458498023716,
+   "fold_thresholds_grid_to_0.80": [
+    0.54,
+    0.56,
+    0.56,
+    0.56,
+    0.54
+   ]
+  },
+  {
+   "variant": "rfdetr-m-split2-seed20261229",
+   "model": "RF-DETR-M",
+   "seed": 20261229,
+   "count_accuracy_out_of_fold": 0.758893280632411,
+   "fold_thresholds": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.7509881422924901,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.7747035573122529,
+   "fold_thresholds_grid_to_0.80": [
+    0.52,
+    0.52,
+    0.52,
+    0.52,
+    0.52
+   ]
+  },
+  {
+   "variant": "r50v5-split2-seed20261230",
+   "model": "r50-v5",
+   "seed": 20261230,
+   "count_accuracy_out_of_fold": 0.7747035573122529,
+   "fold_thresholds": [
+    0.48,
+    0.5,
+    0.48,
+    0.5,
+    0.5
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.7905138339920948,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.7549407114624506,
+   "fold_thresholds_grid_to_0.80": [
+    0.48,
+    0.52,
+    0.54,
+    0.52,
+    0.56
+   ]
+  },
+  {
+   "variant": "rfdetr-m-split2-seed20261230",
+   "model": "RF-DETR-M",
+   "seed": 20261230,
+   "count_accuracy_out_of_fold": 0.7193675889328063,
+   "fold_thresholds": [
+    0.44,
+    0.5,
+    0.48,
+    0.48,
+    0.5
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.758893280632411,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.7193675889328063,
+   "fold_thresholds_grid_to_0.80": [
+    0.44,
+    0.5,
+    0.48,
+    0.48,
+    0.5
+   ]
+  },
+  {
+   "variant": "r50v5-split2-seed20261231",
+   "model": "r50-v5",
+   "seed": 20261231,
+   "count_accuracy_out_of_fold": 0.7944664031620553,
+   "fold_thresholds": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.7747035573122529,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.782608695652174,
+   "fold_thresholds_grid_to_0.80": [
+    0.52,
+    0.56,
+    0.56,
+    0.56,
+    0.6
+   ]
+  },
+  {
+   "variant": "rfdetr-m-split2-seed20261231",
+   "model": "RF-DETR-M",
+   "seed": 20261231,
+   "count_accuracy_out_of_fold": 0.766798418972332,
+   "fold_thresholds": [
+    0.28,
+    0.3,
+    0.3,
+    0.3,
+    0.3
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.6086956521739131,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.766798418972332,
+   "fold_thresholds_grid_to_0.80": [
+    0.28,
+    0.3,
+    0.3,
+    0.3,
+    0.3
+   ]
+  }
+ ],
+ "count_accuracy_no_detection_baseline": 0.2766798418972332,
+ "j1": {
+  "mean_count_accuracy": 0.7773386034255599,
+  "split_v1_reference": 0.834,
+  "reading": "as predicted"
+ },
+ "j5": {
+  "difference": "r50-v5 minus RF-DETR-M",
+  "mean": 0.028985507246376815,
+  "standard_error": 0.0158254252396556,
+  "low": -0.0029085416334090133,
+  "high": 0.060879556126162644,
+  "clusters": 45,
+  "df": 44,
+  "reading": "not shown to differ (this does not show that they are equal)"
+ }
+}

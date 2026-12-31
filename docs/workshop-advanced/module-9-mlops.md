@@ -166,7 +166,7 @@ The sign changes from seed to seed, and the interval runs from RF-DETR-M 5.5 poi
 
 The last two lines ask what more runs would buy. If the differences kept the same spread, ten pairs would narrow the interval to less than a third of its width. Comparisons of learning algorithms need several runs that vary the sources of randomness, and pairing them helps ([Bouthillier et al., 2021](https://doi.org/10.48550/arXiv.2103.03098)). The [shared rules](../../.claude/skills/ml-lifecycle/RULES.md#hyperparameter-search), rule 4, set the bar used here. Read the pairs with a two-sided 95% paired t interval, not a bootstrap, which is too narrow for so few pairs. With fewer than six pairs, report the comparison but do not claim a gain, even if the interval leaves out zero. From six pairs on, call a gain stable only if the interval leaves out zero.
 
-Two limits. These runs used split v1, so step 2's problem applies to both models. And the interval covers the training seed only, on one set of photos; other photos could give another answer. Now find claim J5 in the [evidence register](../evidence-register.md): it holds the plan for the next comparison, on split v2, with the prediction written before the runs.
+Two limits. These runs used split v1, so step 2's problem applies to both models. And the interval covers the training seed only, on one set of photos; other photos could give another answer. Now find claim J5 in the [evidence register](../evidence-register.md): it holds the next comparison, on split v2, with the prediction written before the runs. The result came on 31 December 2026: r50-v5 was 2.9 points ahead, with a 95% interval of −0.3 to +6.1, so again neither model is shown to count better. Claim J1, in the same register, has the other result: on sessions it had not seen, the r50-v5 recipe averages 0.777, against 0.834. Read that gap with care: the two validation sets hold different photos, and 0.834 is one run while 0.777 is the mean of three. It is still the fairer figure to quote, because no session is shared, and that is why step 2 matters. It says nothing yet about new traps, new places or phone photos.
 
 ## Step 6. Compute and CI smoke: does the pipeline still run? (10 minutes)
 
@@ -323,7 +323,7 @@ Two answers can be defended, and the difference is the lesson. The app and the m
 <details>
 <summary>9. In step 5, would three more seeds have settled which model counts better?</summary>
 
-Perhaps not. Six pairs is the fewest the rule accepts, not a number that guarantees an answer: with the same spread, six pairs could only show a difference of more than about two points. More seeds also cannot fix the split: on v1, both models may have seen the validation trays during training. That is why the next comparison uses split v2 and states its prediction first.
+Perhaps not. Six pairs is the fewest the rule accepts, not a number that guarantees an answer: with the same spread, six pairs could only show a difference of more than about two points. More seeds also cannot fix the split: on v1, both models may have seen the validation trays during training. That is why the next comparison used split v2 and stated its prediction first.
 </details>
 
 ## References

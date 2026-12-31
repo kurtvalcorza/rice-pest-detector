@@ -1,0 +1,42 @@
+{
+ "variant": "rfdetr-m-split2-seed20261229",
+ "platform": "colab",
+ "code_commit": null,
+ "source": {
+  "declared": "f52de2af35b77eab4408ba6d857f81457f990ce3be0871240cf2bb0767da4081",
+  "observed": "f52de2af35b77eab4408ba6d857f81457f990ce3be0871240cf2bb0767da4081",
+  "match": true
+ },
+ "errors_in_executed_notebook": 0,
+ "lock": {
+  "declared": "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee",
+  "observed": "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee",
+  "match": true
+ },
+ "gpu": "Tesla T4",
+ "artifacts": {
+  "best.pt": "match",
+  "model.onnx": "match"
+ },
+ "split_v2_check": [],
+ "sessions": [
+  {
+   "variant": "rfdetr-m-split2-seed20261229",
+   "seed": 20261229,
+   "started_utc": "20261229T221143Z",
+   "gpu": "Tesla T4",
+   "first_epoch": 0
+  }
+ ],
+ "recomputed_equal": true,
+ "reload_check": [],
+ "seed": 20261229,
+ "val_detections_sha256": "9aa32a7956d9fe41268369399a99dba4a79cf90a3ee03db2325253edeeeab694",
+ "figures": "withheld until all six split v2 runs are verified (tools/compare_split_v2.py)",
+ "comparisons": [],
+ "local_onnx_check": "SKIPPED (no images)",
+ "onnx_problems": [],
+ "training_seconds": 24840.2,
+ "verdict": "VERIFIED-REMOTE",
+ "findings": []
+}

@@ -259,7 +259,7 @@ Calibration error falls from 0.288 to 0.028 out-of-fold with Platt scaling (a = 
 **Prospectively documented rules, applied:**
 
 1. **Test look: not spent.** r50-1's out-of-fold count accuracy is 0.751, below the 0.80 gate. The owner's one test exception stays unused for the next recipe.
-2. **Replacing r18-1: both conditions met.** (a) On the 18 validation images with 30 or more white stemborers (18 families), the WSB absolute error falls from 15.78 (r18-1) to 11.89 (r50-1). The mean paired difference is −3.89, with a 95% bootstrap interval of [−7.56, −0.44] (10,000 resamples, seed 20261017), entirely below 0. r50-1 is better on 12 images and worse on 4. Signed bias: r18-1 +2.44, r50-1 +0.78. (b) Count accuracy 0.751 ≥ 0.632. Data: `runs/run-r50/dense_wsb_bootstrap.json`. (Rechecked 2026-12-29: the advantage holds when photos are grouped by session, but not quite by photo; see the last section.)
+2. **Replacing r18-1: both conditions met.** (a) On the 18 validation images with 30 or more white stemborers (18 families), the WSB absolute error falls from 15.78 (r18-1) to 11.89 (r50-1). The mean paired difference is −3.89, with a 95% bootstrap interval of [−7.56, −0.44] (10,000 resamples, seed 20261017), entirely below 0. r50-1 is better on 12 images and worse on 4. Signed bias: r18-1 +2.44, r50-1 +0.78. (b) Count accuracy 0.751 ≥ 0.632. Data: `runs/run-r50/dense_wsb_bootstrap.json`. (Rechecked 2026-12-29: the advantage holds when photos are grouped by session, but not quite by photo; see "Crowded-tray comparisons rechecked".)
 
 **r50-1 therefore replaces r18-1 as the demo and workshop model.** It is still exploratory and still below the count gate. The demo threshold stays 0.04, so the workshop's 0.04 wording does not change. The "count accuracy 0.632" caveat becomes 0.751. Raw 0.06 maps to about 74% calibrated probability for r50-1 (77% for r18-1), so the 0.06 review flag stands. Swap done on 2026-10-17: the workshop's sample photos and reference counts were re-run on validation photos, and the emulator steps and quoted numbers were updated. The app pins no model yet; its demo runs r50-1 placed with `demo.json` until a wave-2 model is chosen and released.
 
@@ -302,7 +302,7 @@ Both runs were executed with the Colab CLI on Colab **T4**s, 40 epochs each, wit
 
 **Prospectively documented rules, applied:**
 
-- **A. r50-v5 vs r50-1: both conditions met.** On the 18 dense white-stemborer images, the WSB error falls from 11.89 to 8.67. The mean paired difference is −3.22, with a 95% bootstrap interval of [−7.17, −0.17] (10,000 resamples, seed 20261017), entirely below 0. r50-v5 is better on 12 images and worse on 5. Signed bias: r50-1 +0.78, r50-v5 −4.56 (r50-v5 undercounts dense trays). Count accuracy 0.834 ≥ 0.751. **r50-v5 qualifies to replace r50-1.** Data: `runs/run-r50v5/dense_wsb_bootstrap_vs_r50-1.json`. The bootstrap code reproduces the r50-1 vs r18-1 interval above exactly. **Correction, 2026-12-29:** the rule was met as written, but the crowded-tray advantage is not clear: a paired t interval on the same 18 differences is [−7.11, +0.67], which includes 0. See the last section.
+- **A. r50-v5 vs r50-1: both conditions met.** On the 18 dense white-stemborer images, the WSB error falls from 11.89 to 8.67. The mean paired difference is −3.22, with a 95% bootstrap interval of [−7.17, −0.17] (10,000 resamples, seed 20261017), entirely below 0. r50-v5 is better on 12 images and worse on 5. Signed bias: r50-1 +0.78, r50-v5 −4.56 (r50-v5 undercounts dense trays). Count accuracy 0.834 ≥ 0.751. **r50-v5 qualifies to replace r50-1.** Data: `runs/run-r50v5/dense_wsb_bootstrap_vs_r50-1.json`. The bootstrap code reproduces the r50-1 vs r18-1 interval above exactly. **Correction, 2026-12-29:** the rule was met as written, but the crowded-tray advantage is not clear: a paired t interval on the same 18 differences is [−7.11, +0.67], which includes 0. See "Crowded-tray comparisons rechecked".
 - **B. RF-DETR-M vs r50-v5: not met.** Count accuracy is higher (0.846 > 0.834), but the dense-tray interval is not below 0: WSB 30+ error 9.56 vs 8.67, mean paired difference +0.89, 95% interval [−0.72, +3.11]; better on 6 images, worse on 7. Data: `runs/run-rfdetr-m/dense_wsb_bootstrap_vs_r50-v5.json`.
 - **C. Test look: not yet spent.** Both models clear 0.80 out-of-fold count accuracy, so the look becomes available, for one model, once, after D-FINE-L is judged.
 - **D. Ship gates: both models pass.**
@@ -338,7 +338,7 @@ Executed with the Colab CLI on a Colab **T4**, 40 epochs, with the committed not
 - **Threshold grid edge.** Four of five folds chose 0.50, the top of the prospectively documented grid (`tools/choose_demo_threshold.py`), so D-FINE-L's count-optimal threshold may lie above it and its count accuracy may be understated. Recorded, not changed: the grid was fixed before any wave-2 result.
 - **D. Ship gates: size and speed met; parity not met at the prospectively documented tolerance.** ONNX `rice-pest-dfine-l.onnx` 125.2 MB (SHA-256 `c823f5d8…`); CPU 0.14 s per photo (median of 10). At threshold 0.48 on the 10 parity images (D-FINE-L counts at 0.50; parity was not run there), the kept detections and classes are identical and box IoU is 1.000, but scores differ by up to 2.95e-3, above the spec's 1e-3. At 0.04, query by query, the largest score difference is 7.5e-3 (minimum IoU 0.989) and two images differ by one or two detections near the cut. Data: `runs/run-dfine-l/parity_val10_t048.json`, `runs/run-dfine-l/parity_query_val10.json`.
 
-**Result of wave 2.** r50-v5 stays the demo model: it met rule A (on an interval later found too narrow; see the last section), and neither challenger met rule B. Three models clear the 0.80 out-of-fold count-accuracy line (RF-DETR-M 0.846, r50-v5 0.834, D-FINE-L 0.822), so the single test look (rule C) is now available, for one model, once.
+**Result of wave 2.** r50-v5 stays the demo model: it met rule A (on an interval later found too narrow; see "Crowded-tray comparisons rechecked"), and neither challenger met rule B. Three models clear the 0.80 out-of-fold count-accuracy line (RF-DETR-M 0.846, r50-v5 0.834, D-FINE-L 0.822), so the single test look (rule C) is now available, for one model, once.
 
 ### Test look (rule C), 2026-10-18: r50-v5 at 0.48
 
@@ -624,7 +624,7 @@ Gap 1 and 60 s are the tightest rules that join consecutive shots; wider gaps st
 
 **What this changes.** Every model recorded above (r18-1, r50-1, r50-v5, RF-DETR-M, D-FINE-L and the Kaggle editions) was trained and judged on split v1. Their v1 figures stay as recorded, read as within-session results. None of them can be scored on the v2 validation or test split, because each trained on images v2 holds out; a v2 result needs a retrained model. The v2 test split is unseen by any model; how many looks it allows is for the next pre-registration to fix.
 
-**Notebooks stay on split v1 (owner, 2026-12-02).** The committed Colab notebooks and Kaggle editions record v1 runs, so `tools/build_notebook.py` now builds them from a frozen copy of the package and v1 data in `notebooks/split-v1/` (commit `7b96426`), not from the live `src/` and `data/`. All 8 notebooks are byte-identical to before. The three Kaggle `declaration.json` files changed only in the paths they list for the carried files (same SHA-256 each) and in the generator's hash, so their `cell_sources_sha256`, and the ledger's verified status, are unchanged. `tools/verify_kaggle_run.py` and `tools/check_lock_coverage.py` read the frozen files too. A model trained on split v2 needs a new notebook variant built from the live files (built 2026-12-29: "Split v2 runs", the last section).
+**Notebooks stay on split v1 (owner, 2026-12-02).** The committed Colab notebooks and Kaggle editions record v1 runs, so `tools/build_notebook.py` now builds them from a frozen copy of the package and v1 data in `notebooks/split-v1/` (commit `7b96426`), not from the live `src/` and `data/`. All 8 notebooks are byte-identical to before. The three Kaggle `declaration.json` files changed only in the paths they list for the carried files (same SHA-256 each) and in the generator's hash, so their `cell_sources_sha256`, and the ledger's verified status, are unchanged. `tools/verify_kaggle_run.py` and `tools/check_lock_coverage.py` read the frozen files too. A model trained on split v2 needs a new notebook variant built from the live files (built 2026-12-29: "Split v2 runs").
 
 ## Pinned dependencies and the app's ONNX Runtime (2026-12-02)
 
@@ -676,13 +676,13 @@ The session interval uses a cluster-robust standard error with the G/(G − 1) c
 
 **Later comparisons.** A comparison over a few photos or training seeds uses a two-sided 95% paired t interval, not a percentile bootstrap. The next one planned, r50-v5 against RF-DETR-M, is fixed in the next section.
 
-## Split v2 runs (fixed 2026-12-29, not yet run): validation only
+## Split v2 runs (fixed 2026-12-29): validation only
 
-Six runs measure how well the r50-v5 and RF-DETR-M recipes count on capture sessions they were not trained on. Everything in this section was fixed by the owner before any of them. **No run has started.**
+Six runs measure how well the r50-v5 and RF-DETR-M recipes count on capture sessions they were not trained on. Everything in this section was fixed by the owner before any of them. They have since finished: see [Split v2 results](#split-v2-results-2026-12-31-validation-only).
 
 **Questions.** The main one is J1 of the [evidence register](evidence-register.md): how far does r50-v5's count accuracy fall when no capture session is shared between training and validation? The second is J5: does r50-v5 or RF-DETR-M count better on the same photos?
 
-**Runs.** Training seeds 20261229, 20261230 and 20261231 for each model, the published recipes unchanged, on a Colab T4. Split v2 has 4,932 training photos and 253 validation photos; the validation photos come from 45 capture sessions, none of which is in training. The notebooks are in `notebooks/split-v2-runs/`. They use the Kaggle editions' hash-locked packages and stage runner, and carry a frozen copy of the package (`notebooks/split-v2/`), have no test-look cell and do not download the test annotations. The v2 test split stays unread. By the time the 2026-11-14 seed runs took on a Kaggle T4, the six runs need about 42 GPU hours; the time on Colab is not measured yet.
+**Runs.** Training seeds 20261229, 20261230 and 20261231 for each model, the published recipes unchanged, on a Colab T4. Split v2 has 4,932 training photos and 253 validation photos; the validation photos come from 45 capture sessions, none of which is in training. The notebooks are in `notebooks/split-v2-runs/`. They use the Kaggle editions' hash-locked packages and stage runner, and carry a frozen copy of the package (`notebooks/split-v2/`), have no test-look cell and do not download the test annotations. The v2 test split stays unread. By the time the 2026-11-14 seed runs took on a Kaggle T4, the six runs need about 42 GPU hours; the time on Colab had not been measured when this was written.
 
 **Venue (changed 2026-12-29, before any run).** The runs were first planned on a Kaggle T4. The owner moved them to Colab the same day. Only the venue changed in that step: the seeds, data, recipes, packages, questions, thresholds and rules are the same, and all six runs use the same kind of GPU.
 
@@ -707,3 +707,49 @@ Six runs measure how well the r50-v5 and RF-DETR-M recipes count on capture sess
 - Between the models, three seeds can show only a gap of roughly 4 to 5 points (80% chance of detecting it). This is an estimate from the 2026-11-14 seed runs, and it assumes photos of one session are mildly alike (correlation 0.02 to 0.10), which has not been measured. The gap seen on v1 is about half a point. An interval that includes 0 means "not shown to differ", never "equal".
 - The checkpoint is chosen on the same validation photos, as in every earlier run, so the figures are somewhat optimistic for new traps.
 - Eight of the ten fold choices in r50-v5's two 2026-11-14 seed runs, divided the same way by capture session, were 0.50, the top of the threshold grid, so the best threshold may lie above it (J11). The grid is kept so that the v1 and v2 figures are chosen alike; the second reading up to 0.80 shows whether the limit matters.
+
+## Split v2 results (2026-12-31): validation only
+
+All six runs finished on a Colab T4 and passed `tools/verify_kaggle_run.py` (`VERIFIED-REMOTE`: the exported model was not checked again on a local copy of the photos). No run was repeated. Two r50-v5 runs were cut off and continued from their last complete copy, as the rules allow (seed 20261230 from epoch 15, seed 20261231 from epoch 10). `tools/compare_split_v2.py` was then run on all six together. The records are in `docs/split-v2-runs/`: one `*-verification.json` per run, and `comparison.json`.
+
+| Seed | r50-v5 | RF-DETR-M |
+| :-- | --: | --: |
+| 20261229 | 0.763 | 0.759 |
+| 20261230 | 0.775 | 0.719 |
+| 20261231 | 0.794 | 0.767 |
+| **Mean** | **0.777** | **0.748** |
+
+Out-of-fold count accuracy, 253 validation photos from 45 capture sessions. A model that finds nothing scores 0.277.
+
+**J1: as predicted.** r50-v5's mean is 0.777, against 0.834 on split v1. The rule asked for 0.804 or lower.
+
+**J5: not shown to differ.** r50-v5 minus RF-DETR-M is +2.9 points, with a 95% interval of −0.3 to +6.1, clustered by session (44 degrees of freedom). The interval includes 0, so neither model is shown to count better on these photos. This does not show that they are equal.
+
+**J2: as predicted, and by far more than expected.** This check asks how often a matched insect gets the right sex, once its species is right. The prediction was below 0.88 for rice black bug. The rule for reading it (the mean of r50-v5's three seeds decides) was fixed before the figures were computed:
+
+| Right sex among matched insects | r50-v5, mean (three seeds) | RF-DETR-M, mean (three seeds) | r50-v5 on split v1 |
+| :-- | --: | --: | --: |
+| Rice black bug | **0.395** (0.390, 0.387, 0.408) | 0.363 (0.363, 0.364, 0.362) | 0.920 |
+| White stemborer | 0.907 (0.902, 0.915, 0.905) | 0.921 (0.905, 0.923, 0.937) | 0.960 |
+
+The kept epochs come early (1 to 3 of 40), but that is not the cause: no epoch of any of the six runs passes 0.61 for rice black bug. The mAP50 of the rice black bug sex classes is also far below the 0.70 mark for showing sexes: on average 0.276 (female) and 0.138 (male) for r50-v5. White stemborer male, at 0.676, is just below the mark too; white stemborer female is at 0.820.
+
+*Looked at after the result, so it decides nothing:* most of the errors come from one capture session, `ses0058`. Its 19 photos hold nearly half of the matched rice black bugs, all labelled female, and the models call 96% to 100% of them male. The single photo in `ses0059` shows the same pattern. Without those two sessions, r50-v5 is right for about 0.76, still below 0.88. There are two possible explanations, and these runs cannot separate them: the models read the look of the session rather than the insect (the two largest rice black bug sessions in training are 89% and 100% male), or the sex labels of those two sessions are wrong. A pest expert has to look at them. The species counts, which are all the app shows, do not use the sex classes. The figures are in `docs/split-v2-runs/sex-check.json`.
+
+**The demo model stays r50-v5.** No result changes it automatically (rule 4), and these show no better counter. The v2 test split is still unread.
+
+**Two further readings, which decide nothing.** Means of the three seeds:
+
+| Threshold | r50-v5 | RF-DETR-M |
+| :-- | --: | --: |
+| Fixed at the published 0.48 | 0.769 | 0.706 |
+| Out of fold, grid continued to 0.80 | 0.767 | 0.754 |
+
+RF-DETR-M's run with seed 20261231 chose thresholds of 0.28 and 0.30, and falls to 0.609 at 0.48. A threshold chosen for one trained model does not carry over safely to another run of the same recipe.
+
+**What this does not show.**
+
+- **How much of the drop comes from shared sessions.** The v1 and v2 validation sets are different photos, and v2's are harder to count by luck: 70 of the 253 hold a single insect, so finding nothing scores 0.277 there and 0.474 on v1. The 5.7-point gap mixes both causes. The 0.834 is also one run, while 0.777 is the mean of three.
+- **A score for the published r50-v5 file.** It trained on photos that split v2 holds out, so it cannot be scored there. The 0.777 is the recipe's.
+- **Whether the 0.80 quality gate would be met on clean test photos.** The gate was set for the test split, and r50-v5 met it on v1's. On these validation photos the recipe averages below 0.80.
+- **Anything about phone photos, or new traps and places.** The dataset records sessions, not traps or sites.
