@@ -45,7 +45,7 @@ Because `sigmoid(0)` is exactly 0.5, a logit of `0.0` is kept at the default thr
 | 2 | `WSB_FEMALE` | WSB |
 | 3 | `WSB_MALE` | WSB |
 
-Ship-gate metrics are species-grouped: classes 0 and 1 count as RBB, and classes 2 and 3 count as WSB. Sex classes are reported separately and are exposed only if each sex-class mAP50 meets the gate. r50-v5 meets it on test, but the app reports species only, as designed.
+Ship-gate metrics are species-grouped: classes 0 and 1 count as RBB, and classes 2 and 3 count as WSB. Sex classes are reported separately and are exposed only if each sex-class mAP50 meets the gate. r50-v5 meets it on the split v1 test, but not for rice black bug on new capture sessions ([evidence register](https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/evidence-register.md), J2). The app reports species only, as designed.
 
 ## Box conversion
 

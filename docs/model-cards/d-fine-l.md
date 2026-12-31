@@ -69,7 +69,7 @@ The model is not built for farmers, extension workers or pest-control operators,
 The model is not for the uses below.
 
 - **Capability: other species.** It detects only rice black bug and white stemborer. Any other insect on a tray is either missed or miscounted as one of these two species.
-- **Capability: reporting by sex.** The four classes separate female and male, but the app reports species only. Sex-class figures are evaluation evidence, not an output to rely on.
+- **Capability: reporting by sex.** The four classes separate female and male, but the app reports species only. Sex-class figures are evaluation evidence, not an output to rely on. On new capture sessions (split v2 validation), the other two recipes give the right sex for only 0.395 and 0.363 of matched rice black bugs; this recipe was not trained on split v2 (`docs/evidence-register.md`, J2).
 - **Capability: tasks other than box detection.** The model does not segment insects, measure their size, track them across frames or classify a whole tray as pest-free. The training data contains no pest-free images, so behaviour on empty trays is not measured.
 - **Capability: replacing the default model.** It is not the demo app's default and did not meet the rule for replacing it. Use r50-v5 where one model must be chosen.
 - **Capability: exact score reproduction.** The ONNX file's scores differ from the PyTorch model's by up to 2.95e-3 at the operating threshold. Do not use it where scores must match PyTorch within 1e-3.

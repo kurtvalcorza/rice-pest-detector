@@ -1,0 +1,273 @@
+{
+  "what": "Share of matched detections (score at least 0.5, box overlap at least 0.5, right species) given the right sex, split v2 validation, at each run's kept epoch.",
+  "reading_rule": "The mean of r50-v5's three seeds decides J2; RF-DETR-M is reported beside it. Rice black bug below 0.88: as predicted. 0.90 or higher: refuted.",
+  "means": {
+    "r50-v5": {
+      "RBB": 0.3949,
+      "WSB": 0.9074
+    },
+    "RF-DETR-M": {
+      "RBB": 0.3631,
+      "WSB": 0.9215
+    }
+  },
+  "runs": {
+    "r50v5-split2-seed20261229": {
+      "best_epoch": 1,
+      "RBB": {
+        "matched": 1545,
+        "right_sex": 602,
+        "accuracy": 0.3896,
+        "highest_in_any_epoch": 0.5636
+      },
+      "WSB": {
+        "matched": 1899,
+        "right_sex": 1712,
+        "accuracy": 0.9015,
+        "highest_in_any_epoch": 0.9113
+      },
+      "map50_by_sex_class": {
+        "RBB_FEMALE": 0.2713,
+        "RBB_MALE": 0.1232,
+        "WSB_FEMALE": 0.8214,
+        "WSB_MALE": 0.6684
+      }
+    },
+    "r50v5-split2-seed20261230": {
+      "best_epoch": 2,
+      "RBB": {
+        "matched": 1552,
+        "right_sex": 600,
+        "accuracy": 0.3866,
+        "highest_in_any_epoch": 0.6056
+      },
+      "WSB": {
+        "matched": 1863,
+        "right_sex": 1705,
+        "accuracy": 0.9152,
+        "highest_in_any_epoch": 0.9289
+      },
+      "map50_by_sex_class": {
+        "RBB_FEMALE": 0.2624,
+        "RBB_MALE": 0.1356,
+        "WSB_FEMALE": 0.8211,
+        "WSB_MALE": 0.7035
+      }
+    },
+    "r50v5-split2-seed20261231": {
+      "best_epoch": 2,
+      "RBB": {
+        "matched": 1545,
+        "right_sex": 631,
+        "accuracy": 0.4084,
+        "highest_in_any_epoch": 0.5179
+      },
+      "WSB": {
+        "matched": 1915,
+        "right_sex": 1734,
+        "accuracy": 0.9055,
+        "highest_in_any_epoch": 0.9279
+      },
+      "map50_by_sex_class": {
+        "RBB_FEMALE": 0.2958,
+        "RBB_MALE": 0.1553,
+        "WSB_FEMALE": 0.8176,
+        "WSB_MALE": 0.6562
+      }
+    },
+    "rfdetr-m-split2-seed20261229": {
+      "best_epoch": 3,
+      "RBB": {
+        "matched": 1550,
+        "right_sex": 563,
+        "accuracy": 0.3632,
+        "highest_in_any_epoch": 0.3728
+      },
+      "WSB": {
+        "matched": 1813,
+        "right_sex": 1640,
+        "accuracy": 0.9046,
+        "highest_in_any_epoch": 0.9375
+      },
+      "map50_by_sex_class": {
+        "RBB_FEMALE": 0.249,
+        "RBB_MALE": 0.1355,
+        "WSB_FEMALE": 0.7946,
+        "WSB_MALE": 0.6159
+      }
+    },
+    "rfdetr-m-split2-seed20261230": {
+      "best_epoch": 1,
+      "RBB": {
+        "matched": 1525,
+        "right_sex": 555,
+        "accuracy": 0.3639,
+        "highest_in_any_epoch": 0.373
+      },
+      "WSB": {
+        "matched": 1767,
+        "right_sex": 1631,
+        "accuracy": 0.923,
+        "highest_in_any_epoch": 0.9332
+      },
+      "map50_by_sex_class": {
+        "RBB_FEMALE": 0.2208,
+        "RBB_MALE": 0.1132,
+        "WSB_FEMALE": 0.8327,
+        "WSB_MALE": 0.6111
+      }
+    },
+    "rfdetr-m-split2-seed20261231": {
+      "best_epoch": 3,
+      "RBB": {
+        "matched": 1395,
+        "right_sex": 505,
+        "accuracy": 0.362,
+        "highest_in_any_epoch": 0.3689
+      },
+      "WSB": {
+        "matched": 1408,
+        "right_sex": 1319,
+        "accuracy": 0.9368,
+        "highest_in_any_epoch": 0.9368
+      },
+      "map50_by_sex_class": {
+        "RBB_FEMALE": 0.2556,
+        "RBB_MALE": 0.1602,
+        "WSB_FEMALE": 0.7886,
+        "WSB_MALE": 0.6532
+      }
+    }
+  },
+  "exploratory_rbb_by_session": {
+    "note": "Looked at after the result. It decides nothing.",
+    "runs": {
+      "r50v5-split2-seed20261229": {
+        "ses0058": {
+          "labelled_female": 712,
+          "matched": 712,
+          "right_sex": 0,
+          "called_female": 0,
+          "photos": 19
+        },
+        "ses0059": {
+          "labelled_female": 43,
+          "matched": 43,
+          "right_sex": 0,
+          "called_female": 0,
+          "photos": 1
+        },
+        "other_sessions": {
+          "sessions": 32,
+          "matched": 790,
+          "right_sex": 602
+        }
+      },
+      "r50v5-split2-seed20261230": {
+        "ses0058": {
+          "labelled_female": 717,
+          "matched": 717,
+          "right_sex": 0,
+          "called_female": 0,
+          "photos": 19
+        },
+        "ses0059": {
+          "labelled_female": 43,
+          "matched": 43,
+          "right_sex": 0,
+          "called_female": 0,
+          "photos": 1
+        },
+        "other_sessions": {
+          "sessions": 32,
+          "matched": 792,
+          "right_sex": 600
+        }
+      },
+      "r50v5-split2-seed20261231": {
+        "ses0058": {
+          "labelled_female": 710,
+          "matched": 710,
+          "right_sex": 29,
+          "called_female": 29,
+          "photos": 19
+        },
+        "ses0059": {
+          "labelled_female": 42,
+          "matched": 42,
+          "right_sex": 0,
+          "called_female": 0,
+          "photos": 1
+        },
+        "other_sessions": {
+          "sessions": 32,
+          "matched": 793,
+          "right_sex": 602
+        }
+      },
+      "rfdetr-m-split2-seed20261229": {
+        "ses0058": {
+          "labelled_female": 713,
+          "matched": 713,
+          "right_sex": 0,
+          "called_female": 0,
+          "photos": 19
+        },
+        "ses0059": {
+          "labelled_female": 41,
+          "matched": 41,
+          "right_sex": 0,
+          "called_female": 0,
+          "photos": 1
+        },
+        "other_sessions": {
+          "sessions": 32,
+          "matched": 796,
+          "right_sex": 563
+        }
+      },
+      "rfdetr-m-split2-seed20261230": {
+        "ses0058": {
+          "labelled_female": 706,
+          "matched": 706,
+          "right_sex": 0,
+          "called_female": 0,
+          "photos": 19
+        },
+        "ses0059": {
+          "labelled_female": 41,
+          "matched": 41,
+          "right_sex": 0,
+          "called_female": 0,
+          "photos": 1
+        },
+        "other_sessions": {
+          "sessions": 31,
+          "matched": 778,
+          "right_sex": 555
+        }
+      },
+      "rfdetr-m-split2-seed20261231": {
+        "ses0058": {
+          "labelled_female": 680,
+          "matched": 680,
+          "right_sex": 0,
+          "called_female": 0,
+          "photos": 19
+        },
+        "ses0059": {
+          "labelled_female": 41,
+          "matched": 41,
+          "right_sex": 0,
+          "called_female": 0,
+          "photos": 1
+        },
+        "other_sessions": {
+          "sessions": 32,
+          "matched": 674,
+          "right_sex": 505
+        }
+      }
+    }
+  }
+}

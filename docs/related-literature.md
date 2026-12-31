@@ -8,10 +8,10 @@ This page does two things. [Part 1](#part-1-related-work) sets the project besid
 
 **In short:**
 
-- **Supported (5 of 12 choices, some only in part):** splitting photos by capture session, judging models by their counts, choosing the counting threshold on photos it is not scored on, three random starts per model, and intervals grouped by session. Three starts can show only large gaps. We found no published basis for our rule that a count within 10% is right.
+- **Supported (5 of 12 choices, some only in part):** splitting photos by capture session, judging models by their counts, choosing the counting threshold on photos it is not scored on, three random starts per model, and intervals grouped by session. Three starts can show only large gaps. We found no published basis for our count rule (each species within 10%, or within 1 insect below 10).
 - **Mixed (4 choices):** RT-DETR as the demo model, one small image with no tiles, female and male classes, and the "please review" flag. All three models we trained are transformer detectors. We have not trained a YOLO model on our split, so we cannot say RT-DETR was the best choice.
 - **Weaker than the better studies:** labels no expert has checked, no count test on an Android phone, and no field test. Two supported choices also have a weaker side: our published figures rest on split v1, which does not keep sessions apart, and the training checkpoint is chosen on the validation photos it is scored on.
-- This page changes no rule, gate, threshold or pass mark. Part 2 was written before any result of the [split v2 runs](evaluation-record.md#split-v2-runs-fixed-2026-12-29-not-yet-run-validation-only) was read, so those results did not shape it.
+- This page changes no rule, gate, threshold or pass mark. Part 2 was written before any result of the [split v2 runs](evaluation-record.md#split-v2-runs-fixed-2026-12-29-validation-only) was read, so those results did not shape it.
 
 ## How the literature was searched
 
@@ -74,7 +74,7 @@ A 2026 critical review of AI for insect pests concludes that accuracy on an inte
 | Yashiro et al. [[19]](#ref-19) | Sticky boards, each cut into 96 pieces | Pieces split at random for training and validation; separate test boards | Test boards; not validation boards |
 | Ciampi et al. [[20]](#ref-20) | Whitefly sticky traps | Each training photo cut in half: one half to train, the other to validate | Neither photo nor trap, in validation |
 | Khairunniza-Bejo et al. [[5]](#ref-5) | 1,654 pieces of 10 light traps | 70:15:15; we found no statement that pieces of one trap were kept together | Not stated; 20 traps checked later by entomologists |
-| **This project, split v1** (published models) | Light-trap photos | By photo family (a photo and its altered copies) | Photos, but not capture session |
+| **This project, split v1** (published models) | Light-trap photos | By photo family (a photo and its altered copies) and near-duplicates | Photos, but not capture session |
 | **This project, split v2** (retrained models, not the published ones) | The same photos | By capture session | Session; not trap or place, which the dataset does not record |
 
 ## Part 2. Review of our method
@@ -128,7 +128,7 @@ Random starts are also not the largest source of variation. Changing which data 
 
 ### 5. Intervals grouped by session
 
-**Supported.** Photos from one session are alike, so 253 photos hold less information than 253 independent ones. A 2026 preprint shows that ignoring such groups gives intervals that are far too narrow, and that allowing for them corrects this [[26]](#ref-26). Our earlier rule for crowded trays resampled single photos, which made its interval too narrow. Checked again with t intervals, which suit small samples, by photo and by session, the gain it had shown is no longer clear ([evaluation record](evaluation-record.md)). The split v2 comparison uses an interval grouped by session.
+**Supported.** Photos from one session are alike, so 253 photos hold less information than 253 independent ones. A 2026 preprint shows that ignoring such groups gives intervals that are far too narrow, and that allowing for them corrects this [[26]](#ref-26). Our earlier rule for crowded trays resampled single photos, and only 18 of them, from 10 sessions. The simple (percentile) bootstrap it used gives intervals that are too narrow with so few. Checked again with t intervals, which suit small samples, by photo and by session, the gain it had shown is no longer clear ([evaluation record](evaluation-record.md)). The split v2 comparison uses an interval grouped by session.
 
 ### 6. RT-DETR as the demo model
 
@@ -152,7 +152,7 @@ Our own audit lists 655 places where all three models disagree with the labels, 
 
 **Mixed.** Sex can be read from images in some insects: 88.5% to 98.5% correct for a beetle and two wasps [[30]](#ref-30), and a planthopper system includes sex among its classes [[19]](#ref-19). We found no such study for our two species on trap photos, apart from the dataset itself.
 
-Our high figures also have another possible explanation. Guessing the most common sex in each session, without looking at the photo, is already right about 79% of the time ([evidence register](evidence-register.md), J2). The app shows species totals only ([README](../README.md#out-of-scope)), which fits this evidence.
+Our high figures also have another possible explanation. Guessing the most common sex in each session, without looking at the photo, is already right about 79% of the time ([evidence register](evidence-register.md), J2). On photos from new sessions, r50-v5's recipe gave the right sex for only 0.395 of matched rice black bugs, against 0.920 before (white stemborer 0.907, against 0.960). One session, whose sex labels may be wrong, causes most of that drop ([evaluation record](evaluation-record.md#split-v2-results-2026-12-31-validation-only), added after this page was first written). The app shows species totals only ([README](../README.md#out-of-scope)), which fits this evidence.
 
 ### 10. The "please review" flag
 

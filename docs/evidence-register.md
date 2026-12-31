@@ -13,7 +13,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 | ID | Claim | Level | Deciding test | Who | Status |
 | :--- | :--- | :-- | :--- | :--- | :--- |
 | J1 | The v1 validation and test figures are optimistic because photos share capture sessions with training | 2 (exposure); size measured on different photos | Retrain on v2, compare v2 validation with v1 validation | project | as predicted 2026-12-31: 0.777 against 0.834 |
-| J2 | The sex classes "pass" partly because sex is tied to capture session | 2 | Sex accuracy on v2 validation, where sessions do not cross | project | open |
+| J2 | The sex classes "pass" partly because sex is tied to capture session | 2 | Sex accuracy on v2 validation, where sessions do not cross | project | as predicted 2026-12-31: 0.395 for rice black bug, against 0.920 |
 | J3 | The dataset's labels are correct enough to serve as reference counts | 1 | Expert adjudication of the ranked label-audit list | pest expert | open |
 | J4 | Rule A's crowded-tray advantage for r50-v5 is real | 1 | More crowded trays from new sessions, and repeated seeds of both recipes | project | reopened 2026-12-29: not clear |
 | J5 | r50-v5 counts better than RF-DETR-M | 1 | Three seeds per architecture on split v2, t interval clustered by session | project | not shown to differ, 2026-12-31 |
@@ -45,7 +45,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 - **Why it matters.** The README says the sex classes now pass; if that is session identity, counts by sex would not be reliable on a new trap. The app shows species totals only.
 - **Test.** Sex accuracy among matched detections on split v2 validation, for models trained on v2 train.
 - **Prediction.** Expected: rice black bug sex accuracy below 0.88 on v2. Refuted if it is 0.90 or higher. Between: undecided.
-- **Outcome.**
+- **Outcome.** 2026-12-31: as predicted, and by far more than expected. r50-v5's mean over three seeds is 0.395 for rice black bug (0.390, 0.387 and 0.408) and 0.907 for white stemborer; RF-DETR-M gets 0.363 and 0.922. One session (`ses0058`), labelled all female and called almost all male, holds nearly half of the matched rice black bugs. Without it and `ses0059`, r50-v5 gets about 0.76 (looked at afterwards). Whether the models read the session or those labels are wrong is not known; it is a question for the expert in J3 ([evaluation-record.md](evaluation-record.md#split-v2-results-2026-12-31-validation-only), "Split v2 results").
 
 ### J3. The labels are correct enough to serve as reference counts
 
@@ -117,6 +117,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 | ID | Claim | Outcome | Date | Record |
 | :--- | :--- | :--- | :--- | :--- |
 | J1 | The v1 figures are optimistic because of shared capture sessions | As predicted: r50-v5's recipe averages 0.777 on split v2 validation, against 0.834 on v1. How much of the gap comes from sessions, and how much from different photos, is not separated. | 2026-12-31 | `docs/split-v2-runs/comparison.json` |
+| J2 | The sex classes pass partly because sex is tied to capture session | As predicted: on new sessions r50-v5 gives the right sex for 0.395 of matched rice black bugs (0.920 on v1) and 0.907 of white stemborers (0.960). Session look or wrong labels in one large session: not separated. | 2026-12-31 | `docs/split-v2-runs/sex-check.json` |
 | J5 | r50-v5 counts better than RF-DETR-M | Not supported: +2.9 points, 95% interval −0.3 to +6.1. Not shown to differ, which is not the same as equal. | 2026-12-31 | `docs/split-v2-runs/comparison.json` |
 | J12 | The figures in the app's Settings describe the shipped model at its threshold | Confirmed: the app catalogue, the manifests, the evaluation record and the recomputed figures agree. Settings shows the out-of-fold 0.834, while the app counts at a fixed 0.48, where the figure is 0.838 (one photo); the evaluation record already notes this. | 2026-12-18 | `app/assets/model_catalog.json`, `models/*.manifest.json` |
 | J6 | r50-v5 meets the three quality gates on held-out test | Met on the point estimate: `runs/run-r50v5/test_metrics.json` gives count accuracy 0.8492 (214 of 252), species mAP50 0.943, bound to checkpoint `e0ae635d…`, the v1 manifest and the test annotation hash. The exact 95% interval on count accuracy is [0.799, 0.891]: its lower end sits just under the 0.80 gate, so "meets the gate" holds for the estimate, not the interval. Not re-testable on v1. | 2026-12-18 | `runs/run-r50v5/test_metrics.json` |

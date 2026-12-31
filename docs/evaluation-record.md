@@ -725,6 +725,17 @@ Out-of-fold count accuracy, 253 validation photos from 45 capture sessions. A mo
 
 **J5: not shown to differ.** r50-v5 minus RF-DETR-M is +2.9 points, with a 95% interval of −0.3 to +6.1, clustered by session (44 degrees of freedom). The interval includes 0, so neither model is shown to count better on these photos. This does not show that they are equal.
 
+**J2: as predicted, and by far more than expected.** This check asks how often a matched insect gets the right sex, once its species is right. The prediction was below 0.88 for rice black bug. The rule for reading it (the mean of r50-v5's three seeds decides) was fixed before the figures were computed:
+
+| Right sex among matched insects | r50-v5, mean (three seeds) | RF-DETR-M, mean (three seeds) | r50-v5 on split v1 |
+| :-- | --: | --: | --: |
+| Rice black bug | **0.395** (0.390, 0.387, 0.408) | 0.363 (0.363, 0.364, 0.362) | 0.920 |
+| White stemborer | 0.907 (0.902, 0.915, 0.905) | 0.922 (0.905, 0.923, 0.937) | 0.960 |
+
+The kept epochs come early (1 to 3 of 40), but that is not the cause: no epoch of any of the six runs passes 0.61 for rice black bug. The mAP50 of the rice black bug sex classes is also far below the 0.70 mark for showing sexes: on average 0.277 (female) and 0.138 (male) for r50-v5.
+
+*Looked at after the result, so it decides nothing:* most of the errors come from one capture session, `ses0058`. Its 19 photos hold nearly half of the matched rice black bugs, all labelled female, and the models call 96% to 100% of them male. The single photo in `ses0059` shows the same pattern. Without those two sessions, r50-v5 is right for about 0.76, still below 0.88. There are two possible explanations, and these runs cannot separate them: the models read the look of the session rather than the insect (the two largest rice black bug sessions in training are 89% and 100% male), or the sex labels of those two sessions are wrong. A pest expert has to look at them. The species counts, which are all the app shows, do not use the sex classes. The figures are in `docs/split-v2-runs/sex-check.json`.
+
 **The demo model stays r50-v5.** No result changes it automatically (rule 4), and these show no better counter. The v2 test split is still unread.
 
 **Two further readings, which decide nothing.** Means of the three seeds:
