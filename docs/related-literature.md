@@ -181,7 +181,7 @@ These are suggestions, in the order we would do them. None is a commitment, and 
 2. **Have two people count the same set of trays.** This would show how closely people agree, and give the ±10% band something to stand on.
 3. **Count the app's saved example photos on an Android phone** and compare them with the PC, as J10 plans. No test photo is needed.
 4. **Run a small field test:** phone photos of trays from traps and dates not used in training, with the insects also counted by hand. Report bias, and how often the count falls in the right class, as Monici et al. do.
-5. **Train one YOLO model on split v2,** with the same three starts and rules, to fill the gap in choice 6.
+5. **Train one YOLO model on split v2,** with the same three starts and rules, to fill the gap in choice 6. The rules are now fixed and no run is finished yet: see "YOLOX-L baseline" in the [evaluation record](evaluation-record.md).
 6. **Fit the review flag for each species,** as J9 plans.
 7. **Compare a whole phone photo with a tiled one,** judged by count error and time on the phone.
 

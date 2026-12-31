@@ -43,10 +43,11 @@ def find_detections(runs: Path, variant: str) -> Path:
     return found[0]
 
 
-def readable_runs(runs: Path, record=vk.split2_record) -> dict[str, dict]:
-    """All six runs' detections, or an exit that names what is missing and shows no figure."""
+def readable_runs(runs: Path, record=vk.split2_record, variants: dict | None = None) -> dict[str, dict]:
+    """Every run's detections (default: the six), or an exit that names what is missing and shows no figure."""
+    variants = bn.SPLIT2_VARIANTS if variants is None else variants
     problems, out = [], {}
-    for variant, v in bn.SPLIT2_VARIANTS.items():
+    for variant, v in variants.items():
         path = record(variant)
         if not path.is_file():
             problems.append(f"{variant}: no verification record")
@@ -63,7 +64,7 @@ def readable_runs(runs: Path, record=vk.split2_record) -> dict[str, dict]:
             else:
                 out[variant] = json.loads(detections.read_text(encoding="utf-8"))
     if problems:
-        raise SystemExit("Not all six runs can be read, so no figure is shown:\n  " + "\n  ".join(problems))
+        raise SystemExit(f"Not all {len(variants)} runs can be read, so no figure is shown:\n  " + "\n  ".join(problems))
     return out
 
 
@@ -118,11 +119,12 @@ def j5_reading(interval: dict) -> str:
     return "not shown to differ (this does not show that they are equal)"
 
 
-def compare(runs: dict[str, dict], records: list[dict]) -> dict:
+def read_runs(runs: dict[str, dict], records: list[dict]) -> tuple[list[dict], dict[str, list], float]:
+    """(one row of figures per run, each model's out-of-fold results per seed and photo, the count-nothing baseline)."""
     sessions = [r["session"] for r in records]
     rows, right = [], {}
     for variant, detections in runs.items():
-        v = bn.SPLIT2_VARIANTS[variant]
+        v = bn.VARIANTS[variant]
         images = photos(detections, records)
         refs = [im["refs"] for im in images]
         oof, thresholds = out_of_fold(images, sessions)
@@ -135,10 +137,16 @@ def compare(runs: dict[str, dict], records: list[dict]) -> dict:
                      "count_accuracy_at_published_threshold": count_accuracy(_counts_at(images, published), refs),
                      "count_accuracy_out_of_fold_grid_to_0.80": float(wide.mean()),
                      "fold_thresholds_grid_to_0.80": wide_thresholds})
+    return rows, right, count_accuracy([species_counts([]) for _ in refs], refs)
+
+
+def compare(runs: dict[str, dict], records: list[dict]) -> dict:
+    sessions = [r["session"] for r in records]
+    rows, right, baseline = read_runs(runs, records)
     j1_mean = float(np.mean(right["r50v5"]))
     interval = clustered_interval(np.mean(right["r50v5"], axis=0) - np.mean(right["rfdetr-m"], axis=0), sessions)
     return {"split": "validation, split v2", "photos": len(records), "sessions": len(set(sessions)), "runs": rows,
-            "count_accuracy_no_detection_baseline": count_accuracy([species_counts([]) for _ in refs], refs),
+            "count_accuracy_no_detection_baseline": baseline,
             "j1": {"mean_count_accuracy": j1_mean, "split_v1_reference": J1_REFERENCE, "reading": j1_reading(j1_mean)},
             "j5": {"difference": "r50-v5 minus RF-DETR-M", **interval, "reading": j5_reading(interval)}}
 

@@ -32,7 +32,17 @@ def cells():
     return {c["id"]: "".join(c["source"]) for c in nb["cells"]}
 
 
-def _session(cells, root, photos):
+def _write_modules(cells, work):
+    """The package, export tool and driver, from the notebook's own %%writefile cells."""
+    for name, source in cells.items():
+        if name.startswith("module-"):
+            head, body = source.split("\n", 1)
+            target = work / head.removeprefix(f"%%writefile {kc.WORK}/")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(body, encoding="utf-8")
+
+
+def _session(cells, root, photos, model="'PekingU/rtdetr_r50vd'", tiny="'__tiny__'"):
     """A new machine with the same Drive: run the cells before training, then put the data where fetch would."""
     shutil.rmtree(root / "content" / "runs", ignore_errors=True)
     shutil.rmtree(root / "work", ignore_errors=True)
@@ -47,13 +57,11 @@ def _session(cells, root, photos):
             source = source.replace(old, new)
         exec(source, scope)  # noqa: S102  (the notebook's own cell)
 
-    run("paths", ("'PekingU/rtdetr_r50vd'", "'__tiny__'"), ("'epochs': 40", f"'epochs': {EPOCHS}"),
+    run("paths", (f"'base_model': {model}", f"'base_model': {tiny}"), ("'epochs': 40", f"'epochs': {EPOCHS}"),
         ("'input_size': 640", "'input_size': 64"))
     run("drive", ("'every': 5", "'every': 2"))
     work = root / "work"
-    package = bn.SPLIT2_FROZEN / "rice_pest_detector"
-    shutil.copytree(package, work / "rice_pest_detector", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.copy(bn.ROOT / "tools" / "kaggle_driver.py", work)
+    _write_modules(cells, work)
     (work / "seed_driver.py").write_text(cells["seed-driver"].split("\n", 1)[1], encoding="utf-8")
     for name in ("split_manifest.json", "annotations_val.json"):
         shutil.copy(photos / "out" / name, work / "data")

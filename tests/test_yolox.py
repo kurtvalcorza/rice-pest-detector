@@ -1,0 +1,190 @@
+"""The YOLOX adapter: same interface as the other detectors, one box per insect, and an ONNX file that agrees."""
+
+import hashlib
+import json
+
+import numpy as np
+import pytest
+import torch
+from PIL import Image
+
+from rice_pest_detector import train, yolox
+from rice_pest_detector.infer import postprocess
+from tools import export_onnx as ex
+
+SIZE = 64
+TINY = "__tiny_yolox__"
+
+
+def outputs(rows):
+    """Raw network outputs for one photo from (cx, cy, w, h, class, score); the other classes score about 0."""
+    boxes = torch.tensor([[r[:4] for r in rows]], dtype=torch.float32)
+    cls = torch.full((1, len(rows), 4), -30.0)
+    for i, r in enumerate(rows):
+        cls[0, i, r[4]] = torch.logit(torch.tensor(r[5]))
+    return boxes, torch.full((1, len(rows), 1), 30.0), cls
+
+
+def detections(rows, threshold=0.05):
+    logits, boxes = yolox.YoloxDetector.select(*outputs(rows))
+    return postprocess(logits[None].numpy(), boxes[None].numpy() / 100, 100, 100, threshold)
+
+
+def test_one_insect_called_female_and_male_is_counted_once():
+    found = detections([(50, 50, 20, 20, 0, 0.6), (51, 50, 20, 20, 1, 0.9), (50, 51, 20, 20, 1, 0.5)])
+    assert [(d.class_id, round(d.score, 3)) for d in found] == [(1, 0.9)]
+
+
+def test_boxes_of_two_species_or_apart_are_all_kept():
+    found = detections([(50, 50, 20, 20, 0, 0.6), (50, 50, 20, 20, 2, 0.9), (80, 50, 20, 20, 0, 0.5)])
+    assert sorted(d.class_id for d in found) == [0, 0, 2]
+
+
+@pytest.mark.parametrize("shift, kept", [(4.0, 1), (4.5, 2)])  # IoU 0.667 and 0.633, around the 0.65 limit
+def test_overlap_limit(shift, kept):
+    assert len(detections([(50, 50, 20, 20, 3, 0.9), (50 + shift, 50, 20, 20, 3, 0.8)])) == kept
+
+
+def test_always_300_rows_and_the_empty_ones_score_about_zero():
+    logits, boxes = yolox.YoloxDetector.select(*outputs([(50, 50, 20, 20, 0, 0.6)]))
+    assert logits.shape == boxes.shape == (300, 4)
+    assert (logits.sigmoid().max(1).values > 1e-6).sum() == 1 and torch.isfinite(logits).all()
+
+
+def test_more_than_300_insects_keeps_the_best_300():
+    rows = [(10 * (i % 20), 10 * (i // 20), 5, 5, i % 4, 0.1 + i * 0.002) for i in range(400)]
+    found = detections(rows, threshold=0.0)
+    assert len(found) == 300 and found[-1].score == pytest.approx(0.1 + 100 * 0.002, abs=1e-4)
+
+
+def test_evaluation_refuses_a_batch():
+    with pytest.raises(ValueError, match="one photo"):
+        yolox.new_model(TINY).eval()(pixel_values=torch.zeros(2, 3, SIZE, SIZE))
+
+
+def test_only_the_backbone_trains_at_the_backbone_rate():
+    names = [n for n, _ in yolox.new_model(TINY).named_parameters() if "backbone" in n]
+    assert names and all(n.startswith("neck.backbone.") for n in names)
+
+
+def coco_like(model):
+    """The model's own weights under the names and class count of the published file."""
+    state = {(k.removeprefix("neck.") if k.startswith("neck.backbone.") else k.replace("neck.", "", 1)): v.clone()
+             for k, v in model.state_dict().items()}
+    state = {("backbone." + k if not k.startswith("head.") else k): v for k, v in state.items()}
+    for i in range(3):
+        width = state[f"head.cls_preds.{i}.weight"].shape[1]
+        state[f"head.cls_preds.{i}.weight"], state[f"head.cls_preds.{i}.bias"] = torch.zeros(80, width, 1, 1), torch.zeros(80)
+    return state
+
+
+def test_coco_weights_fill_everything_but_the_class_scores():
+    source, target = yolox.new_model(TINY), yolox.new_model(TINY)
+    left = yolox.load_coco(target, coco_like(source))
+    assert len(left) == 6 and all(k.startswith("head.cls_preds.") for k in left)
+    a, b = source.state_dict(), target.state_dict()
+    assert all(torch.equal(a[k], b[k]) for k in a if k not in left)
+
+
+def test_a_checkpoint_that_does_not_fit_is_refused():
+    state = coco_like(yolox.new_model(TINY))
+    state.pop("backbone.lateral_conv0.conv.weight")
+    with pytest.raises(ValueError, match="does not fit"):
+        yolox.load_coco(yolox.new_model(TINY), state)
+
+
+def test_another_release_is_refused():
+    with pytest.raises(ValueError, match="pinned"):
+        yolox.build_model(train.TrainConfig(base_model=yolox.BASE_MODEL, revision="main"))
+
+
+def test_a_downloaded_file_with_another_checksum_is_not_used(tmp_path, monkeypatch):
+    (tmp_path / "yolox_l.pth").write_bytes(b"something else")
+
+    def refuse(*args):
+        raise ValueError("sha256 mismatch")
+
+    monkeypatch.setattr(yolox, "download", refuse)
+    with pytest.raises(ValueError, match="mismatch"):
+        yolox.coco_weights(tmp_path)
+
+
+def test_photos_without_insects_give_a_finite_loss():
+    model = yolox.new_model(TINY).train()
+    empty = {"class_labels": torch.zeros(0, dtype=torch.long), "boxes": torch.zeros(0, 4)}
+    loss = model(pixel_values=torch.rand(2, 3, SIZE, SIZE), labels=[empty, empty]).loss
+    loss.backward()
+    assert torch.isfinite(loss) and loss > 0
+
+
+def test_the_loss_is_computed_in_float32_under_mixed_precision():
+    torch.manual_seed(0)
+    model = yolox.new_model(TINY).train()
+    target = {"class_labels": torch.tensor([0, 3]), "boxes": torch.tensor([[0.3, 0.3, 0.4, 0.4], [0.7, 0.6, 0.3, 0.5]])}
+    photos = torch.rand(2, 3, SIZE, SIZE)
+    full = model(pixel_values=photos, labels=[target, target]).loss
+    with torch.autocast("cpu", dtype=torch.bfloat16):
+        mixed = model(pixel_values=photos, labels=[target, target]).loss
+    assert mixed.dtype == torch.float32 and mixed.item() == pytest.approx(full.item(), rel=0.05)
+
+
+@pytest.fixture(scope="module")
+def dataset(tmp_path_factory):
+    """Six training and two validation photos, each with one bright square of one class."""
+    root, rng = tmp_path_factory.mktemp("yolox"), np.random.default_rng(3)
+    colours, records = ((220, 40, 40), (40, 200, 40), (40, 40, 220), (220, 200, 40)), []
+    for i in range(8):
+        c, x, y = i % 4, int(rng.integers(4, 28)), int(rng.integers(4, 28))
+        pixels = np.full((SIZE, SIZE, 3), 128, dtype=np.uint8)
+        pixels[y:y + 32, x:x + 32] = colours[c]
+        Image.fromarray(pixels).save(root / f"{i}.png")
+        records.append({"file": f"{i}.png", "relative_path": f"{i}.png", "split": "train" if i < 6 else "val",
+                        "width": SIZE, "height": SIZE,
+                        "boxes": [[c, (x + 16) / SIZE, (y + 16) / SIZE, 32 / SIZE, 32 / SIZE]]})
+    val = [r for r in records if r["split"] == "val"]
+    coco = {"images": [{"id": i, "file_name": r["file"], "width": SIZE, "height": SIZE} for i, r in enumerate(val, 1)],
+            "annotations": [{"id": i, "image_id": i, "category_id": r["boxes"][0][0] + 1, "iscrowd": 0, "area": 1024.0,
+                             "bbox": [r["boxes"][0][1] * SIZE - 16, r["boxes"][0][2] * SIZE - 16, 32, 32]}
+                            for i, r in enumerate(val, 1)],
+            "categories": [{"id": i + 1, "name": n} for i, n in enumerate(train.CLASS_NAMES)]}
+    return root, {"images": records}, coco
+
+
+@pytest.fixture(scope="module")
+def trained(dataset, tmp_path_factory):
+    """The tiny model after the shared training loop, as the notebooks run it."""
+    root, manifest, coco = dataset
+    folder = tmp_path_factory.mktemp("run")
+    (folder / "annotations_val.json").write_text(json.dumps(coco))
+    cfg = train.TrainConfig(base_model=TINY, revision="none", epochs=40, batch_size=2, lr=3e-3, backbone_lr=3e-3,
+                            fp16=False, num_workers=0, input_size=SIZE)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(train, "build_model", yolox.build_model)
+        return train.fit(cfg, manifest, root, folder), folder
+
+
+def test_the_shared_training_loop_trains_saves_and_reloads_it(trained):
+    best, folder = trained
+    rows = train.read_history(folder / "history.jsonl")
+    assert len(rows) == 40 and rows[-1]["train_loss"] < 0.5 * rows[0]["train_loss"]
+    assert all(r["skipped_updates"] == r["nonfinite_loss_steps"] == 0 for r in rows)
+    model, meta = yolox.load_trained(best, TINY, "none")
+    assert not model.training and meta["epoch"] == json.loads((folder / "best.json").read_text())["epoch"]
+
+
+def test_the_onnx_file_keeps_the_same_detections(trained, dataset, tmp_path):
+    model, _ = yolox.load_trained(trained[0], TINY, "none")
+    info = ex.export_onnx(model, tmp_path / "m.onnx", size=SIZE)
+    assert info["sha256"] == hashlib.sha256((tmp_path / "m.onnx").read_bytes()).hexdigest()
+    photos = [np.asarray(Image.open(dataset[0] / f"{i}.png"), dtype=np.float32).transpose(2, 0, 1)[None] / 255
+              for i in range(8)]
+    report = ex.parity(model, tmp_path / "m.onnx", photos, threshold=0.05)
+    assert report["failures"] == [] and report["detections_compared"] >= 8
+    before = after = 0
+    for photo in map(torch.from_numpy, photos):
+        with torch.no_grad():
+            _, obj, cls = model.head(model.neck(photo[:, [2, 1, 0]] * 255.0))[:3]
+            logits = model(pixel_values=photo).logits
+        before += int((obj.sigmoid() * cls.sigmoid()).max(2).values.ge(0.05).sum())
+        after += int(logits.sigmoid().max(2).values.ge(0.05).sum())
+    assert after < before  # duplicates really were removed
