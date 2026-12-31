@@ -29,7 +29,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 
 ### J1. The v1 figures are optimistic because of shared capture sessions
 
-- **Level.** 2 for the exposure: recomputed from the committed v1 manifest with the repository's own session rule by a reader other than the author of the split. The size of the optimism has no figure, so the claim "probably optimistic" stays a conjecture.
+- **Level.** 2 for the exposure: recomputed from the committed v1 manifest with the repository's own session rule by a reader other than the author of the split. On split v2 the recipe scored 5.7 points lower (see Outcome), on different photos, so how much of that is optimism from shared sessions still has no figure of its own.
 - **Evidence.** 238 of 253 v1 validation photos (94.1%) and 248 of 252 v1 test photos (98.4%) share a capture session with v1 training families (`notebooks/split-v1/data/split_manifest.json`, `src/rice_pest_detector/sessions.py`). The evaluation record already calls the v1 figures within-session ([evaluation-record.md](evaluation-record.md), "What this changes").
 - **Not shown before the runs.** How much any figure drops when sessions do not cross. Seed noise (J5) is about 0.03 in count accuracy, so a drop smaller than that cannot be seen with one run.
 - **Why it matters.** Every published figure, the model cards and release gate 1 rest on v1.
@@ -45,7 +45,7 @@ All three published models were trained and selected on **split v1** (`manifest_
 - **Why it matters.** The README says the sex classes now pass; if that is session identity, counts by sex would not be reliable on a new trap. The app shows species totals only.
 - **Test.** Sex accuracy among matched detections on split v2 validation, for models trained on v2 train.
 - **Prediction.** Expected: rice black bug sex accuracy below 0.88 on v2. Refuted if it is 0.90 or higher. Between: undecided.
-- **Outcome.** 2026-12-31: as predicted, and by far more than expected. r50-v5's mean over three seeds is 0.395 for rice black bug (0.390, 0.387 and 0.408) and 0.907 for white stemborer; RF-DETR-M gets 0.363 and 0.922. One session (`ses0058`), labelled all female and called almost all male, holds nearly half of the matched rice black bugs. Without it and `ses0059`, r50-v5 gets about 0.76 (looked at afterwards). Whether the models read the session or those labels are wrong is not known; it is a question for the expert in J3 ([evaluation-record.md](evaluation-record.md#split-v2-results-2026-12-31-validation-only), "Split v2 results").
+- **Outcome.** 2026-12-31: as predicted, and by far more than expected. r50-v5's mean over three seeds is 0.395 for rice black bug (0.390, 0.387 and 0.408) and 0.907 for white stemborer; RF-DETR-M gets 0.363 and 0.921. One session (`ses0058`), labelled all female and called almost all male, holds nearly half of the matched rice black bugs. Without it and `ses0059`, r50-v5 gets about 0.76 (looked at afterwards). Whether the models read the session or those labels are wrong is not known; it is a question for the expert in J3 ([evaluation-record.md](evaluation-record.md#split-v2-results-2026-12-31-validation-only), "Split v2 results").
 
 ### J3. The labels are correct enough to serve as reference counts
 
@@ -142,7 +142,7 @@ Searched 2026-12-18 with the Semantic Scholar index. Only papers whose text was 
 
 | Entry | Finding | Reference |
 | :-- | :-- | :-- |
-| J1 | Supported as a general fact: training and test samples from the same units are a named form of leakage that makes performance estimates optimistic ("[L3.2] Nonindependence between training and test samples"), and the split should follow the dependency structure. The size for this dataset is still unmeasured. | Kapoor and Narayanan (2023), *Patterns*, doi:10.1016/j.patter.2023.100804 |
+| J1 | Supported as a general fact: training and test samples from the same units are a named form of leakage that makes performance estimates optimistic ("[L3.2] Nonindependence between training and test samples"), and the split should follow the dependency structure. For this dataset, the recipe scored 5.7 points lower on split v2, on different photos, so the effect of sessions alone is not separated. | Kapoor and Narayanan (2023), *Patterns*, doi:10.1016/j.patter.2023.100804 |
 | J3 | Supported as a method: detection label errors fall into missing annotations, wrong classes and spurious labels, the three kinds this audit used, and the authors confirm errors by review (459 found in Cityscapes). Nothing found on edge-of-frame conventions for insect traps. | Penquitt et al. (2025), arXiv:2508.17930 |
 | J4 | Resampling photos when photos cluster in sessions is the known failure that cluster resampling addresses. The standard reference was found but its text was not available to read, so it is not cited as support. | Field and Welsh (2007), *JRSS B*, doi:10.1111/j.1467-9868.2007.00593.x (found, not read) |
 | J5 | Supported: comparisons between learning algorithms need several runs with randomised sources of variance, and pairing the runs of the two algorithms raises the power of the comparison. | Bouthillier et al. (2021), *MLSys*, arXiv:2103.03098 |
