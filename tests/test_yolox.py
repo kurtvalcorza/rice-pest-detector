@@ -57,6 +57,52 @@ def test_more_than_300_insects_keeps_the_best_300():
     assert len(found) == 300 and found[-1].score == pytest.approx(0.1 + 100 * 0.002, abs=1e-4)
 
 
+def test_the_onnx_file_agrees_when_more_boxes_come_in_than_either_limit(tmp_path):
+    """4,000 boxes for a limit of 3,000 before duplicate removal, and far more than 300 left after it."""
+    import onnxruntime as ort
+
+    class Select(torch.nn.Module):
+        def forward(self, boxes, obj, cls):
+            return yolox.YoloxDetector.select(boxes, obj, cls)
+
+    rng = np.random.default_rng(5)
+    score = rng.permutation(np.linspace(0.02, 0.98, 4000))
+    rows = [(10 * (i % 80), 10 * (i // 80), 8, 8, i % 4, float(score[i])) for i in range(4000)]
+    rows = [(x + (6 if i % 5 else 0), *rest) for i, (x, *rest) in enumerate(rows)]  # some neighbours now overlap
+    raw = outputs(rows)
+    expected = Select()(*raw)
+    torch.onnx.export(Select(), raw, str(tmp_path / "s.onnx"), input_names=["boxes", "obj", "cls"], opset_version=17,
+                      dynamo=False)
+    session = ort.InferenceSession(str(tmp_path / "s.onnx"), providers=["CPUExecutionProvider"])
+    logits, boxes = session.run(None, {n: t.numpy() for n, t in zip(("boxes", "obj", "cls"), raw, strict=True)})
+    assert logits.shape == (300, 4) and (expected[0].sigmoid().max(1).values > 0.5).all()
+    np.testing.assert_allclose(logits, expected[0].numpy(), atol=1e-3)
+    np.testing.assert_allclose(boxes, expected[1].numpy(), atol=1e-3)
+
+
+def test_the_network_reads_bgr_from_0_to_255():
+    model, seen = yolox.new_model(TINY).eval(), []
+    model.neck.register_forward_pre_hook(lambda module, args: seen.append(args[0]))
+    red = torch.zeros(1, 3, SIZE, SIZE)
+    red[:, 0] = 1.0  # the shared photo code gives RGB from 0 to 1
+    with torch.no_grad():
+        model(pixel_values=red)
+    assert [seen[0][0, c].unique().tolist() for c in range(3)] == [[0.0], [0.0], [255.0]]
+
+
+def test_a_cell_wanted_by_two_insects_answers_for_the_better_match():
+    head = yolox.new_model(TINY).head
+    centres = torch.tensor([[x * 8.0 + 4, y * 8.0 + 4] for y in range(8) for x in range(8)])
+    strides, gt = torch.full((64,), 8.0), torch.tensor([[32.0, 32, 24, 24], [36.0, 32, 24, 24]])
+    boxes = gt[1].repeat(64, 1)  # every cell predicts the second insect's box
+    fg, matched, ious = head.assign(boxes, torch.zeros(64, 1), torch.zeros(64, 4), centres, strides,
+                                    torch.tensor([0, 0]), gt)
+    delta = (centres[fg][:, None] - gt[None, :, :2]).abs().amax(2)
+    inside_both = (delta < 12).all(1)
+    assert int(fg.sum()) == len(matched) == len(ious) and inside_both.any()
+    assert (matched[inside_both] == 1).all() and torch.allclose(ious[matched == 1], torch.ones(()))
+
+
 def test_evaluation_refuses_a_batch():
     with pytest.raises(ValueError, match="one photo"):
         yolox.new_model(TINY).eval()(pixel_values=torch.zeros(2, 3, SIZE, SIZE))
@@ -201,13 +247,14 @@ def test_the_onnx_file_keeps_the_same_detections(trained, dataset, tmp_path):
     assert info["sha256"] == hashlib.sha256((tmp_path / "m.onnx").read_bytes()).hexdigest()
     photos = [np.asarray(Image.open(dataset[0] / f"{i}.png"), dtype=np.float32).transpose(2, 0, 1)[None] / 255
               for i in range(8)]
-    report = ex.parity(model, tmp_path / "m.onnx", photos, threshold=0.05)
+    low = 1e-5  # how far so short a training gets depends on the machine: compare every box but the filler
+    report = ex.parity(model, tmp_path / "m.onnx", photos, threshold=low)
     assert report["failures"] == [] and report["detections_compared"] >= 8
     before = after = 0
     for photo in map(torch.from_numpy, photos):
         with torch.no_grad():
             _, obj, cls = model.head(model.neck(photo[:, [2, 1, 0]] * 255.0))[:3]
             logits = model(pixel_values=photo).logits
-        before += int((obj.sigmoid() * cls.sigmoid()).max(2).values.ge(0.05).sum())
-        after += int(logits.sigmoid().max(2).values.ge(0.05).sum())
+        before += int((obj.sigmoid() * cls.sigmoid()).max(2).values.ge(low).sum())
+        after += int(logits.sigmoid().max(2).values.ge(low).sum())
     assert after < before  # duplicates really were removed
