@@ -342,6 +342,6 @@ def test_the_workshop_guide_agrees_with_the_test_look_ledger():
     guide = (ROOT / "docs" / "workshop-setup.md").read_text(encoding="utf-8")
     assert f"The test photos have been looked at {words[len(looks)]} times" in guide
     assert f", {len(looks)} looks`" in _step(8)
-    deck = (ROOT / "docs" / "presentations" / "coding-with-ai-agents-2h.html").read_text(encoding="utf-8")
+    deck = (ROOT / "docs" / "presentations" / "1-live-session.html").read_text(encoding="utf-8")
     assert f"all {words[len(looks)]} looks at the test photos are logged" in deck
     assert f"have now been looked at {words[len(looks)]} times" in deck

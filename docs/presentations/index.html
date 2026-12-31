@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coding with AI Agents: start here</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #FAF7F2; --card: #FFFFFF; --border: #E5DFD6; --text: #2C2A28; --subtle: #6B6560; --accent: #C4432A; --accent-light: #FDEEE9; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font: 1rem/1.55 'DM Sans', -apple-system, sans-serif; padding: clamp(1.25rem, 4vw, 3.5rem) 1rem; }
+main { max-width: 60rem; margin: 0 auto; }
+h1, h2, h3 { font-family: 'Bricolage Grotesque', Georgia, serif; line-height: 1.12; letter-spacing: -0.02em; }
+h1 { font-size: clamp(2rem, 6vw, 3.25rem); }
+h2 { font-size: 1.5rem; margin: 2.75rem 0 1rem; }
+h3 { font-size: 1.2rem; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lede { font-size: 1.15rem; max-width: 46rem; margin-top: 0.9rem; }
+.routes { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.card, .steps li { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.25rem; }
+.card p { margin-top: 0.4rem; }
+.steps { list-style: none; display: grid; gap: 0.8rem; }
+.steps li { display: grid; grid-template-columns: 2.6rem 1fr; gap: 0 1rem; }
+.n { grid-row: span 3; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font: 700 1.2rem 'Bricolage Grotesque', Georgia, serif; }
+.optional .n { background: var(--card); color: var(--accent); border: 2px solid var(--accent); }
+.meta { font: 500 0.8rem 'JetBrains Mono', Consolas, monospace; color: var(--subtle); margin: 0.15rem 0 0.35rem; }
+.steps p:last-child { grid-column: 2; }
+kbd { font: 500 0.85em 'JetBrains Mono', Consolas, monospace; background: var(--accent-light); color: var(--accent); border-radius: 4px; padding: 0.1em 0.4em; }
+footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--subtle); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Coding with AI Agents</h1>
+  <p class="lede">A workshop on building software with AI agents, using a real machine-learning app as the demo: a phone app that counts rice pests in photos. It starts with a two-hour introduction. The rest is self-paced.</p>
+
+  <h2>Where do I begin?</h2>
+  <div class="routes">
+    <div class="card"><h3>I am joining the live session</h3><p>Do step 1 before the day. Your facilitator runs step 2. Carry on from step 3 in your own time.</p></div>
+    <div class="card"><h3>I am learning on my own</h3><p>Do steps 1 to 6 in order. In step 2, open the version with every slide.</p></div>
+    <div class="card"><h3>I am presenting</h3><p>Open <a href="1-live-session.html">Deck 1</a> and press <kbd>N</kbd> for the speaker notes and timings.</p></div>
+  </div>
+
+  <h2>The course, step by step</h2>
+  <ol class="steps">
+    <li><span class="n">1</span><h3><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-setup.md#install-what-you-need">Set up your agent and a practice folder</a></h3><p class="meta">Guide, Module 0 · about 30 minutes</p><p>You end with a working AI agent, safe settings and an empty folder to practise in.</p></li>
+    <li><span class="n">2</span><h3>Deck 1: the live session</h3><p class="meta">2 hours live · Modules 0 to 5 · exercises 0 to 3</p><p>You can direct an agent to build one small, tested piece of an AI app. <a href="1-live-session.html">Open the live version</a> or <a href="1-live-session.html?all">open it with every slide, to read alone</a>.</p></li>
+    <li><span class="n">3</span><h3><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-setup.md">The guide: what the live session skipped</a></h3><p class="meta">Guide, Modules 1 to 5 · about 3 hours, plus 45 minutes for the longer Spec Kit exercise</p><p>You have briefed an agent, given it a skill and written a spec, and checked your work against ours.</p></li>
+    <li><span class="n">4</span><h3><a href="2-building-the-app.html">Deck 2: building the app</a></h3><p class="meta">Case study · 31 slides</p><p>You have seen how one person directed an agent through a whole app: the prompts, the plan, the tests and the mistakes.</p></li>
+    <li><span class="n">5</span><h3><a href="3-training-the-model.html">Deck 3: training the model</a></h3><p class="meta">Case study · 31 slides</p><p>You know how the model behind the app was trained and checked, and why it is still a demo.</p></li>
+    <li><span class="n">6</span><h3><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-project.md">The final project: build your own</a></h3><p class="meta">Self-paced · our estimate: 6 to 10 hours, in several sittings</p><p>You build a small, tested AI solution with an agent and say what it cannot do: first with our model, then with your own idea.</p></li>
+    <li class="optional"><span class="n">+</span><h3><a href="4-agent-harnesses.html">Deck 4: agent harnesses</a></h3><p class="meta">Optional deep dive · 26 slides</p><p>You know why the same instructions behave differently in different agents, and which checks an agent cannot skip.</p></li>
+    <li class="optional"><span class="n">+</span><h3><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/README.md">The advanced track</a></h3><p class="meta">Optional · Modules 6 to 9 · about 4.5 to 6 hours</p><p>You can put an agent in a controlled loop and follow a model’s records from its data to its release. Module 8 is still a draft.</p></li>
+  </ol>
+
+  <h2>Moving around a deck</h2>
+  <p>Use the arrow keys to move and <kbd>N</kbd> to read the notes for a slide. In Deck 1, <kbd>E</kbd> shows or hides the self-paced slides. The first and last slides of Decks 2 to 4 link back here; so do the first slide and the “what next” slide of Deck 1.</p>
+
+  <footer>
+    <p>The course has not been piloted with a class yet. The model and app are a teaching demo, not validated in the field and not for pest-management decisions.</p>
+    <p><a href="https://github.com/kurtvalcorza/rice-pest-detector">Project repository</a> · Slides: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Data: <a href="https://doi.org/10.5281/zenodo.20066074">Deleña et al., Zenodo</a>, CC BY 4.0</p>
+  </footer>
+</main>
+</body>
+</html>

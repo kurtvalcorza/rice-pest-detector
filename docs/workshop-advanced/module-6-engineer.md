@@ -6,7 +6,7 @@ In this module you break the real detector on purpose, in a throwaway copy of th
 
 ## Before you start
 
-This is the first module of the optional [advanced track](README.md). **You need** the core course (Modules 0–4 and Exercise 1 in [workshop-setup.md](../workshop-setup.md)), your clone of this repository, your `agents-practice` folder from Module 0, and the tools from [setup.md](../setup.md): [Git](../setup.md#git), [`uv`](../setup.md#uv-and-spec-kit) and [a coding agent](../setup.md#an-ai-coding-agent). You do not need PyTorch, Flutter, an emulator or model weights. The first `uv` command below needs the network once, to fetch Python 3.12, NumPy, Pillow and pytest; after that it works from `uv`'s cache.
+This is the first module of the optional [advanced track](README.md). **You need** the core course (Modules 0–4 and Exercise 1B in [workshop-setup.md](../workshop-setup.md)), your clone of this repository, your `agents-practice` folder from Module 0, and the tools from [setup.md](../setup.md): [Git](../setup.md#git), [`uv`](../setup.md#uv-and-spec-kit) and [a coding agent](../setup.md#an-ai-coding-agent). You do not need PyTorch, Flutter, an emulator or model weights. The first `uv` command below needs the network once, to fetch Python 3.12, NumPy, Pillow and pytest; after that it works from `uv`'s cache.
 
 **Agents.** Any coding agent you are allowed to use works. Where this page names agents, it names them only as examples, in alphabetical order (for example Antigravity, Claude Code, Codex). Naming them is not a recommendation or an endorsement; see the note in [setup.md, "An AI coding agent"](../setup.md#an-ai-coding-agent).
 
@@ -88,7 +88,7 @@ uv run --no-project --python 3.12 --with numpy==2.5.4 --with pillow==13.0.0 --wi
 
 **Expected:** `1 failed, 3 passed`, and the failure is `test_preprocess_shape_range_and_no_normalisation`. The other three tests still pass: the shape, the type, greyscale and RGBA input, the model input size and the postprocessing are all fine. Only the line of the contract that says "no normalisation" is broken, and only one test guards it.
 
-**Exercise 1, one level up.** In Exercise 1, `test_exactly_100_has_no_discount` was the one test that stopped `total > 100` becoming `total >= 100`; without it, six tests still passed. Here it is the same lesson, one level up: the contract, not the arithmetic. A test pins a line of a written contract, and an agent following common practice would "fix" that line.
+**Exercise 1B, one level up.** In Exercise 1B, `test_exactly_100_has_no_discount` was the one test that stopped `total > 100` becoming `total >= 100`; without it, six tests still passed. Here it is the same lesson, one level up: the contract, not the arithmetic. A test pins a line of a written contract, and an agent following common practice would "fix" that line.
 
 ## Step 4. Read and run the Stop hook (10 minutes)
 

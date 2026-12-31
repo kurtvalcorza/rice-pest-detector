@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DECK = ROOT / "docs" / "presentations" / "model-training.html"
+DECK = ROOT / "docs" / "presentations" / "3-training-the-model.html"
 STAGES = 11
 
 

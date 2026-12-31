@@ -25,14 +25,14 @@ A CPU-friendly object detector, in development, for counting **rice black bug** 
 - **Agent configuration.** The `AGENTS.md` briefing, a skill, a read-only sub-agent and a Stop hook that sends the agent back once when the app's tests fail (`.claude/`).
 - **A model, trained and judged by rules fixed in advance.** Colab and Kaggle training notebooks, evaluation, calibration and ONNX export, with every result and its provenance in [docs/evaluation-record.md](docs/evaluation-record.md).
 - **A demonstration app.** A Flutter Android app (`app/`) built milestone by milestone, test-first, that counts both species on a trap photo and can switch between and compare models. It shows how to put a model behind an app; it is not a tool for farmers and is not validated for any pest-management decision.
-- **The story in slides.** The session deck and case studies on how the model was trained and the app was built ([docs/presentations/](docs/presentations/)).
+- **A course in slides and exercises.** A two-hour introduction, then a self-paced guide, three more decks and a [final project](docs/workshop-project.md) in which you build your own small AI solution. **Start with `docs/presentations/index.html`** from your clone, in a browser: it lists everything in order.
 
 ---
 
 ## Setup
 
 - **What to install, by task**, with the commands for Windows (winget), macOS (Homebrew) and Linux (Ubuntu): [docs/setup.md](docs/setup.md).
-- **Coding with AI Agents**, the 2-hour session or its exercises on your own: [docs/workshop-setup.md](docs/workshop-setup.md). It needs Git and this repository, an AI coding agent you are allowed to use (set up safely), an empty practice folder, and `uv` with Spec Kit, and it has a prompt that lets your agent check and install them, asking before each command.
+- **Coding with AI Agents**, the self-paced guide to the 2-hour session and its exercises: [docs/workshop-setup.md](docs/workshop-setup.md). It needs Git and this repository, an AI coding agent you are allowed to use (set up safely), an empty practice folder, and `uv` with Spec Kit, and it has a prompt that lets your agent check and install them, asking before each command.
 - **The optional advanced track** goes from using an agent to controlling one, on this repository's real inference code: a fail-closed verifier, a bounded agent loop with a mutation check, and an issue taken to a reviewed pull request in your own fork: [docs/workshop-advanced/](docs/workshop-advanced/README.md). Module 9 follows a trained model's MLOps records through ten stages, from its dataset card to its release check, with no GPU or data. Module 8 is still a draft. Their runnable material is in [workshop/advanced/](workshop/advanced/README.md).
 
 On a work or school laptop, installs may be blocked: ask your IT team first, or pair with someone for the exercises.
@@ -432,7 +432,7 @@ Every result, with the command and file it came from, is in [docs/evaluation-rec
 - **C.** The test look is spent only on a model with out-of-fold validation count accuracy ≥ 0.80, and then only on the best such model, once. It went to r50-v5.
 - **D.** No model ships without ONNX ≤ 200 MB, parity on 10 validation photos and CPU time ≤ 5 s per photo.
 
-**The test look.** r50-v5 was evaluated on the 252 test photos once, at 0.48, with the same code as the notebook's locked test cell. The test split had already been used once, by r18-1, so it has now been seen twice; a later model needs a new held-out set. The challengers' test results were computed after that look and are for comparison only.
+**The test look.** r50-v5 was evaluated on the 252 test photos once, at 0.48, with the same code as the notebook's locked test cell. The rules allowed two looks at the test split, r18-1's and this one. It has been read six times in all, each logged with its reason in [data/test_looks.json](data/test_looks.json), so a later model needs a new held-out set. The challengers' test results were computed after that look and are for comparison only.
 
 **Export checks** (`tools/export_onnx.py`): `parity` compares ONNX with PyTorch on 10 validation photos (same kept detections, box IoU ≥ 0.99, score difference ≤ 1e-3) and reports how many detections it compared. CPU time is the median of 10 runs per photo on the reference laptop.
 
@@ -517,7 +517,7 @@ Settings → **Model** lists every installed model with its architecture, input 
 ### How parity with Python is kept
 
 - **Golden fixtures.** `tools/export_app_fixtures.py` writes `app/test/fixtures/contract_fixtures.json` from the Python reference: EXIF orientations 1–8, the 640×640 resize of eight shapes (up to 4032×3024 phone photos), and post-processing cases. No photos are stored. The test images are deterministic patterns that the Dart tests rebuild from the same formula.
-- **Resize.** A Dart port of Pillow 13.0's bilinear resampler (fixed-point; horizontal pass first, except that the vertical pass goes first when the height shrinks by more than twice as many pixels as the width, as in Pillow 13) is **byte-identical** to Python on every fixture shape. Pillow orders its passes differently for inputs under about 10 px wide, so the app rejects photos smaller than 32 px a side.
+- **Resize.** A Dart port of Pillow 13.0's bilinear resampler (fixed-point; horizontal pass first, except that the vertical pass goes first when the height shrinks by more than twice as many pixels as the width, as in Pillow 13) is **byte-identical** to Python on every fixture shape. Pillow 12.3's output was seen to differ from the port for inputs under about 10 px wide, so the app rejects photos smaller than 32 px a side.
 - **Decoding.** The `image` package applies EXIF rotation to JPEGs itself; `decode_test.dart` checks it matches Pillow for all eight orientations. JPEG decoders differ by a level or two per pixel, so real-photo parity is detection-level (spec tolerance), not byte-level.
 - **On device.** No automated test runs ONNX Runtime on the device any more (the bundled test model that made this cheap was removed on 2026-10-16). The demo model was exercised by hand on the emulator; real-photo parity between ONNX and PyTorch is checked on the PC by `tools/export_onnx.py`.
 
@@ -548,7 +548,8 @@ C:\src\flutter\bin\flutter.bat drive --driver=test_driver/integration_test.dart 
 
 ### Run it
 
-- **Android phone.** Enable USB debugging, then run `flutter run --release -d <device-id>` from `app/`. For a phone without a cable, run `flutter build apk --release --split-per-abi` and install `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`.
+- **Android phone, without building.** Install the APK from the [releases page](https://github.com/kurtvalcorza/rice-pest-detector/releases); most recent phones need the `arm64-v8a` file.
+- **Android phone, from the code.** Enable USB debugging, then run `flutter run --release -d <device-id>` from `app/`. For a phone without a cable, run `flutter build apk --release --split-per-abi` and install `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`.
 - **Emulator.** Start an emulator from Android Studio's Device Manager, then run `flutter run --no-enable-impeller -d emulator-5554` from `app/`. Or let a script do the starting, waiting and running: `.\tools\run_emulator.ps1` (Windows PowerShell) or `tools/run_emulator.sh` (macOS, Linux). It finds the Android SDK (`ANDROID_HOME`) and Flutter (`PATH` or `FLUTTER_ROOT`), starts the first emulator (or `-Avd <name>` / `--avd <name>`), waits for it to boot and runs the app. Add `-Fresh` / `--fresh` to clear the app's data first, so you can try the model download from the start.
 - **Demo model (developers only).** Export the model and choose a threshold (above). Push the `.onnx` and a `demo.json` (`{"sha256", "bytes", "threshold", "label"}`) to `/data/local/tmp`, then copy them with `adb shell run-as io.github.kurtvalcorza.trapcounter` into `app_flutter/demo/` as `rice-pest.onnx` and `demo.json`. The app uses the demo model only if the file's SHA-256 and size match.
 
@@ -567,7 +568,7 @@ The debug APK is about 184 MB, mostly ONNX Runtime's native libraries for every 
 
 | Suite | Command | Count | Covers |
 | :-- | :-- | --: | :-- |
-| Python | `.\.venv\Scripts\python -m pytest` | 816 (1 skipped, 12 expected failures) | data pipeline, splits (synthetic and the committed split), metrics, property-based checks (Hypothesis, `tests/test_properties.py`) of the family grouping, split, count tolerance and post-processing, the Lean specification fixtures, training loop, notebook build, fixtures, export, parity, threshold choice, calibration, the agent examples and Stop hook |
+| Python | `.\.venv\Scripts\python -m pytest` | 1,078 (up to 2 skipped, for a local file and an exact library version) | data pipeline, splits (synthetic and the committed split), metrics, property-based checks (Hypothesis, `tests/test_properties.py`) of the family grouping, split, count tolerance and post-processing, the Lean specification fixtures, training loop, notebook build, fixtures, export, parity, threshold choice, calibration, the agent examples and Stop hook |
 | Dart (PC) | `flutter test` in `app/` | 169 | contract parity, the Lean specification fixtures, decoding, counting, history, model store and registry, model import and download checks, localisation, screens (including the no-model state, settings and compare) |
 | Dart (device) | `flutter drive … --no-enable-impeller` | 1 | the real app starting with no model installed (note: `flutter drive` uninstalls the app afterwards, which also removes a demo model) |
 | Lean | `lake build` and `lake exe fixtures --check` in `formal/` | 32 theorems | proofs about count tolerance, post-processing and leak-free family grouping, an axiom audit, and fixtures that the Python and Dart tests check the code against ([formal/README.md](formal/README.md)) |
@@ -609,6 +610,8 @@ rice-pest-detector/
 ├── formal/                   # Lean 4 proofs and the fixtures the tests check the code against (formal/README.md)
 ├── .specify/                 # Spec Kit: constitution (memory/), templates, scripts
 ├── specs/                    # Spec Kit features: 001 model, 002 phone app, 003 desktop app (planned), 004 advanced workshop
+├── workshop/live-build/      # Exercise 3: a spec, an empty function, its tests and a boundary check
+├── workshop/project/         # final project: brief, photo list, scoring script, one finished answer
 ├── workshop/advanced/        # advanced track: verifier, workflow, mutation check, starters, patches, tests
 ├── docs/
 │   ├── inference-contract.md
@@ -616,7 +619,7 @@ rice-pest-detector/
 │   ├── kaggle-runs/          # Kaggle run ledger, verifications and receipts
 │   ├── model-card.md         # index of the model cards
 │   ├── model-cards/          # one card per model (r50-v5, rf-detr-m, d-fine-l)
-│   ├── setup.md  workshop-setup.md
+│   ├── setup.md  workshop-setup.md  workshop-project.md
 │   ├── workshop-advanced/    # advanced track pages (Modules 6 to 9)
 │   └── presentations/        # session deck and case-study decks (HTML)
 ├── app/                      # Flutter demo app
@@ -684,11 +687,12 @@ This repository was built with substantial help from an AI coding assistant (Cla
 | `specs/002-mobile-app/` | Spec, plan and tasks for the Android demo app |
 | `specs/003-desktop-app/` | Spec, plan and tasks for a desktop version of the app (planned, not built) |
 | `docs/setup.md` | What to install, by task |
-| `docs/workshop-setup.md` | Setup for the 2-hour session |
+| `docs/workshop-setup.md` | The workshop guide: set-up, Modules 0 to 5 and their exercises |
+| `docs/workshop-project.md` | The final project: build a small AI solution with an agent |
 | `docs/workshop-advanced/` | The optional advanced track (Modules 6 to 9) |
 | `docs/model-card.md` | Index of the model cards |
 | `docs/model-cards/` | One model card per model (r50-v5, RF-DETR-M, D-FINE-L) |
-| `docs/presentations/` | Session deck and case-study decks (HTML) |
+| `docs/presentations/` | The four course decks (HTML), numbered in order; start with `index.html` |
 | `NOTICE` | Third-party notices |
 | `docs/inference-contract.md` | The pre- and post-processing contract |
 | `docs/evaluation-record.md` | Data-prep checks, runs, review fixes, results |

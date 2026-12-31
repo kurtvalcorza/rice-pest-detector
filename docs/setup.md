@@ -108,7 +108,7 @@ If `specify --help` prints its commands, you are ready. This repository's Spec K
 specify init setup-check --integration <your-agent>
 ```
 
-Replace `<your-agent>` with your agent's key, for example `agy`, `claude`, `codex`, `copilot`, `cursor-agent` or `opencode` (the [full list](https://github.github.io/spec-kit/reference/integrations.html)). Open your agent in the new `setup-check` folder and type `/speckit-` in its chat: the Spec Kit commands should appear. Codex uses `$speckit-…` instead. Then delete the `setup-check` folder.
+Replace `<your-agent>` with your agent's key, for example `agy`, `claude`, `codex`, `copilot`, `cursor-agent` or `opencode` (the [full list](https://github.github.io/spec-kit/integrations/index.html)). Open your agent in the new `setup-check` folder and type `/speckit-` in its chat: the Spec Kit commands should appear. Codex uses `$speckit-…` instead. Then delete the `setup-check` folder.
 
 ## Python tools and tests
 
