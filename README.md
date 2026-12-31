@@ -84,12 +84,15 @@ Each was fine-tuned from a COCO-pretrained base model on Hugging Face (Apache-2.
 | Architecture, base model | RT-DETR (ResNet-50), `PekingU/rtdetr_r50vd` | RF-DETR (medium), `Roboflow/rf-detr-medium` | D-FINE (large), `ustc-community/dfine-large-coco` |
 | Input size | 640×640 | 576×576 | 640×640 |
 | Counting threshold | 0.48 | 0.48 | 0.50 |
-| Within-tolerance count accuracy, validation (out-of-fold threshold) | 0.834 | 0.846 | 0.822 |
-| Within-tolerance count accuracy, test | **0.849** (the prospectively documented test look) | 0.806 (post-hoc) | 0.833 (post-hoc) |
-| Species mAP50, test | 0.943 | 0.944 | 0.946 |
-| White stemborer error, trays with 30+ insects, test (23 images) | 4.87 | 4.57 | 5.26 |
+| **Count accuracy on new capture sessions** (split v2 validation; the recipe retrained, mean of three runs) | **0.777** (0.763 to 0.794) | 0.748 (0.719 to 0.767) | not run |
+| Published model: count accuracy, split v1 validation (out-of-fold threshold) | 0.834 | 0.846 | 0.822 |
+| Published model: count accuracy, split v1 test | **0.849** (the prospectively documented test look) | 0.806 (post-hoc) | 0.833 (post-hoc) |
+| Species mAP50, split v1 test | 0.943 | 0.944 | 0.946 |
+| White stemborer error, trays with 30+ insects, split v1 test (23 images) | 4.87 | 4.57 | 5.26 |
 | ONNX size | 171.7 MB | 122.0 MB | 125.2 MB |
 | CPU time per photo (median of 10) | 1.14 s | 0.33 s | 0.14 s |
+
+**Which count accuracy to read.** Expect about **0.78** for r50-v5 on photos from capture sessions it has not seen. That figure comes from training the same recipe again on split v2, which keeps each session on one side of the split. The published model scored 0.834, but on split v1, where most validation photos share a session with training photos. The two sets hold different photos, and a model that finds nothing scores 0.277 on the new one against 0.474 on the old, so shared sessions may not explain the whole gap. Neither figure covers phone photos from the field. The three-run comparison does not show that r50-v5 or RF-DETR-M counts better ([evaluation record](docs/evaluation-record.md#split-v2-results-2026-12-31-validation-only)).
 
 **How r50-v5 was chosen.** Four rules (A–D, see [Evaluation](#evaluation)) were fixed before any wave-2 result. They compared the models on validation only: out-of-fold count accuracy, plus a paired bootstrap on the 18 crowded white-stemborer trays. r50-v5 met rule A against the previous demo model; neither challenger met rule B against r50-v5. A later check (2026-12-29) found that rule A's interval was too narrow for 18 photos: a t interval includes 0, so r50-v5's advantage over the previous model on crowded trays is not clear. It stays the demo model, as the rule decided. Only then was the test split used, once, for r50-v5. (Earlier, run r18-1 had used the specification's single test evaluation, and on 2026-10-16 the test photos were also run once outside the rules to pick workshop samples; neither chose a model, threshold or calibration. The evaluation record lists every read.) The two challengers' test results were computed afterwards at the owner's request and are for comparison only: they played no part in the choice.
 
@@ -126,7 +129,7 @@ Full figures and provenance: [docs/evaluation-record.md](docs/evaluation-record.
 
 A family is an original photo and its augmented variants. Families stay together in one split, and so do photos taken one after another in a capture session (read from the filenames). Train keeps every variant; validation and test keep one image per family.
 
-The published models were trained and evaluated on **split version 1** (4,948 / 253 / 252 images), which did not group capture sessions and let consecutive shots of the same tray sit on both sides. Their validation and test figures are therefore within-session results; see "Split v2" in [docs/evaluation-record.md](docs/evaluation-record.md). The committed notebooks still build from split v1, frozen in `notebooks/split-v1/`.
+The published models were trained and evaluated on **split version 1** (4,948 / 253 / 252 images), which did not group capture sessions and let consecutive shots of the same tray sit on both sides. Their validation and test figures are therefore within-session results; see "Split v2" in [docs/evaluation-record.md](docs/evaluation-record.md). The r50-v5 and RF-DETR-M recipes were later trained again on split v2, to measure them on new sessions; those six models are not published. The committed notebooks still build from split v1, frozen in `notebooks/split-v1/`.
 
 **Changes made to the published dataset** (full list in [data/README.md](data/README.md)):
 
@@ -290,7 +293,7 @@ Crowded trays remain the weakest case: on test, white stemborer counts on trays 
 
 These are held by the project owner. Until all are met, the app stays a demo and shows the not-validated notice.
 
-1. **Model.** Passes the model quality gates above with a threshold chosen on validation; ONNX export and parity done. **Met by r50-v5 (2026-10-18)**, on split v1, where 248 of the 252 test photos share a capture session with training photos, so its figures are probably optimistic ([evidence register](docs/evidence-register.md), J1).
+1. **Model.** Passes the model quality gates above with a threshold chosen on validation; ONNX export and parity done. **Met by r50-v5 (2026-10-18)**, on split v1, where 248 of the 252 test photos share a capture session with training photos, so its figures are probably optimistic. Trained again on split v2, the same recipe averages 0.777 on validation photos from new sessions, below the 0.80 mark; the gate itself was set for, and met on, the split v1 test ([evidence register](docs/evidence-register.md), J1).
 2. **Field validation on phone photos.** Phone photos taken in the field are an intended input that nothing has measured. A consented set of phone photos taken in the field, labelled by experts and scored with `count_errors`, is needed first.
 3. **Weights.** Published on [Kaggle](https://www.kaggle.com/models/kurtvalcorza/rice-pest-detector) as a teaching demo, and `app/assets/model_pin.json` points at r50-v5 there (`"kind": "demo"`, threshold 0.48). **Met (2026-10-18).**
 4. **Wording review.** The app's English text, and its Filipino draft (to be reviewed by a native speaker), checked so that nothing reads as agronomic advice.
@@ -463,7 +466,7 @@ r50-v5 export: 171,744,970 bytes, SHA-256 `dc3927ae0967f6553721e18eec826305cca66
 
 The tool runs the ONNX model on the **validation** split only, sweeps thresholds from 0.02 to 0.50, and picks the one with the lowest total per-image count error, preferring the higher threshold on ties. The test split is never read.
 
-For r50-v5 it chooses **0.48** (0.48 in four of five held-out folds, 0.50 in one): out-of-fold count accuracy 0.834, mean count error 0.23 per image for rice black bug and 1.40 for white stemborer.
+For r50-v5 it chooses **0.48** (0.48 in four of five held-out folds, 0.50 in one): out-of-fold count accuracy 0.834 on split v1, mean count error 0.23 per image for rice black bug and 1.40 for white stemborer.
 
 For the earlier run r18-1, whose scores never exceeded 0.25, the same tool chose 0.04 (validation count accuracy 0.632). That was a demo setting to make the app show counts, not a fix for the model's calibration.
 

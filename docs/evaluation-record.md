@@ -676,13 +676,13 @@ The session interval uses a cluster-robust standard error with the G/(G − 1) c
 
 **Later comparisons.** A comparison over a few photos or training seeds uses a two-sided 95% paired t interval, not a percentile bootstrap. The next one planned, r50-v5 against RF-DETR-M, is fixed in the next section.
 
-## Split v2 runs (fixed 2026-12-29, not yet run): validation only
+## Split v2 runs (fixed 2026-12-29): validation only
 
-Six runs measure how well the r50-v5 and RF-DETR-M recipes count on capture sessions they were not trained on. Everything in this section was fixed by the owner before any of them. **No run has started.**
+Six runs measure how well the r50-v5 and RF-DETR-M recipes count on capture sessions they were not trained on. Everything in this section was fixed by the owner before any of them. They have since finished: see [Split v2 results](#split-v2-results-2026-12-31-validation-only).
 
 **Questions.** The main one is J1 of the [evidence register](evidence-register.md): how far does r50-v5's count accuracy fall when no capture session is shared between training and validation? The second is J5: does r50-v5 or RF-DETR-M count better on the same photos?
 
-**Runs.** Training seeds 20261229, 20261230 and 20261231 for each model, the published recipes unchanged, on a Colab T4. Split v2 has 4,932 training photos and 253 validation photos; the validation photos come from 45 capture sessions, none of which is in training. The notebooks are in `notebooks/split-v2-runs/`. They use the Kaggle editions' hash-locked packages and stage runner, and carry a frozen copy of the package (`notebooks/split-v2/`), have no test-look cell and do not download the test annotations. The v2 test split stays unread. By the time the 2026-11-14 seed runs took on a Kaggle T4, the six runs need about 42 GPU hours; the time on Colab is not measured yet.
+**Runs.** Training seeds 20261229, 20261230 and 20261231 for each model, the published recipes unchanged, on a Colab T4. Split v2 has 4,932 training photos and 253 validation photos; the validation photos come from 45 capture sessions, none of which is in training. The notebooks are in `notebooks/split-v2-runs/`. They use the Kaggle editions' hash-locked packages and stage runner, and carry a frozen copy of the package (`notebooks/split-v2/`), have no test-look cell and do not download the test annotations. The v2 test split stays unread. By the time the 2026-11-14 seed runs took on a Kaggle T4, the six runs need about 42 GPU hours; the time on Colab had not been measured when this was written.
 
 **Venue (changed 2026-12-29, before any run).** The runs were first planned on a Kaggle T4. The owner moved them to Colab the same day. Only the venue changed in that step: the seeds, data, recipes, packages, questions, thresholds and rules are the same, and all six runs use the same kind of GPU.
 
@@ -707,3 +707,38 @@ Six runs measure how well the r50-v5 and RF-DETR-M recipes count on capture sess
 - Between the models, three seeds can show only a gap of roughly 4 to 5 points (80% chance of detecting it). This is an estimate from the 2026-11-14 seed runs, and it assumes photos of one session are mildly alike (correlation 0.02 to 0.10), which has not been measured. The gap seen on v1 is about half a point. An interval that includes 0 means "not shown to differ", never "equal".
 - The checkpoint is chosen on the same validation photos, as in every earlier run, so the figures are somewhat optimistic for new traps.
 - Eight of the ten fold choices in r50-v5's two 2026-11-14 seed runs, divided the same way by capture session, were 0.50, the top of the threshold grid, so the best threshold may lie above it (J11). The grid is kept so that the v1 and v2 figures are chosen alike; the second reading up to 0.80 shows whether the limit matters.
+
+## Split v2 results (2026-12-31): validation only
+
+All six runs finished on a Colab T4 and passed `tools/verify_kaggle_run.py` (`VERIFIED-REMOTE`: the exported model was not checked again on a local copy of the photos). No run was repeated. Two r50-v5 runs were cut off and continued from their last complete copy, as the rules allow (seed 20261230 from epoch 15, seed 20261231 from epoch 10). `tools/compare_split_v2.py` was then run on all six together. The records are in `docs/split-v2-runs/`: one `*-verification.json` per run, and `comparison.json`.
+
+| Seed | r50-v5 | RF-DETR-M |
+| :-- | --: | --: |
+| 20261229 | 0.763 | 0.759 |
+| 20261230 | 0.775 | 0.719 |
+| 20261231 | 0.794 | 0.767 |
+| **Mean** | **0.777** | **0.748** |
+
+Out-of-fold count accuracy, 253 validation photos from 45 capture sessions. A model that finds nothing scores 0.277.
+
+**J1: as predicted.** r50-v5's mean is 0.777, against 0.834 on split v1. The rule asked for 0.804 or lower.
+
+**J5: not shown to differ.** r50-v5 minus RF-DETR-M is +2.9 points, with a 95% interval of −0.3 to +6.1, clustered by session (44 degrees of freedom). The interval includes 0, so neither model is shown to count better on these photos. This does not show that they are equal.
+
+**The demo model stays r50-v5.** No result changes it automatically (rule 4), and these show no better counter. The v2 test split is still unread.
+
+**Two further readings, which decide nothing.** Means of the three seeds:
+
+| Threshold | r50-v5 | RF-DETR-M |
+| :-- | --: | --: |
+| Fixed at the published 0.48 | 0.769 | 0.706 |
+| Out of fold, grid continued to 0.80 | 0.767 | 0.754 |
+
+RF-DETR-M's run with seed 20261231 chose thresholds of 0.28 and 0.30, and falls to 0.609 at 0.48. A threshold chosen for one trained model does not carry over safely to another run of the same recipe.
+
+**What this does not show.**
+
+- **How much of the drop comes from shared sessions.** The v1 and v2 validation sets are different photos, and v2's are harder to count by luck: 70 of the 253 hold a single insect, so finding nothing scores 0.277 there and 0.474 on v1. The 5.7-point gap mixes both causes. The 0.834 is also one run, while 0.777 is the mean of three.
+- **A score for the published r50-v5 file.** It trained on photos that split v2 holds out, so it cannot be scored there. The 0.777 is the recipe's.
+- **Whether the 0.80 quality gate would be met on clean test photos.** The gate was set for the test split, and r50-v5 met it on v1's. On these validation photos the recipe averages below 0.80.
+- **Anything about phone photos, or new traps and places.** The dataset records sessions, not traps or sites.

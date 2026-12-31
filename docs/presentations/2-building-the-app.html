@@ -484,7 +484,7 @@ body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #n
 <section class="slide" aria-label="On-device ONNX and the Impeller hang">
   <div class="slide-content">
     <p class="tag reveal">Step 4 · prompts: “Status check”, “Ok”</p>
-    <h2 class="reveal d1">ONNX on the emulator, and a 40-minute hang</h2>
+    <h2 class="reveal d1">ONNX on the emulator, and an overnight hang</h2>
     <div class="grid g3 reveal d2">
       <div class="card"><h3>Test model</h3><p class="muted">A 9.9 KB ONNX file with the real input and output names. It returned known golden outputs, so the device result could be checked exactly.</p></div>
       <div class="card"><h3>The hang</h3><p class="muted">The app installed and launched, but no Dart output ever appeared. The likely cause: Flutter's Impeller renderer on a headless, software-rendered emulator.</p></div>
@@ -493,7 +493,7 @@ body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #n
     <p class="sources reveal d3"><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/specs/002-mobile-app/research.md#r8-no-bundled-model" target="_blank" rel="noopener">Phone app research, R8 (test model)</a>; <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/README.md#build-and-test" target="_blank" rel="noopener">README, on-device tests</a></p>
   </div>
   <div class="bottom-bar"><span>Demo app process</span><span>14</span></div>
-  <aside class="notes"><p class="n-part">About this slide</p><p>Step 4 ran ONNX Runtime on the emulator. A 9.9 KB test model with the real input and output names returned known golden outputs, so the device result could be checked exactly. Then the app installed and launched, but no Dart output ever appeared: a 40-minute hang. The likely cause was Flutter’s Impeller renderer on a headless, software-rendered emulator. The fix was to run device tests through <code>flutter drive --no-enable-impeller</code>. All 3 device tests then passed, including a detection exactly at the 0.5 boundary. The owner’s prompts during this step were short: “Status check” and “Ok”.</p><p class="n-part">Presenting</p><p>Show the <code>flutter drive</code> command in the README. Likely question: slide 29 says 1 device test, not 3. Answer: the 9.9 KB test model was later removed so that no install shows counts from a non-real model, and the remaining device test checks the app starting with no model.</p></aside>
+  <aside class="notes"><p class="n-part">About this slide</p><p>Step 4 ran ONNX Runtime on the emulator. A 9.9 KB test model with the real input and output names returned known golden outputs, so the device result could be checked exactly. Then the app installed and launched, but no Dart output ever appeared, and the run hung overnight. The likely cause was Flutter’s Impeller renderer on a headless, software-rendered emulator. The fix was to run device tests through <code>flutter drive --no-enable-impeller</code>. All 3 device tests then passed, including a detection exactly at the 0.5 boundary. The owner’s prompts during this step were short: “Status check” and “Ok”.</p><p class="n-part">Presenting</p><p>Show the <code>flutter drive</code> command in the README. Likely question: slide 29 says 1 device test, not 3. Answer: the 9.9 KB test model was later removed so that no install shows counts from a non-real model, and the remaining device test checks the app starting with no model.</p></aside>
 </section>
 
 <!-- ============ 15. SCREENS ============ -->

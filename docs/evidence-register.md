@@ -6,17 +6,17 @@ This register records how well the project's claims about its data and its three
 
 This register is exploratory. It changes no pre-registered gate, rule or threshold; those stay in [evaluation-record.md](evaluation-record.md). No entry uses the locked test split as evidence. Three entries describe it: J6 rests on the test record of the look already taken (`runs/run-r50v5/test_metrics.json`), J7 on what the documents say about the looks, and J1 counts how many test **file names** share a capture session with training files (the split's structure, not its labels). This register read no test image or test annotation itself. J3 cites the label audit, which did: it ran the three models on the 252 test images and compared them with the test labels, computing no metric. The test-look ledger lists that run as its sixth look (owner, 2026-12-19).
 
-All three published models were trained and selected on **split v1** (`manifest_sha256` `d505f2d6…`, frozen in `notebooks/split-v1/`), which let capture sessions cross splits. Split v2 fixed that; no model has been trained on it yet (six runs are prepared: [evaluation-record.md](evaluation-record.md), "Split v2 runs").
+All three published models were trained and selected on **split v1** (`manifest_sha256` `d505f2d6…`, frozen in `notebooks/split-v1/`), which let capture sessions cross splits. Split v2 fixed that; six unpublished models have since been trained on it, to measure J1 and J5 ([evaluation-record.md](evaluation-record.md), "Split v2 results").
 
 ## Summary
 
 | ID | Claim | Level | Deciding test | Who | Status |
 | :--- | :--- | :-- | :--- | :--- | :--- |
-| J1 | The v1 validation and test figures are optimistic because photos share capture sessions with training | 2 (exposure); size unknown | Retrain on v2, compare v2 validation with v1 validation | project | open |
+| J1 | The v1 validation and test figures are optimistic because photos share capture sessions with training | 2 (exposure); size measured on different photos | Retrain on v2, compare v2 validation with v1 validation | project | as predicted 2026-12-31: 0.777 against 0.834 |
 | J2 | The sex classes "pass" partly because sex is tied to capture session | 2 | Sex accuracy on v2 validation, where sessions do not cross | project | open |
 | J3 | The dataset's labels are correct enough to serve as reference counts | 1 | Expert adjudication of the ranked label-audit list | pest expert | open |
 | J4 | Rule A's crowded-tray advantage for r50-v5 is real | 1 | More crowded trays from new sessions, and repeated seeds of both recipes | project | reopened 2026-12-29: not clear |
-| J5 | r50-v5 counts better than RF-DETR-M | 1 | Three seeds per architecture on split v2, t interval clustered by session | project | open; not supported beyond seed noise so far |
+| J5 | r50-v5 counts better than RF-DETR-M | 1 | Three seeds per architecture on split v2, t interval clustered by session | project | not shown to differ, 2026-12-31 |
 | J6 | r50-v5 meets the three quality gates on held-out test | 1 | Not re-testable on v1: the look is spent | — | met on the point estimate; interval caveat |
 | J7 | r50-v5's test result was the split's single prospective look | 0 | Dated look ledger from here on (`data/test_looks.json`) | project | contradicted by the docs' own count |
 | J8 | The wave-2 selection rules were fixed before any wave-2 result | 2 | The private working history | — | holds (Closed) |
@@ -31,18 +31,18 @@ All three published models were trained and selected on **split v1** (`manifest_
 
 - **Level.** 2 for the exposure: recomputed from the committed v1 manifest with the repository's own session rule by a reader other than the author of the split. The size of the optimism has no figure, so the claim "probably optimistic" stays a conjecture.
 - **Evidence.** 238 of 253 v1 validation photos (94.1%) and 248 of 252 v1 test photos (98.4%) share a capture session with v1 training families (`notebooks/split-v1/data/split_manifest.json`, `src/rice_pest_detector/sessions.py`). The evaluation record already calls the v1 figures within-session ([evaluation-record.md](evaluation-record.md), "What this changes").
-- **Not shown.** How much any figure drops when sessions do not cross. Seed noise (J5) is about 0.03 in count accuracy, so a drop smaller than that cannot be seen with one run.
+- **Not shown before the runs.** How much any figure drops when sessions do not cross. Seed noise (J5) is about 0.03 in count accuracy, so a drop smaller than that cannot be seen with one run.
 - **Why it matters.** Every published figure, the model cards and release gate 1 rest on v1.
 - **Test.** Train the r50-v5 recipe on split v2 train, with three seeds; evaluate on split v2 validation only (the v2 test split stays unread until a look is pre-registered in the ledger). The seeds, the out-of-fold threshold and the run rules were fixed 2026-12-29, before any run ([evaluation-record.md](evaluation-record.md), "Split v2 runs").
 - **Prediction.** Expected: mean v2 validation count accuracy at least 0.03 below v1's out-of-fold 0.834. Refuted if the v2 mean is 0.81 or higher (within r50-v5's v1 seed range). Between the two: undecided.
-- **Outcome.**
+- **Outcome.** 2026-12-31: as predicted. The mean over three seeds is 0.777 (0.763, 0.775 and 0.794) on split v2 validation, 5.7 points below 0.834. The two sets hold different photos, and finding nothing scores 0.277 on v2 against 0.474 on v1, so this does not show how much of the drop comes from shared sessions ([evaluation-record.md](evaluation-record.md#split-v2-results-2026-12-31-validation-only), "Split v2 results").
 
 ### J2. The sex classes pass partly because sex is tied to session
 
 - **Level.** 2: the session prior was computed by this pass from the committed manifest and training labels; the models' sex accuracy was recomputed from the committed run histories (`runs/run-r50v5/history.jsonl`, `runs/run-dfine-l/history.jsonl`).
 - **Evidence.** Guessing sex from the majority sex among the same session's training boxes, with no image, gets 0.797 (rice black bug) and 0.787 (white stemborer) of v1 validation boxes right; guessing the overall majority sex gets 0.613 and 0.561. r50-v5 reaches 0.920 and 0.960 on matched detections (D-FINE-L 0.904 and 0.956).
 - **Not shown.** The models may use the session's appearance (lighting, tray, background) rather than the insect. The prior explains a large share of the accuracy, not all of it.
-- **Why it matters.** The README says the sex classes now pass; if that is session identity, the app's per-sex counts are not reliable on a new trap.
+- **Why it matters.** The README says the sex classes now pass; if that is session identity, counts by sex would not be reliable on a new trap. The app shows species totals only.
 - **Test.** Sex accuracy among matched detections on split v2 validation, for models trained on v2 train.
 - **Prediction.** Expected: rice black bug sex accuracy below 0.88 on v2. Refuted if it is 0.90 or higher. Between: undecided.
 - **Outcome.**
@@ -75,9 +75,9 @@ All three published models were trained and selected on **split v1** (`manifest_
 - **Evidence.** r50-v5's validation count accuracy is 0.846 and 0.814 on two repeat seeds; RF-DETR-M's is 0.830 and 0.822. The published runs differ by three photos (0.834 against 0.846, `docs/evaluation-record.md`, wave 2); the three-seed means differ by 0.005 before rounding (0.823 against 0.829, about 1.3 photos; the first was given as 0.824 until 2026-12-22). Both gaps are inside r50-v5's seed range of 0.036.
 - **Not shown.** With three seeds per model, a two-sided rank test cannot go below p = 0.10, even where the ranges of four-class mAP50 or crowded-tray error do not overlap. A paired t test can, but on 2 degrees of freedom it leans on assumptions three values cannot check.
 - **Why it matters.** The selection rules chose r50-v5, which stands as a rule outcome; the implied "it counts best" does not follow.
-- **Test.** Fixed 2026-12-29 (owner), before any of these runs. It replaces two earlier plans that were never run: "five more seeds per architecture", and six new seeds per architecture on split v1, which could have shown only a gap of about 3 points, on photos that share capture sessions with training. Now: three new training seeds on split v2, the same three for both models, each run counted at its own out-of-fold threshold. For each validation photo, take the share of seeds that count it right, r50-v5 minus RF-DETR-M. The figure judged is the mean with a two-sided 95% t interval clustered by capture session. The full rules are in [evaluation-record.md](evaluation-record.md), "Split v2 runs". The result speaks for these photos only, and no result changes the demo model automatically. No run has started.
+- **Test.** Fixed 2026-12-29 (owner), before any of these runs. It replaces two earlier plans that were never run: "five more seeds per architecture", and six new seeds per architecture on split v1, which could have shown only a gap of about 3 points, on photos that share capture sessions with training. Now: three new training seeds on split v2, the same three for both models, each run counted at its own out-of-fold threshold. For each validation photo, take the share of seeds that count it right, r50-v5 minus RF-DETR-M. The figure judged is the mean with a two-sided 95% t interval clustered by capture session. The full rules are in [evaluation-record.md](evaluation-record.md), "Split v2 runs". The result speaks for these photos only, and no result changes the demo model automatically.
 - **Prediction.** Expected: the interval includes 0, read as "not shown to differ". Refuted if it lies entirely above 0 (r50-v5 better). If it lies entirely below 0, RF-DETR-M counts better on these photos.
-- **Outcome.**
+- **Outcome.** 2026-12-31: as predicted, not shown to differ. r50-v5 minus RF-DETR-M is +2.9 points, 95% interval −0.3 to +6.1, clustered by session. The claim that r50-v5 counts better is still not supported, and equality is not shown either ([evaluation-record.md](evaluation-record.md#split-v2-results-2026-12-31-validation-only), "Split v2 results").
 
 ### J9. The review flag marks counts less than about 74% likely to be real
 
@@ -116,6 +116,8 @@ All three published models were trained and selected on **split v1** (`manifest_
 
 | ID | Claim | Outcome | Date | Record |
 | :--- | :--- | :--- | :--- | :--- |
+| J1 | The v1 figures are optimistic because of shared capture sessions | As predicted: r50-v5's recipe averages 0.777 on split v2 validation, against 0.834 on v1. How much of the gap comes from sessions, and how much from different photos, is not separated. | 2026-12-31 | `docs/split-v2-runs/comparison.json` |
+| J5 | r50-v5 counts better than RF-DETR-M | Not supported: +2.9 points, 95% interval −0.3 to +6.1. Not shown to differ, which is not the same as equal. | 2026-12-31 | `docs/split-v2-runs/comparison.json` |
 | J12 | The figures in the app's Settings describe the shipped model at its threshold | Confirmed: the app catalogue, the manifests, the evaluation record and the recomputed figures agree. Settings shows the out-of-fold 0.834, while the app counts at a fixed 0.48, where the figure is 0.838 (one photo); the evaluation record already notes this. | 2026-12-18 | `app/assets/model_catalog.json`, `models/*.manifest.json` |
 | J6 | r50-v5 meets the three quality gates on held-out test | Met on the point estimate: `runs/run-r50v5/test_metrics.json` gives count accuracy 0.8492 (214 of 252), species mAP50 0.943, bound to checkpoint `e0ae635d…`, the v1 manifest and the test annotation hash. The exact 95% interval on count accuracy is [0.799, 0.891]: its lower end sits just under the 0.80 gate, so "meets the gate" holds for the estimate, not the interval. Not re-testable on v1. | 2026-12-18 | `runs/run-r50v5/test_metrics.json` |
 | J8 | The wave-2 selection rules were fixed before any wave-2 result | Confirmed from the project's private working history: the rules were committed on 2026-10-17 at 02:48 UTC (`0500987`), 31 minutes before the first wave-2 training session started (03:19 UTC, its environment log); the first results were committed at 11:02 UTC (`71d6dc9`) and the test look at 23:45 UTC (`856c432`). The rule text is unchanged between pre-registration and the test look. Git times are recorded by the committer, so the cross-check with the Colab environment logs is what makes the order credible. | 2026-12-18 | private history; `runs/run-*/env-*.txt` |
