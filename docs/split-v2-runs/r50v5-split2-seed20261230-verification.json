@@ -1,0 +1,49 @@
+{
+ "variant": "r50v5-split2-seed20261230",
+ "platform": "colab",
+ "code_commit": null,
+ "source": {
+  "declared": "9bc4332093e79894679528e38a978a6db99c1836af35a7929f39009e598ca9d7",
+  "observed": "9bc4332093e79894679528e38a978a6db99c1836af35a7929f39009e598ca9d7",
+  "match": true
+ },
+ "errors_in_executed_notebook": 0,
+ "lock": {
+  "declared": "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee",
+  "observed": "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee",
+  "match": true
+ },
+ "gpu": "Tesla T4",
+ "artifacts": {
+  "best.pt": "match",
+  "model.onnx": "match"
+ },
+ "split_v2_check": [],
+ "sessions": [
+  {
+   "variant": "r50v5-split2-seed20261230",
+   "seed": 20261230,
+   "started_utc": "20261230T052931Z",
+   "gpu": "Tesla T4",
+   "first_epoch": 0
+  },
+  {
+   "variant": "r50v5-split2-seed20261230",
+   "seed": 20261230,
+   "started_utc": "20261230T091558Z",
+   "gpu": "Tesla T4",
+   "first_epoch": 15
+  }
+ ],
+ "recomputed_equal": true,
+ "reload_check": [],
+ "seed": 20261230,
+ "val_detections_sha256": "9a119d0409d9eb5f69116847ad15cb097d549e7b34c0a2b8c763a6f0c2d278c0",
+ "figures": "withheld until all six split v2 runs are verified (tools/compare_split_v2.py)",
+ "comparisons": [],
+ "local_onnx_check": "SKIPPED (no images)",
+ "onnx_problems": [],
+ "training_seconds": 17881.6,
+ "verdict": "VERIFIED-REMOTE",
+ "findings": []
+}
