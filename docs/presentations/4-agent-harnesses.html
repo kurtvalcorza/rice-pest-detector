@@ -996,8 +996,8 @@ svg a text { text-decoration: underline; fill: var(--color-accent); }
         <h3>Success on hard, niche tasks</h3>
         <ul class="clean">
           <li>4 agent–model pairs; SWE-bench Lite + 138 new tasks</li>
-          <li>LLM-generated files: success <strong>−0.5 to −2 pts</strong>, cost <strong>+20–23%</strong></li>
-          <li>Minimal human-written files: <strong>+4 pts</strong> (not for Claude Code)</li>
+          <li>LLM-generated files: success −0.5 to −2 pts, <strong>not significant</strong>; cost <strong>+20–23%</strong></li>
+          <li>Developer-written files: +2.4 pts, <strong>not significant</strong> (p = 0.21), but better than LLM-generated ones (p = 0.038)</li>
           <li>Agents followed the files; extra rules meant more exploring and testing</li>
         </ul>
       </div>
@@ -1012,10 +1012,10 @@ svg a text { text-decoration: underline; fill: var(--color-accent); }
         </ul>
       </div>
     </div>
-    <p class="callout reveal d3"><strong>Defensible reading:</strong> short, hand-written files that state what the agent can't discover itself help modestly; large generated files cost money without improving success. Both studies are small, Python-heavy and lack significance tests.</p>
+    <p class="callout reveal d3"><strong>Defensible reading:</strong> do not expect a file to raise success. If you write one, keep it short, write it yourself and state what the agent can't discover. Generated files add cost. A third study, <a href="https://aclanthology.org/2026.realm-1.5/" target="_blank" rel="noopener">Khatri, 2026</a>, 288 runs with two agents, also found no measurable effect on correctness.</p>
   </div>
   <div class="bottom-bar"><span>Harnesses &amp; context engineering</span><span>22</span></div>
-  <aside class="notes"><p class="n-part">About this slide</p><p>Two studies of AGENTS.md files point different ways because they measure different things. arXiv 2602.11988 measured success on hard, niche tasks with 4 agent–model pairs: LLM-generated files lowered success by 0.5–2 points and raised cost by 20–23%, while minimal human-written files raised it by 4 points (not for Claude Code). Agents followed the files; extra rules meant more exploring and testing. Lulla et al. (arXiv 2601.20404) measured efficiency on 124 pull requests across 10 repositories: median runtime fell 28.6% and output tokens 16.6%, with comparable completion. The defensible reading: short, hand-written files stating what the agent cannot discover help modestly; large generated files cost money without improving success.</p><p class="n-part">Presenting</p><p>Open this repository’s <code>AGENTS.md</code> and ask: “Which lines tell the agent something it could not discover itself?” Pitfall: both studies are small, Python-heavy and lack significance tests, and Thoughtworks’ Radar cites the wrong paper for “hand-written beats generated”.</p></aside>
+  <aside class="notes"><p class="n-part">About this slide</p><p>Two studies of AGENTS.md files point different ways because they measure different things. arXiv 2602.11988 measured success on hard, niche tasks with 4 agent–model pairs: LLM-generated files lowered success by 0.5–2 points and developer-written files raised it by 2.4, and neither change was statistically significant. Developer-written files did beat generated ones (p = 0.038). Generated files raised cost by 20–23%. These figures are from version 3 (September 2026); the February version reported +4 points and had no significance tests. Agents followed the files; extra rules meant more exploring and testing. Lulla et al. (arXiv 2601.20404) measured efficiency on 124 pull requests across 10 repositories: median runtime fell 28.6% and output tokens 16.6%, with comparable completion. A third study (Khatri, 2026; 288 runs with two agents) also found no measurable effect on correctness. The defensible reading: do not expect a file to raise success; if you write one, keep it short, write it yourself and state what the agent cannot discover.</p><p class="n-part">Presenting</p><p>Open this repository’s <code>AGENTS.md</code> and ask: “Which lines tell the agent something it could not discover itself?” Pitfall: the first study is mostly Python, and “no significant effect” does not prove there is none.</p></aside>
 </section>
 
 <!-- ===================================================================== 23. SECTION -->
