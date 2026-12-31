@@ -4,7 +4,7 @@ The live session is a two-hour introduction. This page is the self-paced course:
 
 **What you can do at the end.** After the introduction, you can direct an agent to build one small, tested piece of an AI app. After this page and the [final project](workshop-project.md), you can build a small, tested AI solution and say what it cannot do. That is what the course is designed to teach; it has not been piloted with a class yet.
 
-**Time.** Allow about three and a quarter hours for the six modules and their exercises, in as many sittings as you like. The longer Spec Kit exercise takes about 45 minutes more, and the final project several sittings. Training the model yourself (Module 5) is optional and takes hours more, mostly waiting. There is no facilitator, so every exercise has a way to check your work and an answer to compare with.
+**Time.** Allow about three and a half hours for the six modules and their exercises, in as many sittings as you like. The longer Spec Kit exercise takes about 45 minutes more, and the final project several sittings. Training the model yourself (Module 5) is optional and takes hours more, mostly waiting. There is no facilitator, so every exercise has a way to check your work and an answer to compare with.
 
 **The slides.** Open `docs/presentations/index.html` from your clone in a web browser (GitHub shows the file's source, not the slides). It lists the four decks in order. Under Deck 1, choose "open it with every slide". Move with the arrow keys, and press **N** to show each slide's notes: the "About this slide" part says what the speaker said. The slide numbers on this page count every slide of Deck 1; if yours do not match, press **E** to show the self-paced slides. The "Presenting" part of the notes was for the speaker; skip it.
 
@@ -84,7 +84,7 @@ Now **write down the one prompt you think built this app**. If you have an agent
 
 Read slides 9–18: why the one-shot prompt fails, the agent loop, `AGENTS.md`, and how to read a plan and when to stop the agent.
 
-**Compare your Exercise 0 prompt** with slide 15, "How the app actually started", and with the "Behind the scenes: prompts used" slides in the demo-app case study. The first prompt was a question about the tech stack, not a build request, and there were fourteen short prompts in all, each settling a decision.
+**Compare your Exercise 0 prompt** with slide 15, "How the app actually started", and with the "Behind the scenes: prompts used" slides in the demo-app case study. The first prompt was a question about the tech stack, not a build request, and there were 20 rounds of short prompts and choices in all, 14 of them for the first version.
 
 **Check yourself:** which decisions did your prompt leave to the agent? Typical gaps are the platform (phone, web or desktop), where the photos come from, what the model is and where it runs, what counts as "done", and what the app must never do (here: give spray or treatment advice).
 
@@ -256,7 +256,7 @@ Run the tests with `uv run --no-project python -m unittest` and check that all s
 
 **Going further (optional, about 10 minutes): the same briefing in a second harness.** Slide 20 says an agent is a model plus a harness. If you have a second agent, or the same agent's editor extension and its command-line tool ([setup.md, An AI coding agent](setup.md#an-ai-coding-agent)), undo the refactor (`git restore .`; check `git status` for new files), open `brief/` in the other harness, and repeat steps 2 and 4. Compare: did it find `AGENTS.md` and the skill without help? Did it plan first? Which commands did it ask permission for? The files were the same; whatever differs comes from the harness (slides 20–22), and even the same harness can answer the same prompt differently (slide 26).
 
-## Module 3. Specify (slides 38–66, about 60 minutes)
+## Module 3. Specify (slides 38–66, about 65 minutes)
 
 **Spec-driven development (SDD)** means writing the spec first and having the agent build from it. Read slides 38–61: what a spec is, the anatomy of a real one, acceptance criteria, and ten SDD frameworks compared. They differ mainly in how long the spec stays current after the code is written, and in which of their rules are enforced by code rather than by prompts. The real specs are in this repository: [`.specify/memory/constitution.md`](../.specify/memory/constitution.md) and [`specs/`](../specs/), for the model (001), the phone app (002) and a desktop app (003).
 
@@ -277,7 +277,7 @@ flowchart LR
 
 In Spec Kit, the steps map to its commands: `/speckit-specify` and `/speckit-clarify` write and settle the requirements (`spec.md`), `/speckit-plan` writes the design (`plan.md`), and `/speckit-tasks` and `/speckit-implement` build it. Exercise 2 stops at the first check: is the spec right?
 
-### Exercise 2: Spec Kit (slides 62–63, 15 minutes)
+### Exercise 2: Spec Kit (slides 62–63, 20 minutes)
 
 In a new folder, on an idea of your own (your Exercise 0 app is fine):
 
@@ -297,7 +297,7 @@ Read the `spec.md` it wrote.
 
 **Check yourself** (slide 64's debrief): is the spec ready to build from? Every requirement has a number where it needs one, and every question clarify asked has an answer. Name one question clarify asked that your Exercise 0 prompt never answered, one gap it missed, and one requirement that needed a number. Compare with the counting rule in [`specs/002-mobile-app/spec.md`](../specs/002-mobile-app/spec.md) (FR-002 and FR-006): a detection counts when its score is at or above the model's own threshold, an inclusive rule with a number (0.48 for the default model, from its manifest), not "when the model is confident".
 
-### Exercise 3: build one rule from a spec (slides 65–66, 15 minutes)
+### Exercise 3: build one rule from a spec (slides 65–66, 10 minutes, then about 5 to check yourself)
 
 Exercise 2 stops at the spec. Here the spec is ready, and you direct your agent to working code. You build the rule from the demo app that turns the model's scores into insect counts and a "please check" flag ([FR-002, FR-005 and FR-006](../specs/002-mobile-app/spec.md)). It needs no model, GPU or phone.
 
@@ -331,7 +331,7 @@ All seven tests fail, because the function is empty. Read `SPEC.md`: five rules,
 
 </details>
 
-**Done when:** seven tests and six boundary checks pass, and only `counting.py` changed. You have directed an agent to build one small, tested piece of an AI app. The [final project](workshop-project.md) covers the rest.
+**Done when:** seven tests and seven boundary checks pass, and only `counting.py` changed. You have directed an agent to build one small, tested piece of an AI app. The [final project](workshop-project.md) covers the rest.
 
 ### Going further: the whole Spec Kit flow on the desktop app (about 45 minutes)
 

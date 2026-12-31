@@ -2,7 +2,7 @@
 
 This is the last self-paced step of the *Coding with AI Agents* course. You build a small, tested AI solution with an agent and say what it cannot do. You do it twice: first a job we set, where you can compare your answer with ours, then an idea of your own.
 
-**Before you start:** [Modules 0 to 3](workshop-setup.md) with Exercise 3, and Module 4 on safety. You need Git, `uv` and your agent ([setup.md](setup.md)). You do not need a GPU, and you do not train a model.
+**Before you start:** [Modules 0 to 5](workshop-setup.md), with Exercise 3. You need Git, `uv` and your agent ([setup.md](setup.md)). You do not need a GPU, and you do not train a model.
 
 **Time:** allow about 2 to 3 hours for Part 1 and 4 to 7 hours for Part 2, in several sittings. These are estimates; nobody has timed the project with a class yet.
 
@@ -75,7 +75,7 @@ Use your own pass mark. A photo counts as right when both species are within 10%
 
 ### Step 6. Compare with ours
 
-Now open [`workshop/project/solution/`](../workshop/project/solution/): a [spec](../workshop/project/solution/SPEC.md), a tool, ten tests and [its counts](../workshop/project/solution/expected-counts.csv).
+Now open [`workshop/project/solution/`](../workshop/project/solution/): a [spec](../workshop/project/solution/SPEC.md), a tool, twelve tests and [its counts](../workshop/project/solution/expected-counts.csv).
 
 <details>
 <summary>What our answer scored, and what it means</summary>

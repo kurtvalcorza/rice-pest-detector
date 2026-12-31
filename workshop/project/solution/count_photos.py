@@ -42,13 +42,17 @@ def load_model(path: Path):
     return lambda pixels: session.run(["logits"], {"pixel_values": pixels})[0]
 
 
-def count_folder(folder: Path, model) -> tuple[list[dict], list[str]]:
+def find_photos(folder: Path) -> list[Path]:
+    return sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in ENDINGS)
+
+
+def count_photos(paths: list[Path], model) -> tuple[list[dict], list[str]]:
     rows, unreadable = [], []
-    for path in sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in ENDINGS):
+    for path in paths:
         try:
             with Image.open(path) as image:
                 pixels = prepare(image)
-        except (OSError, Image.DecompressionBombError):
+        except Exception:  # a damaged photo can raise almost anything while it is decoded
             unreadable.append(path.name)
             continue
         rows.append({"file": path.name, **count(model(pixels))})
@@ -64,10 +68,16 @@ def main(argv: list[str] | None = None, load=load_model) -> int:
     if not args.folder.is_dir() or not args.model.is_file():
         print("The photo folder or the model file does not exist.", file=sys.stderr)
         return 2
-    rows, unreadable = count_folder(args.folder, load(args.model))
-    if not rows and not unreadable:
+    photos = find_photos(args.folder)
+    if not photos:
         print(f"No photos in {args.folder}.", file=sys.stderr)
         return 2
+    try:
+        model = load(args.model)
+    except Exception as error:  # onnxruntime has its own error types
+        print(f"Could not load the model {args.model}: {error}", file=sys.stderr)
+        return 2
+    rows, unreadable = count_photos(photos, model)
     with args.out.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, ["file", "rbb", "wsb", "check"])
         writer.writeheader()

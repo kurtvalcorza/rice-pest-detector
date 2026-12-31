@@ -20,6 +20,8 @@ def read(path: Path) -> dict[str, dict[str, int]]:
     counts = {row["file"]: {s: int(row[s]) for s in SPECIES} for row in rows}
     if len(counts) != len(rows):
         raise ValueError(f"{path.name} lists a photo twice")
+    if any(n < 0 for count in counts.values() for n in count.values()):
+        raise ValueError(f"{path.name} has a count below zero")
     return counts
 
 
@@ -55,9 +57,9 @@ def main() -> int:
         print(f"{name}: counted {counts[name]['rbb']} RBB, {counts[name]['wsb']} WSB; "
               f"labelled {truth[name]['rbb']} RBB, {truth[name]['wsb']} WSB")
     met = good / total >= args.pass_mark
-    print(f"\nCounted right:       {good} of {total} ({good / total:.0%})")
-    print(f"Always answering 0:  {nothing} of {total} ({nothing / total:.0%})")
-    print(f"Your pass mark:      {args.pass_mark:.0%}, {'met' if met else 'not met'}")
+    print(f"\nCounted right:       {good} of {total} ({good / total:.1%})")
+    print(f"Always answering 0:  {nothing} of {total} ({nothing / total:.1%})")
+    print(f"Your pass mark:      {args.pass_mark:.1%}, {'met' if met else 'not met'}")
     print(f"One photo is worth {100 / total:.0f} points here, so do not read much into small differences.")
     return 0 if met else 1
 

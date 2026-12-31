@@ -64,9 +64,9 @@ class Folder(unittest.TestCase):
         self.photos.mkdir()
         (self.root / "model.onnx").write_bytes(b"not read: the tests use a fake model")
 
-    def run_tool(self):
+    def run_tool(self, load=lambda path: lambda pixels: raw((0, 0.9))):
         return tool.main([str(self.photos), "--model", str(self.root / "model.onnx"), "--out", str(self.root / "counts.csv")],
-                         load=lambda path: lambda pixels: raw((0, 0.9)))
+                         load=load)
 
     def rows(self):
         with (self.root / "counts.csv").open(newline="", encoding="utf-8") as handle:
@@ -85,8 +85,27 @@ class Folder(unittest.TestCase):
         self.assertEqual(self.run_tool(), 1)
         self.assertEqual([r["file"] for r in self.rows()], ["good.jpg"])
 
-    def test_an_empty_folder_writes_nothing(self):
-        self.assertEqual(self.run_tool(), 2)
+    def test_a_photo_damaged_after_its_header_is_reported(self):
+        whole = self.photos / "cut.png"
+        Image.effect_noise((200, 200), 50).save(whole)
+        data = whole.read_bytes()
+        whole.write_bytes(data[: len(data) // 2])
+        with Image.open(whole) as header_only:
+            self.assertEqual(header_only.size, (200, 200))
+        self.assertEqual(self.run_tool(), 1)
+        self.assertEqual(self.rows(), [])
+
+    def test_an_empty_folder_writes_nothing_and_loads_no_model(self):
+        self.assertEqual(self.run_tool(load=lambda path: self.fail("the model was loaded")), 2)
+        self.assertFalse((self.root / "counts.csv").exists())
+
+    def test_a_model_that_cannot_be_loaded_is_reported(self):
+        Image.new("RGB", (10, 10)).save(self.photos / "good.jpg")
+
+        def load(path):
+            raise RuntimeError("not a model")
+
+        self.assertEqual(self.run_tool(load=load), 2)
         self.assertFalse((self.root / "counts.csv").exists())
 
 

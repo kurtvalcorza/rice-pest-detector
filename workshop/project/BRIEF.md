@@ -12,7 +12,7 @@ python count_photos.py photos --model model.onnx --out counts.csv
 
 - `counts.csv` has the columns `file`, `rbb`, `wsb` and `check`, with one row per photo.
 - `file` is the photo's name, for example `tray-01.jpg`. `rbb` and `wsb` are whole numbers.
-- The model is `model.onnx` (RF-DETR-M). Its input is 576 by 576 pixels and its counting threshold is 0.48. How to prepare a photo and read the model's output is in the [inference contract](../../docs/inference-contract.md).
+- The model is `model.onnx` (RF-DETR-M). Its input is 576 by 576 pixels and its counting threshold is 0.48. How to prepare a photo and read the model's output is in the [inference contract](https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/inference-contract.md); `get_photos.py` puts a copy next to this brief.
 
 **What you decide**, in your spec, before any code exists:
 

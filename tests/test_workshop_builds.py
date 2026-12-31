@@ -60,13 +60,22 @@ def test_the_solution_passes_the_tests_and_the_boundary_check(practice):
     shutil.copy(LIVE / "solution" / "counting.py", practice)
     assert _run(practice, "-m", "unittest").returncode == 0
     result = _run(practice, LIVE / "check_boundaries.py")
-    assert result.returncode == 0 and "6 of 6 pass" in result.stdout
+    assert result.returncode == 0 and "7 of 7 pass" in result.stdout
 
 
 def test_the_seven_tests_miss_the_mistake_the_debrief_shows(practice):
     """The debrief slide says `>= 30` passes all seven tests and fails the boundary check."""
     code = (LIVE / "solution" / "counting.py").read_text(encoding="utf-8")
     wrong, changes = re.subn(r"> (CROWDED\w*|30)\b", r">= \1", code)
+    assert changes == 1
+    (practice / "counting.py").write_text(wrong, encoding="utf-8")
+    assert _run(practice, "-m", "unittest").returncode == 0
+    assert _run(practice, LIVE / "check_boundaries.py").returncode == 1
+
+
+def test_the_boundary_check_catches_a_review_limit_that_is_too_low(practice):
+    code = (LIVE / "solution" / "counting.py").read_text(encoding="utf-8")
+    wrong, changes = re.subn(r"\b0\.64\b", "0.60", code)
     assert changes == 1
     (practice / "counting.py").write_text(wrong, encoding="utf-8")
     assert _run(practice, "-m", "unittest").returncode == 0
@@ -121,6 +130,29 @@ def test_the_solution_reads_the_model_as_the_contract_does():
         expected = species_counts([d.class_id for d in kept])
         row = tool.count(logits)
         assert (row["rbb"], row["wsb"]) == (expected["RBB"], expected["WSB"])
+        check = any(d.score < tool.CHECK_BELOW for d in kept) or len(kept) > tool.CROWDED_ABOVE
+        assert row["check"] == ("yes" if check else "no")
+
+
+def test_the_solution_passes_its_own_tests():
+    result = _run(PROJECT / "solution", "-m", "unittest", "test_count_photos")
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("problem", [KeyError("no such photo"), EOFError("cut short"), OSError("no connection")])
+def test_a_failed_download_is_reported_and_leaves_nothing_half_done(tmp_path, monkeypatch, capsys, problem):
+    helper = _load(PROJECT / "get_photos.py")
+
+    def broken():
+        yield b"half"
+        raise problem
+
+    monkeypatch.setattr(helper, "get_photos", lambda folder, rows: helper.save(folder / "tray-01.jpg", broken(), "0"))
+    monkeypatch.setattr(helper, "get_model", lambda path: None)
+    monkeypatch.setattr(sys, "argv", ["get_photos.py", str(tmp_path)])
+    assert helper.main() == 1
+    assert "Could not get the photos" in capsys.readouterr().err
+    assert list((tmp_path / "photos").iterdir()) == [] and not (tmp_path / "truth.csv").exists()
 
 
 def test_score_uses_the_repositorys_rule():
@@ -151,6 +183,7 @@ def test_score_refuses_files_it_cannot_compare(tmp_path):
     truth, counts = tmp_path / "truth.csv", tmp_path / "counts.csv"
     truth.write_text("file,rbb,wsb\na.jpg,1,0\nb.jpg,20,0\n", encoding="utf-8")
     cases = {"file,rbb,wsb\na.jpg,1,0\n": 2, "file,rbb\na.jpg,1\nb.jpg,20\n": 2, "file,rbb,wsb\na.jpg,1,0\nb.jpg,x,0\n": 2,
+             "file,rbb,wsb\na.jpg,1,-1\nb.jpg,20,0\n": 2,
              "file,rbb,wsb\na.jpg,1,0\nb.jpg,17,0\n": 1, "file,rbb,wsb\na.jpg,1,0\nb.jpg,18,0\n": 0}
     for text, code in cases.items():
         counts.write_text(text, encoding="utf-8")
@@ -196,6 +229,24 @@ def test_the_guide_gives_the_deck_slide_numbers():
         assert re.search(rf"^## Module {n}\. .*\(slides {first}–{last},", guide, re.MULTILINE), (n, first, last)
 
 
+def test_the_guide_and_start_page_agree_with_the_decks():
+    decks = ROOT / "docs" / "presentations"
+    guide = (ROOT / "docs" / "workshop-setup.md").read_text(encoding="utf-8")
+    minutes = {data["id"]: data["minutes"] for data, _ in _deck_slides()}
+    for number, slide in ((1, "h2-lab-conduct"), (2, "h2-lab-spec"), (3, "h2-lab-build")):
+        assert re.search(rf"^### Exercise {number}: .*, {minutes[slide]} minutes\b", guide, re.MULTILINE), number
+    start = (decks / "index.html").read_text(encoding="utf-8")
+    for name in ("2-building-the-app", "3-training-the-model", "4-agent-harnesses"):
+        slides = len(re.findall(r'<section class="slide', (decks / f"{name}.html").read_text(encoding="utf-8")))
+        assert re.search(rf'href="{name}\.html">.*?· (\d+) slides', start)[1] == str(slides), name
+
+
+def test_files_copied_to_a_project_folder_have_no_relative_links():
+    for path in _load(PROJECT / "get_photos.py").COPIES:
+        if path.suffix == ".md":
+            assert not re.findall(r"\]\((?!https?:)[^)]+\)", path.read_text(encoding="utf-8")), path.name
+
+
 def test_every_local_link_in_the_decks_and_workshop_pages_works():
     pages = [*(ROOT / "docs" / "presentations").glob("*.html"), ROOT / "docs" / "workshop-setup.md",
              ROOT / "docs" / "workshop-project.md", *(ROOT / "docs" / "workshop-advanced").glob("*.md"),
@@ -219,4 +270,6 @@ def test_every_local_link_in_the_decks_and_workshop_pages_works():
                 slugs = {re.sub(r"[^\w\- ]", "", re.sub(r"\]\([^)]*\)", "", h).lower()).replace(" ", "-") for h in headings}
                 if anchor not in slugs:
                     broken.append(f"{page.name}: {link}")
+            elif anchor and path.suffix == ".html" and f'id="{anchor}"' not in path.read_text(encoding="utf-8"):
+                broken.append(f"{page.name}: {link}")
     assert not broken, "\n".join(broken)

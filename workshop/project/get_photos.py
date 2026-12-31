@@ -15,7 +15,9 @@ import shutil
 import sys
 import urllib.request
 import zipfile
-from concurrent.futures import ThreadPoolExecutor
+import zlib
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from http.client import HTTPException
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -24,6 +26,8 @@ ARCHIVE = "https://zenodo.org/api/records/20066074/files/datasets.zip/content"
 ARCHIVE_BYTES = 1_005_857_218
 MODEL = "https://www.kaggle.com/api/v1/models/kurtvalcorza/rice-pest-detector/onnx/rf-detr-m/3/download/model.onnx"
 MODEL_SHA256 = "07161f11d2bfc390510627ddff72a8436045b1f79cccd00682f19359fe5c660f"
+# What a lost connection or a damaged or changed archive can raise.
+PROBLEMS = (OSError, HTTPException, zipfile.BadZipFile, zlib.error, EOFError, KeyError)
 
 
 class RemoteFile(io.RawIOBase):
@@ -54,6 +58,8 @@ class RemoteFile(io.RawIOBase):
             if reply.status != 206:
                 raise OSError("the server did not send part of the file")
             data = reply.read()
+        if not 0 < len(data) <= len(buffer):
+            raise OSError("the server sent the wrong part of the file")
         buffer[: len(data)] = data
         self.at += len(data)
         return len(data)
@@ -71,13 +77,15 @@ def is_ready(path: Path, expected: str) -> bool:
 def save(path: Path, chunks, expected: str) -> None:
     """Write to a temporary name first, so a broken download never looks finished."""
     part = path.with_name(path.name + ".part")
-    with part.open("wb") as handle:
-        for chunk in chunks:
-            handle.write(chunk)
-    if sha256(part) != expected:
-        part.unlink()
-        raise OSError(f"{path.name} does not match its SHA-256; run this again")
-    part.replace(path)
+    try:
+        with part.open("wb") as handle:
+            for chunk in chunks:
+                handle.write(chunk)
+        if sha256(part) != expected:
+            raise OSError(f"{path.name} does not match its SHA-256; run this again")
+        part.replace(path)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def get_photos(folder: Path, rows: list[dict]) -> None:
@@ -107,12 +115,16 @@ def main() -> int:
     photos.mkdir(parents=True, exist_ok=True)
     with (HERE / "photos.csv").open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    try:
-        with ThreadPoolExecutor() as pool:
-            for job in (pool.submit(get_photos, photos, rows), pool.submit(get_model, folder / "model.onnx")):
+    failed = False
+    with ThreadPoolExecutor() as pool:
+        jobs = {pool.submit(get_photos, photos, rows): "photos", pool.submit(get_model, folder / "model.onnx"): "model"}
+        for job in as_completed(jobs):  # if one fails, say so at once and let the other finish
+            try:
                 job.result()
-    except (OSError, zipfile.BadZipFile) as error:
-        print(f"Stopped: {error}", file=sys.stderr)
+            except PROBLEMS as error:
+                failed = True
+                print(f"Could not get the {jobs[job]}: {error}. Run this again; finished files are kept.", file=sys.stderr)
+    if failed:
         return 1
     with (folder / "truth.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)

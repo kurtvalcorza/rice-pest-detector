@@ -8,6 +8,7 @@ from pathlib import Path
 
 CHECKS = [
     ("Rule 1: a score of 0.479 is not counted", [("RBB", 0.479)], {"RBB": 0, "WSB": 0, "reasons": []}),
+    ("Rule 3: a score of 0.639 asks for a review", [("RBB", 0.639)], {"RBB": 1, "WSB": 0, "reasons": ["low_confidence"]}),
     ("Rule 3: a score of exactly 0.64 needs no review", [("RBB", 0.64)], {"RBB": 1, "WSB": 0, "reasons": []}),
     ("Rule 3: an ignored detection never asks for a review", [("RBB", 0.9), ("WSB", 0.3)],
      {"RBB": 1, "WSB": 0, "reasons": []}),
