@@ -210,6 +210,8 @@ body.notes-sheet main, body.notes-sheet #notes-panel, body.notes-sheet .progress
 body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #notes-sheet { display: block; }
 .n-part { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-accent-muted); margin: 0.7em 0 0.15em; }
 #notes-panel p, #notes-sheet p { margin: 0 0 0.4em; }
+.series { font-family: var(--font-mono); font-size: var(--small-size); color: var(--color-text-subtle); max-width: none; }
+.series a { color: var(--color-accent-hover); text-decoration: underline; text-underline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -225,7 +227,7 @@ body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #n
     <p class="reveal d2 muted" style="max-width: 52ch;">How an AI coding agent, directed by one person, planned, built, tested and documented an on-device rice-pest counter for Android in two days, then extended it to three models. A teaching demonstration, not a tool for farmers.</p>
     <div class="reveal d3" style="display:flex; gap:.5em; flex-wrap:wrap;">
       <span class="pill">15–18 Oct 2026</span><span class="pill">Flutter + ONNX Runtime</span><span class="pill">RT-DETR · RF-DETR · D-FINE</span><span class="pill">Android</span>
-    </div>
+    </div><p class="series reveal d3">Deck 2 of 4 · <a href="index.html">Start page: all decks in order</a> · <a href="1-live-session.html">Previous: 1 The live session</a> · <a href="3-training-the-model.html">Next: 3 Training the model</a></p>
   </div>
   <div class="bottom-bar"><span>Demo app process</span><span>01</span></div>
   <aside class="notes"><p class="n-part">About this slide</p><p>This case study follows how one person directed an AI coding agent to plan, build, test and document an on-device rice-pest counter for Android over two days, 15–16 Oct 2026, and how it was extended on 17–18 Oct to download, switch and compare three published models. The app uses Flutter and ONNX Runtime; it began with an RT-DETR-r18vd model and now defaults to r50-v5 (RT-DETR-r50vd), with RF-DETR-M and D-FINE-L as alternatives. The app was first briefed as a tool for farmers; the project has since been scoped as a teaching demonstration, so the app is not made for farmers, is not official and has not been validated in the field.</p><p class="n-part">Presenting</p><p>Open the “Demo app (Android)” section of the repository’s <code>README.md</code> alongside the deck so people can check each claim. Ask the room: what would you need to decide before an agent writes any code?</p></aside>
@@ -496,7 +498,7 @@ body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #n
           <li>A model download pinned to a SHA-256, or a copy from USB or LAN. With no model installed, the app says so and does not count.</li>
         </ul>
       </div>
-      <img class="shot reveal d3" src="demo-app-process-assets/app-preview_processed.png" alt="App home screen in preview mode: notice that counts come from a test model, buttons to take or choose a photo, empty history">
+      <img class="shot reveal d3" src="2-building-the-app-assets/app-preview_processed.png" alt="App home screen in preview mode: notice that counts come from a test model, buttons to take or choose a photo, empty history">
     </div>
   </div>
   <div class="bottom-bar"><span>Demo app process</span><span>15</span></div>
@@ -592,7 +594,7 @@ body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #n
           <li>Its own notice: “counts have not been validated in the field”.</li>
         </ul>
       </div>
-      <img class="shot reveal d3" src="demo-app-process-assets/app-demo_processed.png" alt="App home screen in demo mode with a notice about real model weights and one entry in past counts">
+      <img class="shot reveal d3" src="2-building-the-app-assets/app-demo_processed.png" alt="App home screen in demo mode with a notice about real model weights and one entry in past counts">
     </div>
   </div>
   <div class="bottom-bar"><span>Demo app process</span><span>20</span></div>
@@ -800,7 +802,7 @@ body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #n
       <li><b>Bugs hide in libraries and tooling:</b> Pillow's pass order, EXIF handling, the Impeller hang, the export trace.</li>
       <li><b>Say what isn't done.</b> Preview and demo notices, release gates, an AI Use Disclosure.</li>
     </ul>
-    <p class="reveal d3 accent mono small">Repository: rice-pest-detector · README.md has the full write-up</p>
+    <p class="reveal d3 accent mono small">Repository: rice-pest-detector · README.md has the full write-up</p><p class="series reveal d3">Deck 2 of 4 · <a href="index.html">Start page: all decks in order</a> · <a href="3-training-the-model.html">Next: 3 Training the model</a></p>
   </div>
   <div class="bottom-bar"><span>Demo app process</span><span>31</span></div>
   <aside class="notes"><p class="n-part">About this slide</p><p>Five lessons. You make the calls: the agent offered options with a recommendation, and the owner decided users, scope, wording and risk. Spec and plan first: the model’s limits were in the plan before any code was written. Tests are the stop condition: golden fixtures turned “looks right” into “matches byte for byte”. Bugs hide in libraries and tooling: Pillow’s pass order, EXIF handling, the Impeller hang, the export trace. Say what is not done, with preview and demo notices, release gates and an AI Use Disclosure. <code>README.md</code> in the rice-pest-detector repository has the full write-up.</p><p class="n-part">Presenting</p><p>Ask each person which lesson they would apply first in their own work. Try: take one decision from slide 4 and ask your agent to put it to you as a multiple-choice question.</p></aside>
