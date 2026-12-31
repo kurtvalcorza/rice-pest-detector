@@ -699,6 +699,7 @@ This repository was built with substantial help from an AI coding assistant (Cla
 | `NOTICE` | Third-party notices |
 | `docs/inference-contract.md` | The pre- and post-processing contract |
 | `docs/evaluation-record.md` | Data-prep checks, runs, review fixes, results |
+| `docs/related-literature.md` | Related published work, and a review of this project's method against it |
 | `docs/decisions.md` | Dated owner decisions about the repository, the app and the published models |
 | `app/lib/inference/contract.dart` | The app's copy of the contract constants |
 | `SECURITY.md` | How to report a vulnerability, and what is in scope |
