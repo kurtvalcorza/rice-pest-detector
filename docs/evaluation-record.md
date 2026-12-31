@@ -732,7 +732,7 @@ Out-of-fold count accuracy, 253 validation photos from 45 capture sessions. A mo
 | Rice black bug | **0.395** (0.390, 0.387, 0.408) | 0.363 (0.363, 0.364, 0.362) | 0.920 |
 | White stemborer | 0.907 (0.902, 0.915, 0.905) | 0.921 (0.905, 0.923, 0.937) | 0.960 |
 
-The kept epochs come early (1 to 3 of 40), but that is not the cause: no epoch of any of the six runs passes 0.61 for rice black bug. The mAP50 of the rice black bug sex classes is also far below the 0.70 mark for showing sexes: on average 0.276 (female) and 0.138 (male) for r50-v5.
+The kept epochs come early (1 to 3 of 40), but that is not the cause: no epoch of any of the six runs passes 0.61 for rice black bug. The mAP50 of the rice black bug sex classes is also far below the 0.70 mark for showing sexes: on average 0.276 (female) and 0.138 (male) for r50-v5. White stemborer male, at 0.676, is just below the mark too; white stemborer female is at 0.820.
 
 *Looked at after the result, so it decides nothing:* most of the errors come from one capture session, `ses0058`. Its 19 photos hold nearly half of the matched rice black bugs, all labelled female, and the models call 96% to 100% of them male. The single photo in `ses0059` shows the same pattern. Without those two sessions, r50-v5 is right for about 0.76, still below 0.88. There are two possible explanations, and these runs cannot separate them: the models read the look of the session rather than the insect (the two largest rice black bug sessions in training are 89% and 100% male), or the sex labels of those two sessions are wrong. A pest expert has to look at them. The species counts, which are all the app shows, do not use the sex classes. The figures are in `docs/split-v2-runs/sex-check.json`.
 

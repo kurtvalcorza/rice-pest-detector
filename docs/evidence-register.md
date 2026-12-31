@@ -6,7 +6,7 @@ This register records how well the project's claims about its data and its three
 
 This register is exploratory. It changes no pre-registered gate, rule or threshold; those stay in [evaluation-record.md](evaluation-record.md). No entry uses the locked test split as evidence. Three entries describe it: J6 rests on the test record of the look already taken (`runs/run-r50v5/test_metrics.json`), J7 on what the documents say about the looks, and J1 counts how many test **file names** share a capture session with training files (the split's structure, not its labels). This register read no test image or test annotation itself. J3 cites the label audit, which did: it ran the three models on the 252 test images and compared them with the test labels, computing no metric. The test-look ledger lists that run as its sixth look (owner, 2026-12-19).
 
-All three published models were trained and selected on **split v1** (`manifest_sha256` `d505f2d6…`, frozen in `notebooks/split-v1/`), which let capture sessions cross splits. Split v2 fixed that; six unpublished models have since been trained on it, to measure J1 and J5 ([evaluation-record.md](evaluation-record.md), "Split v2 results").
+All three published models were trained and selected on **split v1** (`manifest_sha256` `d505f2d6…`, frozen in `notebooks/split-v1/`), which let capture sessions cross splits. Split v2 fixed that; six unpublished models have since been trained on it, to measure J1, J2 and J5 ([evaluation-record.md](evaluation-record.md), "Split v2 results").
 
 ## Summary
 
@@ -26,6 +26,8 @@ All three published models were trained and selected on **split v1** (`manifest_
 | J12 | The figures in the app's Settings describe the shipped model at its threshold | 2 | none needed | — | holds, with a one-photo note |
 
 ## Conjectures
+
+Entries that have been settled stay here with their outcome filled in, so that the evidence and the prediction can still be read. The Closed table below lists the results.
 
 ### J1. The v1 figures are optimistic because of shared capture sessions
 
@@ -157,4 +159,4 @@ Claims were listed from the README, model cards, evaluation record, decision log
 2. Cite the aggregate record behind it, and say what that record does not show.
 3. Have a reader who did not write the entry recompute its figures from the cited record, and say here who did.
 4. Never use the locked test split as evidence, and never change a gate or threshold from an entry.
-5. Write the prediction before the deciding test runs. When it has run, fill in the outcome and move the entry to Closed, whichever way it went.
+5. Write the prediction before the deciding test runs. When it has run, fill in the outcome and add a line to Closed, whichever way it went.
