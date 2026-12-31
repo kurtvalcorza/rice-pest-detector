@@ -187,7 +187,7 @@ def test_every_variant_records_its_revision_and_colab_notebooks_build_unchanged(
     # YOLOX weights are a GitHub release file, so the revision is a tag; the file is pinned by its SHA-256 instead
     # (tests/test_yolox.py: a file with another checksum is not used).
     adapter = bn.YOLOX_FROZEN.read_text(encoding="utf-8")
-    assert re.search(r'^WEIGHTS_SHA256 = "[0-9a-f]{64}"$', adapter, re.M)
+    assert re.search(r'^WEIGHTS_SHA256 = "[0-9a-f]{64}"$', adapter, re.MULTILINE)
     assert all(f'"{v["revision"]}"' in adapter for v in bn.YOLOX_VARIANTS.values())
     for variant in bn.COLAB_VARIANTS:
         target = bn.committed_path(variant)
