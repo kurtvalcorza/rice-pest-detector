@@ -1,0 +1,42 @@
+{
+ "variant": "yolox-l-split2-seed20261229",
+ "platform": "runpod",
+ "code_commit": null,
+ "source": {
+  "declared": "7cb238379513422a737dad19d6aa48bdba198bf1eea260e3751729cc4fcb5289",
+  "observed": "7cb238379513422a737dad19d6aa48bdba198bf1eea260e3751729cc4fcb5289",
+  "match": true
+ },
+ "errors_in_executed_notebook": 0,
+ "lock": {
+  "declared": "117629e57066241ebfba7b89ea8cd0a12ad9a9ba9f463ee411833a96d1ab6caa",
+  "observed": "117629e57066241ebfba7b89ea8cd0a12ad9a9ba9f463ee411833a96d1ab6caa",
+  "match": true
+ },
+ "gpu": "NVIDIA RTX A5000",
+ "artifacts": {
+  "best.pt": "match",
+  "model.onnx": "match"
+ },
+ "split_v2_check": [],
+ "sessions": [
+  {
+   "variant": "yolox-l-split2-seed20261229",
+   "seed": 20261229,
+   "started_utc": "20270101T042726Z",
+   "gpu": "NVIDIA RTX A5000",
+   "first_epoch": 0
+  }
+ ],
+ "recomputed_equal": true,
+ "reload_check": [],
+ "seed": 20261229,
+ "val_detections_sha256": "062f4bbf207c9b663b43fcc5d1834fd11e28154552efdfbf8403b56984c1a51d",
+ "figures": "withheld until all three YOLOX-L runs are verified (tools/compare_yolox.py)",
+ "comparisons": [],
+ "local_onnx_check": "SKIPPED (no images)",
+ "onnx_problems": [],
+ "training_seconds": 9160.8,
+ "verdict": "VERIFIED-REMOTE",
+ "findings": []
+}
