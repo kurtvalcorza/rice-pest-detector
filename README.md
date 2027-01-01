@@ -129,7 +129,7 @@ Full figures and provenance: [docs/evaluation-record.md](docs/evaluation-record.
 
 A family is an original photo and its augmented variants. Families stay together in one split, and so do photos taken one after another in a capture session (read from the filenames). Train keeps every variant; validation and test keep one image per family.
 
-The published models were trained and evaluated on **split version 1** (4,948 / 253 / 252 images), which did not group capture sessions and let consecutive shots of the same tray sit on both sides. Their validation and test figures are therefore within-session results; see "Split v2" in [docs/evaluation-record.md](docs/evaluation-record.md). The r50-v5 and RF-DETR-M recipes were later trained again on split v2, to measure them on new sessions; those six models are not published. The committed notebooks still build from split v1, frozen in `notebooks/split-v1/`.
+The published models were trained and evaluated on **split version 1** (4,948 / 253 / 252 images), which did not group capture sessions and let consecutive shots of the same tray sit on both sides. Their validation and test figures are therefore within-session results; see "Split v2" in [docs/evaluation-record.md](docs/evaluation-record.md). The r50-v5, RF-DETR-M and YOLOX-L recipes were later trained on split v2, to measure them on new sessions; those nine models are not published. The committed notebooks still build from split v1, frozen in `notebooks/split-v1/`.
 
 **Changes made to the published dataset** (full list in [data/README.md](data/README.md)):
 

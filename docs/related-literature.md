@@ -9,7 +9,7 @@ This page does two things. [Part 1](#part-1-related-work) sets the project besid
 **In short:**
 
 - **Supported (5 of 12 choices, some only in part):** splitting photos by capture session, judging models by their counts, choosing the counting threshold on photos it is not scored on, three random starts per model, and intervals grouped by session. Three starts can show only large gaps. We found no published basis for our count rule (each species within 10%, or within 1 insect below 10).
-- **Mixed (4 choices):** RT-DETR as the demo model, one small image with no tiles, female and male classes, and the "please review" flag. We trained one YOLO-type model, YOLOX-L, with the same recipe, and RT-DETR counted better. We have not tried other YOLO models or training methods, so we cannot say RT-DETR was the best choice.
+- **Mixed (4 choices):** RT-DETR as the demo model, one small image with no tiles, female and male classes, and the "please review" flag. We trained one YOLO-type model, YOLOX-L, with the same recipe, and RT-DETR (r50-v5) counted better on these photos. We have not tried other YOLO models or training methods, so we cannot say RT-DETR was the best choice.
 - **Weaker than the better studies:** labels no expert has checked, no count test on an Android phone, and no field test. Two supported choices also have a weaker side: our published figures rest on split v1, which does not keep sessions apart, and the training checkpoint is chosen on the validation photos it is scored on.
 - This page changes no rule, gate, threshold or pass mark. Part 2 was written before any result of the [split v2 runs](evaluation-record.md#split-v2-runs-fixed-2026-12-29-validation-only) was read, so those results did not shape it.
 
@@ -132,7 +132,7 @@ Random starts are also not the largest source of variation. Changing which data 
 
 ### 6. RT-DETR as the demo model
 
-**Mixed.** Nothing we found shows that RT-DETR counts insects better than a YOLO model, and its own authors report the weakness on small objects [[12]](#ref-12) [[13]](#ref-13). The choice was made by comparing three models, which are all transformer detectors. A YOLO-type model, YOLOX-L, was trained later on split v2 with the same recipe. It counted 69.7% of the validation photos exactly right, and RT-DETR 77.7% ([evaluation record](evaluation-record.md#yolox-l-results-2027-01-01-validation-only)). That supports the choice, but the recipe had been set for RT-DETR. **We have not tried a newer YOLO model, or YOLOX with its authors' own training method,** so we cannot say whether one would do better.
+**Mixed.** Nothing we found shows that RT-DETR counts insects better than a YOLO model, and its own authors report the weakness on small objects [[12]](#ref-12) [[13]](#ref-13). The choice was made by comparing three models, which are all transformer detectors. A YOLO-type model, YOLOX-L, was trained later on split v2 with the same recipe (added on 2027-01-01, after this page was first written). It counted 69.7% of the validation photos within tolerance, and RT-DETR (r50-v5) 77.7% ([evaluation record](evaluation-record.md#yolox-l-results-2027-01-01-validation-only)). That supports the choice, but the recipe had been set for RT-DETR. **We have not tried a newer YOLO model, or YOLOX with its authors' own training method,** so we cannot say whether one would do better.
 
 ### 7. One small square image, no tiles
 
@@ -181,7 +181,7 @@ These are suggestions, in the order we would do them. None is a commitment, and 
 2. **Have two people count the same set of trays.** This would show how closely people agree, and give the ±10% band something to stand on.
 3. **Count the app's saved example photos on an Android phone** and compare them with the PC, as J10 plans. No test photo is needed.
 4. **Run a small field test:** phone photos of trays from traps and dates not used in training, with the insects also counted by hand. Report bias, and how often the count falls in the right class, as Monici et al. do.
-5. **Train one YOLO model on split v2,** with the same three starts and rules, to fill the gap in choice 6. **Done on 2027-01-01:** RT-DETR counted better than YOLOX-L ([evaluation record](evaluation-record.md#yolox-l-results-2027-01-01-validation-only)).
+5. **Train one YOLO model on split v2,** with the same three starts and rules, to fill the gap in choice 6. **Done on 2027-01-01:** RT-DETR (r50-v5) counted better than YOLOX-L on these photos ([evaluation record](evaluation-record.md#yolox-l-results-2027-01-01-validation-only)).
 6. **Fit the review flag for each species,** as J9 plans.
 7. **Compare a whole phone photo with a tiled one,** judged by count error and time on the phone.
 

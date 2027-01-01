@@ -826,7 +826,7 @@ Two further readings are reported and decide nothing: the threshold 0.48, which 
 
 ### YOLOX-L results (2027-01-01): validation only
 
-**r50-v5 counts better on these photos.** YOLOX-L counts 69.7% of the validation photos exactly right and r50-v5 77.7%, each a mean of three runs. The difference is -8.0 points, with a 95% interval from -13.2 to -2.9. All of it is below 0, so by the table above r50-v5 counts better. The demo model stays.
+**r50-v5 counts better on these photos.** YOLOX-L counts 69.7% of the validation photos within tolerance and r50-v5 77.7%, each a mean of three runs. Within tolerance means that both species are within 1 insect when the true count is below 10, or within 10% otherwise. The difference is -8.0 points, with a 95% interval from -13.2 to -2.9. All of it is below 0, so by the table above r50-v5 counts better. The demo model stays.
 
 | Seed | r50-v5 | YOLOX-L | YOLOX-L's thresholds over the five folds |
 | :-- | --: | --: | :-- |
