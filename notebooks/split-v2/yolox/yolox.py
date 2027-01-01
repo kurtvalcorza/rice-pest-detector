@@ -188,6 +188,9 @@ class Head(nn.Module):
     def loss(self, outputs, labels):
         """`labels`: for each photo, (class ids, boxes as cx, cy, w, h in input pixels)."""
         boxes, obj, cls, centres, strides = outputs
+        if not all(torch.isfinite(t).all() for t in (boxes, obj, cls)):
+            # Assignment would crash on some of these and ignore others. The training loop skips and counts this step.
+            return boxes.new_tensor(float("nan"))
         num_fg, fg_masks, cls_targets, reg_targets = 0, [], [], []
         for i, (classes, gt) in enumerate(labels):
             if len(classes) == 0:

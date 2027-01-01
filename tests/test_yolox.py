@@ -115,6 +115,15 @@ def test_a_broken_network_stops_the_run_instead_of_finding_no_insects(bad):
         model(pixel_values=torch.rand(1, 3, SIZE, SIZE))
 
 
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+@pytest.mark.parametrize("layer", ["cls_preds", "obj_preds", "reg_preds"])
+def test_any_output_that_is_not_finite_makes_the_loss_not_finite(layer, bad):
+    model = yolox.new_model(TINY).train()
+    getattr(model.head, layer)[0].register_forward_hook(lambda module, args, out: torch.full_like(out, bad))
+    target = {"class_labels": torch.tensor([1]), "boxes": torch.tensor([[0.5, 0.5, 0.4, 0.4]])}
+    assert not torch.isfinite(model(pixel_values=torch.rand(1, 3, SIZE, SIZE), labels=[target]).loss)
+
+
 def test_evaluation_refuses_a_batch():
     with pytest.raises(ValueError, match="one photo"):
         yolox.new_model(TINY).eval()(pixel_values=torch.zeros(2, 3, SIZE, SIZE))
@@ -253,6 +262,28 @@ def test_the_shared_training_loop_trains_saves_and_reloads_it(trained):
     assert all(r["skipped_updates"] == r["nonfinite_loss_steps"] == 0 for r in rows)
     model, meta = yolox.load_trained(best, TINY, "none")
     assert not model.training and meta["epoch"] == json.loads((folder / "best.json").read_text())["epoch"]
+
+
+def test_one_broken_step_is_skipped_and_counted_and_training_goes_on(dataset, tmp_path, monkeypatch):
+    root, manifest, coco = dataset
+    (tmp_path / "annotations_val.json").write_text(json.dumps(coco))
+
+    def build(cfg):
+        model, calls = yolox.build_model(cfg), []
+
+        def break_the_second_call(module, args, out):
+            calls.append(1)
+            return torch.full_like(out, float("nan")) if len(calls) == 2 else out
+
+        model.head.obj_preds[0].register_forward_hook(break_the_second_call)
+        return model
+
+    monkeypatch.setattr(train, "build_model", build)
+    cfg = train.TrainConfig(base_model=TINY, revision="none", epochs=1, batch_size=2, fp16=False, num_workers=0,
+                            input_size=SIZE)
+    train.fit(cfg, manifest, root, tmp_path)
+    row = train.read_history(tmp_path / "history.jsonl")[0]
+    assert (row["nonfinite_loss_steps"], row["updates"]) == (1, 2)
 
 
 def test_the_onnx_file_keeps_the_same_detections(trained, dataset, tmp_path):
