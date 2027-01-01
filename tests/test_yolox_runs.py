@@ -49,7 +49,7 @@ def test_the_notebooks_differ_from_the_six_runs_only_in_the_model_and_the_wordin
     for name, v in bn.YOLOX_VARIANTS.items():
         ours, r50 = _cells(name), _cells(f"r50v5-split2-seed{v['seed']}")
         text = {"intro", "seed-run", "problem", "fit-text", "interpret", "references"}
-        same = [k for k in r50 if k not in text | {"paths", "drive", "carried", "seed-driver"} and not k.startswith("module-")]
+        same = [k for k in r50 if k not in text | {"paths", "drive", "carried", "seed-driver", "lock"} and not k.startswith("module-")]
         assert ours.keys() - r50.keys() == {"module-13"} and all(ours[k] == r50[k] for k in same)
         assert ours["drive"].replace("run-yolox-l-split2", "run-r50v5-split2") == r50["drive"]
         files = lambda cells: {s.split("\n", 1)[0]: s for k, s in cells.items() if k.startswith("module-")}

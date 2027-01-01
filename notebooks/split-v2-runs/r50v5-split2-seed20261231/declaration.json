@@ -16,20 +16,20 @@
   "notebooks/split-v2/rice_pest_detector/train.py": "c1331d7351a1f42efa8472e98974cad35f418020185ca945427cb8ad35174b32",
   "notebooks/split-v2/tools/export_onnx.py": "590d498fdcd1e4c3238b2f4cee9c47f258d2a204b1708acec96a5b9408504785",
   "tools/kaggle_driver.py": "340e5fb8978880ace979eb1ae8e09f5e27497eb2cd31a92d0875570cf40eb937",
-  "notebooks/kaggle/requirements-kaggle.lock.txt": "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee",
+  "notebooks/finished-runs/packages.lock": "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee",
   "data/annotations_train.json": "4643fef5471ff025dc71c4ca0d189591986584b8a5d4172279491b82e2f0d683",
   "data/annotations_val.json": "d7902ec8f00de35978e816fe03d132a283260a2e513a578442b741c13e3c4929",
   "data/split_manifest.json": "c890737e260ad22f2ad96d6050273a7708e2c55b315a567d0650f391b1947cb3"
  },
  "lock": {
-  "path": "notebooks/kaggle/requirements-kaggle.lock.txt",
+  "path": "notebooks/finished-runs/packages.lock",
   "sha256": "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee",
   "uv": "0.12.15",
   "python": "3.12.12",
   "platform": "x86_64-manylinux_2_28"
  },
  "generator": {
-  "tools/build_notebook.py": "59f123cfb7c7b3bafc4b1d2c9dc4b0043cd73d84",
+  "tools/build_notebook.py": "9b35679cf52cdb9b7d1c4fee56a1bc19d0db3716",
   "tools/kaggle_cells.py": "62d7ae63320e88713f835d9a364bb35ce0385f75",
   "tools/colab_cells.py": "446b197c0044022e34e4ea73a653d2cef79474c7"
  },

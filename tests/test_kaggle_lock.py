@@ -1,16 +1,20 @@
 """The Kaggle editions' hash lock: format, pins and an import-map audit (spec 010, FR-028, FR-030)."""
 
 import ast
+import hashlib
 import re
 import sys
 from pathlib import Path
 
 import pytest
 
+from tools import build_notebook as bn
+
 ROOT = Path(__file__).resolve().parents[1]
 KAGGLE = ROOT / "notebooks" / "kaggle"
 LOCK = KAGGLE / "requirements-kaggle.lock.txt"
-PINS = {"torch": "2.14.1", "transformers": "5.20.1", "numpy": "2.5.4", "pillow": "13.0.0", "pycocotools": "2.0.11",
+FINISHED = ROOT / "notebooks" / "finished-runs" / "packages.lock"
+PINS = {"torch": "2.14.1", "transformers": "5.25.0", "numpy": "2.5.4", "pillow": "13.0.0", "pycocotools": "2.0.11",
         "scipy": "1.18.1", "onnx": "1.23.2", "onnxruntime": "1.31.0"}
 # import name -> distribution name, where they differ
 DIST_OF = {"PIL": "pillow", "yaml": "pyyaml", "google": "protobuf"}
@@ -21,8 +25,8 @@ BACKENDS = {"torch": "torch", "scipy": "scipy", "vision": "pillow", "accelerate"
 OPTIONAL_REASON = {"accelerate": "only for multi-process loss reduction; one GPU and one process are used"}
 
 
-def _locked() -> dict[str, str]:
-    text = LOCK.read_text(encoding="utf-8")
+def _locked(lock: Path = LOCK) -> dict[str, str]:
+    text = lock.read_text(encoding="utf-8")
     return {m.group(1).lower(): m.group(2) for m in re.finditer(r"^([A-Za-z0-9_.-]+)==(\S+)", text, re.MULTILINE)}
 
 
@@ -51,6 +55,23 @@ def test_principal_pins():
     inputs = (KAGGLE / "requirements-kaggle.in").read_text(encoding="utf-8")
     for name, version in PINS.items():
         assert f"{name}=={version}" in inputs
+
+
+def test_the_finished_runs_keep_the_list_they_installed():
+    assert hashlib.sha256(FINISHED.read_bytes()).hexdigest() == (
+        "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee")
+    for variant in (*bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS, *bn.SPLIT2_VARIANTS):
+        assert bn.lock_path(bn.is_yolox(variant)) == FINISHED, variant
+    for variant in bn.YOLOX_VARIANTS:
+        assert bn.lock_path(bn.is_yolox(variant)) == LOCK, variant
+
+
+def test_the_new_list_changes_only_the_packages_the_record_names():
+    old, new = _locked(FINISHED), _locked()
+    changed = {name: (old.get(name), new.get(name)) for name in old.keys() | new.keys() if old.get(name) != new.get(name)}
+    assert changed == {"transformers": ("5.20.1", "5.25.0"), "filelock": ("4.2.4", "4.3.0"),
+                       "huggingface-hub": ("2.2.0", "2.9.0"), "hf-xet": ("1.7.0", "1.8.2"),
+                       "kernels": (None, "0.19.3"), "tomlkit": (None, "0.15.3")}
 
 
 def _imports(path: Path) -> set[str]:

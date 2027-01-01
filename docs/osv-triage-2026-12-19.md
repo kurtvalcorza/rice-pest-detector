@@ -1,5 +1,7 @@
 # osv-scanner triage (2026-12-19)
 
+> **Update, 2027-01-01.** The package list for new runs now has filelock 4.3.0 and transformers 5.25.0. The list scanned below is kept as `notebooks/finished-runs/packages.lock`, because the finished runs' notebooks install it, so the verdicts below still apply to those notebooks.
+
 This note checks whether the known vulnerabilities that osv-scanner reports for this repository's lock files are reachable from its code. It does not change any version.
 
 ## The scan

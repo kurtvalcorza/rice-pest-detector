@@ -4,6 +4,7 @@ app/test/fixtures/*.json text eol=lf
 *.sh text eol=lf
 notebooks/kaggle/*.txt text eol=lf
 notebooks/kaggle/*.in text eol=lf
+notebooks/finished-runs/*.lock text eol=lf
 notebooks/kaggle/*/*.json text eol=lf
 notebooks/kaggle/seed-runs/*/*.json text eol=lf
 notebooks/split-v2-runs/*/*.json text eol=lf
