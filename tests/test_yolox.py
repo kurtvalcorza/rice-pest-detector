@@ -106,6 +106,15 @@ def test_a_cell_wanted_by_two_insects_answers_for_the_better_match():
     assert (matched[inside_both] == 1).all() and torch.allclose(ious[matched == 1], torch.ones(()))
 
 
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_a_broken_network_stops_the_run_instead_of_finding_no_insects(bad):
+    model = yolox.new_model(TINY).eval()
+    norm = next(m for m in model.modules() if isinstance(m, torch.nn.BatchNorm2d))
+    norm.running_mean[0] = bad  # as one overflow in a training step would leave it
+    with torch.no_grad(), pytest.raises(FloatingPointError, match="not finite"):
+        model(pixel_values=torch.rand(1, 3, SIZE, SIZE))
+
+
 def test_evaluation_refuses_a_batch():
     with pytest.raises(ValueError, match="one photo"):
         yolox.new_model(TINY).eval()(pixel_values=torch.zeros(2, 3, SIZE, SIZE))

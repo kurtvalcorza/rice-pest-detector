@@ -295,6 +295,9 @@ class YoloxDetector(nn.Module):
         if not torch.jit.is_tracing() and boxes.shape[0] != 1:
             raise ValueError("evaluation takes one photo at a time")
         boxes, scores = boxes[0], obj[0].sigmoid() * cls[0].sigmoid()
+        if not torch.jit.is_tracing() and not (torch.isfinite(boxes).all() and torch.isfinite(scores).all()):
+            # Duplicate removal would drop these boxes, and a broken network would look like a photo without insects.
+            raise FloatingPointError("the network gave scores or boxes that are not finite numbers")
         best, label = scores.max(1)
         _, order = torch.topk(best, min(CANDIDATES, int(best.shape[0])))
         boxes, scores, best, label = boxes[order], scores[order], best[order], label[order]

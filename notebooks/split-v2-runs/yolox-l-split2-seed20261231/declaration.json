@@ -1,7 +1,7 @@
 {
  "variant": "yolox-l-split2-seed20261231",
- "notebook_sha256": "3b4c041a747284eaff4527560743d157a477c977144b263e7ade74db3d340d46",
- "cell_sources_sha256": "83b3cb93c49838fef56280bf4bcc0b6f2fc0b1a18f51387c7047b82a294d141f",
+ "notebook_sha256": "71c51db13cb7e38772182078842db76489ce92c706c813ca82da086cb6824b7b",
+ "cell_sources_sha256": "e8779b28aa4f6fa36e4dd996defb9c6c9a0d85a6cce99c499935b98e7f69d848",
  "embedded": {
   "notebooks/split-v2/rice_pest_detector/__init__.py": "ad2a8e84b83c9043fe992aed2daeedf5b7a55c3552d3573fb328c70e15a73f2b",
   "notebooks/split-v2/rice_pest_detector/dedup.py": "618ae02dbca94cc39bb33f67ef9ba56465d00249b469a9a4a1bae2ec0824f2bb",
@@ -14,7 +14,7 @@
   "notebooks/split-v2/rice_pest_detector/sessions.py": "0cbe171fd1fff3aed8c94990da4a629594c6e46ee735447a81bbb12b19c1b849",
   "notebooks/split-v2/rice_pest_detector/split.py": "774335817a4df59d6f671c04d155356edb23e4544c5002cb470efdfde59bd692",
   "notebooks/split-v2/rice_pest_detector/train.py": "c1331d7351a1f42efa8472e98974cad35f418020185ca945427cb8ad35174b32",
-  "notebooks/split-v2/yolox/yolox.py": "471cf89da7b03f4e33c696dab7012f05afa0342ca0420f062bd2230ba378d9ec",
+  "notebooks/split-v2/yolox/yolox.py": "c13ba01daa202386126fbb42c8dd681c2c7a0f3699ce1a000024fc3e9f5d4270",
   "notebooks/split-v2/tools/export_onnx.py": "590d498fdcd1e4c3238b2f4cee9c47f258d2a204b1708acec96a5b9408504785",
   "tools/kaggle_driver.py": "340e5fb8978880ace979eb1ae8e09f5e27497eb2cd31a92d0875570cf40eb937",
   "notebooks/kaggle/requirements-kaggle.lock.txt": "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee",
