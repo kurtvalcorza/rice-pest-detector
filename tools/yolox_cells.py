@@ -35,7 +35,10 @@ RUNTIME_SOURCE = _swap(
     ("if 'T4' not in GPUS[0]:", "if 'RTX A5000' not in GPUS[0]:"),
     ("not a T4. Choose Runtime > Change runtime type > T4 GPU, then Run all.",
      "not an RTX A5000. All three runs use the same kind of GPU."),
-    ("('/tmp', '/content')", f"('/tmp', '{STORAGE}')"),
+    ("for _folder in ('/tmp', '/content'):", f"""\
+if not os.path.ismount('{STORAGE}'):  # without it, everything would be lost when the machine is deleted
+    raise RuntimeError('No storage is attached at {STORAGE}. Rent a machine with storage there, then run all cells.')
+for _folder in ('/tmp', '{STORAGE}'):"""),
 )
 
 
@@ -51,10 +54,7 @@ def drive(ed: dict) -> str:
 if not os.path.isdir('/content/drive/MyDrive'):  # a headless run mounts Drive first
     from google.colab import drive
     drive.mount('/content/drive')
-""", f"""\
-if not os.path.ismount('{STORAGE}'):  # without it, everything would be lost when the machine is deleted
-    raise RuntimeError('No storage is attached at {STORAGE}. Rent a machine with storage there, then run all cells.')
-"""),
+""", ""),
                  ("# Drive uploads in the background, so a listed file can be absent or cut short: every hash is checked.",
                   "# A session can end in the middle of a copy, so a file can be absent or cut short: every hash is checked."),
                  (cc.SAVED_TO, f"{SAVE_ROOT}/split-v2-runs"),
@@ -104,16 +104,16 @@ def intro(ed: dict) -> str:
     return _swap(cc.intro(ed),
                  ("(Colab T4)", "(Runpod, RTX A5000)"),
                  ("your own Colab compute units", "your own Runpod credit"),
-                 ("one T4 GPU, Internet", "one RTX A5000 GPU, Internet"),
+                 ("one T4 GPU, Internet)", f"one RTX A5000 GPU, Internet, storage attached at `{STORAGE}`)"),
                  ("2. Mounts Google Drive and opens a folder for this attempt,",
-                  f"2. Checks that storage is attached at `{STORAGE}` and opens a folder there for this attempt,"),
+                  f"2. Opens a folder on `{STORAGE}` for this attempt,"),
                  ("without touching Colab's preinstalled", "without touching the machine's preinstalled"),
                  ("archive from Drive if a matching", f"archive from `{SAVE_ROOT}` if a matching"),
                  ("is copied to Drive every", f"is copied to `{STORAGE}` every"),
                  ("8. Copies the outputs to Drive.", f"8. Copies the outputs to `{STORAGE}`."),
                  ("- Runtime: **T4 GPU**. Start from a new session and choose **Run all** once.",
-                  (f"- Machine: a Runpod Pod with one **RTX A5000**, an NVIDIA driver for CUDA 13.0 or later, and at least "
-                   f"20 GB of storage at `{STORAGE}`. Run all cells once, from a new session. Runpod charges for the "
+                  (f"- Machine: a Runpod Pod with one **RTX A5000**, an NVIDIA driver for CUDA 13.0 or later, a 50 GB "
+                   f"container disk and at least 20 GB of storage at `{STORAGE}`. Run all cells once, from a new session. Runpod charges for the "
                    "machine until you delete it, and for the storage until you delete that too.")),
                  ("- If the session ends early, make sure it is closed, then choose **Run all** in a new one.",
                   ("- If the session ends early, make sure it is closed, then run all cells in a new one with the same "

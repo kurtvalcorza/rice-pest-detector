@@ -89,10 +89,13 @@ def test_float32_is_computed_as_on_the_t4_of_the_other_runs():
 
 
 def test_the_notebook_stops_without_attached_storage(tmp_path):
-    scope = {"GPUS": ["NVIDIA RTX A5000"], "os": os, "json": json}
-    source = _cells(FIRST)["drive"].replace("'/workspace", f"'{tmp_path.as_posix()}/workspace")
-    with pytest.raises(RuntimeError, match="No storage is attached"):
-        exec(source, scope)  # noqa: S102  (the notebook's own cell)
+    runtime = _cells(FIRST)["runtime"].replace("'/workspace'", f"'{tmp_path.as_posix()}/workspace'")
+    check = runtime[runtime.index("if not os.path.ismount("):]  # after the GPU and network checks
+    assert check.index("raise RuntimeError") < check.index("disk_usage")
+    for make in (lambda: None, (tmp_path / "workspace").mkdir):  # no folder, then a folder without storage
+        make()
+        with pytest.raises(RuntimeError, match="No storage is attached"):
+            exec(check, {"os": os, "shutil": shutil})  # noqa: S102  (the notebook's own cell)
 
 
 def test_the_outputs_are_copied_to_the_storage_and_a_failed_copy_does_not_stop_the_run(tmp_path, capsys, monkeypatch):
@@ -119,9 +122,8 @@ def _full_precision(session):
 
 
 @pytest.mark.torch
-def test_the_notebook_trains_continues_and_exports_a_tiny_yolox(photos, tmp_path, monkeypatch):  # noqa: F811
+def test_the_notebook_trains_continues_and_exports_a_tiny_yolox(photos, tmp_path):  # noqa: F811
     pytest.importorskip("transformers")
-    monkeypatch.setattr(os.path, "ismount", os.path.isdir)  # a folder stands in for the attached storage
     cells = _cells(FIRST)
     whole = _full_precision(resume._session(cells, tmp_path / "whole", photos, *TINY))
     assert "resumed at epoch" not in resume._train(tmp_path / "whole", whole)
