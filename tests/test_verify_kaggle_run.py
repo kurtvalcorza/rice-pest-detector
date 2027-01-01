@@ -127,7 +127,7 @@ def test_a_run_whose_local_onnx_check_passed_is_verified_without_qualification(r
 
 @pytest.mark.parametrize("change, finding", [
     (lambda s: s["environment"].update(lock_sha256="0" * 64), "lock differs"),
-    (lambda s: s["runtime"].update(gpu="Tesla P100-PCIE-16GB"), "not a T4"),
+    (lambda s: s["runtime"].update(gpu="Tesla P100-PCIE-16GB"), "not the required T4"),
     (lambda s: s["artifacts"]["model.onnx"].update(sha256="0" * 64), "model.onnx hash"),
     (lambda s: s["validation"].update(count_accuracy=s["validation"]["count_accuracy"] + 0.001), "recomputed"),
 ])

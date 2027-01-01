@@ -1,6 +1,9 @@
 """The three YOLOX-L runs on split v2: their notebooks, a tiny run through the notebook's own cells, the comparison."""
 
 import json
+import os
+import re
+import shutil
 from collections import Counter
 
 import pytest
@@ -45,13 +48,13 @@ def test_the_three_runs_share_one_precision_and_the_notebook_text_states_it():
     assert "full precision (float32)" in full and "fp16" not in full
 
 
-def test_the_notebooks_differ_from_the_six_runs_only_in_the_model_and_the_wording():
+def test_the_notebooks_differ_from_the_six_runs_only_in_the_model_the_machine_and_the_wording():
     for name, v in bn.YOLOX_VARIANTS.items():
         ours, r50 = _cells(name), _cells(f"r50v5-split2-seed{v['seed']}")
         text = {"intro", "seed-run", "problem", "fit-text", "interpret", "references"}
-        same = [k for k in r50 if k not in text | {"paths", "drive", "carried", "seed-driver", "lock"} and not k.startswith("module-")]
+        machine = {"runtime", "paths", "drive", "carrier", "fetch", "resume", "save"}  # the GPU and where files are kept
+        same = [k for k in r50 if k not in text | machine | {"carried", "seed-driver", "lock"} and not k.startswith("module-")]
         assert ours.keys() - r50.keys() == {"module-13"} and all(ours[k] == r50[k] for k in same)
-        assert ours["drive"].replace("run-yolox-l-split2", "run-r50v5-split2") == r50["drive"]
         files = lambda cells: {s.split("\n", 1)[0]: s for k, s in cells.items() if k.startswith("module-")}
         for cells, lock in ((ours, bn.LOCK_PATH), (r50, bn.FINISHED_LOCK_PATH)):  # each carries its own package list
             assert cells["lock"].split("\n", 1) == ["%%writefile /tmp/rpd/requirements-kaggle.lock.txt",
@@ -63,6 +66,52 @@ def test_the_notebooks_differ_from_the_six_runs_only_in_the_model_and_the_wordin
         declared = json.loads((bn.committed_path(name).parent / "declaration.json").read_text(encoding="utf-8"))
         assert "tools/yolox_cells.py" in declared["generator"] and "manifest" not in declared["model"]
         assert "notebooks/split-v2/yolox/yolox.py" in declared["embedded"]
+
+
+def test_the_notebooks_name_the_runpod_machine_and_nothing_of_colab_or_drive():
+    for name in bn.YOLOX_VARIANTS:
+        nb = json.loads(bn.committed_path(name).read_bytes())
+        assert "colab" not in nb["metadata"] and bn.committed_path(name).name.startswith("train_runpod_")
+        cells = {k: s for k, s in _cells(name).items() if not k.startswith("module-")}
+        for key, source in cells.items():
+            if key not in ("lock", "did-not-work", "references"):  # a package list, and text about earlier models
+                assert not re.search(r"colab|/content|\bdrive\b|T4(?! computes)", source, re.IGNORECASE), key
+        assert "if 'RTX A5000' not in GPUS[0]:" in cells["runtime"] and "RTX A5000" in cells["intro"]
+        declared = json.loads((bn.committed_path(name).parent / "declaration.json").read_text(encoding="utf-8"))
+        assert declared["runpod"] == {"accelerator": "RTX A5000"} and "colab" not in declared
+
+
+def test_float32_is_computed_as_on_the_t4_of_the_other_runs():
+    driver = _cells(FIRST)["seed-driver"]
+    before_training = driver[:driver.index("import kaggle_driver")]
+    for setting in ("cudnn", "cuda.matmul"):
+        assert f"torch.backends.{setting}.allow_tf32 = False" in before_training
+
+
+def test_the_notebook_stops_without_attached_storage(tmp_path):
+    runtime = _cells(FIRST)["runtime"].replace("'/workspace'", f"'{tmp_path.as_posix()}/workspace'")
+    check = runtime[runtime.index("if not os.path.ismount("):]  # after the GPU and network checks
+    assert check.index("raise RuntimeError") < check.index("disk_usage")
+    for make in (lambda: None, (tmp_path / "workspace").mkdir):  # no folder, then a folder without storage
+        make()
+        with pytest.raises(RuntimeError, match="No storage is attached"):
+            exec(check, {"os": os, "shutil": shutil})  # noqa: S102  (the notebook's own cell)
+
+
+def test_the_outputs_are_copied_to_the_storage_and_a_failed_copy_does_not_stop_the_run(tmp_path, capsys, monkeypatch):
+    synced = []
+    monkeypatch.setattr(os, "sync", lambda: synced.append(True), raising=False)
+    run, attempt = tmp_path / "run", tmp_path / "attempt"
+    run.mkdir()
+    attempt.mkdir()
+    scope = {"json": json, "os": os, "Path": type(tmp_path), "RUN_DIR": str(run), "ATTEMPT_DIR": attempt,
+             "shutil": shutil, "_sha256": kd.sha256_file}
+    exec(yc.SAVE_SOURCE, scope)  # noqa: S102  (the notebook's own cell)
+    assert "NOT SAVED TO /workspace" in capsys.readouterr().out and not synced
+    for name in scope["REQUIRED"]:
+        (run / name).write_text(name)
+    exec(yc.SAVE_SOURCE, scope)  # noqa: S102
+    assert "8 files copied" in capsys.readouterr().out and synced and (attempt / "saved.json").is_file()
 
 
 def _full_precision(session):
@@ -104,9 +153,21 @@ def test_a_sound_run_is_verified_and_one_with_another_precision_fails(tmp_path, 
     result = vk.verify(folder, declaration)
     assert result["verdict"] == "VERIFIED-REMOTE", result["findings"]
     assert "withheld" in json.dumps(result) and "count_accuracy" not in json.dumps(result)
+    assert result["platform"] == "runpod" and vk._row(result, "x.json")["version"] == "Runpod"
     _change(folder / "config.json", lambda c: c.update(fp16=not c["fp16"]))
     result = vk.verify(folder, declaration)
     assert result["verdict"] == "FAILED" and any("fp16" in f for f in result["findings"])
+
+
+@pytest.mark.parametrize("name, change, finding", [
+    ("sessions.json", lambda s: s[0].update(gpu="Tesla T4"), "a session did not use the required RTX A5000"),
+    ("run_summary.json", lambda s: s["runtime"].update(gpu="Tesla T4"), "is not the required RTX A5000"),
+])
+def test_a_run_on_another_kind_of_gpu_fails(tmp_path, perfect, val, manifest, name, change, finding):  # noqa: F811
+    folder, declaration = sound_run(FIRST, tmp_path, perfect, val, manifest)
+    _change(folder / name, change)
+    result = vk.verify(folder, declaration)
+    assert result["verdict"] == "FAILED" and any(finding in f for f in result["findings"])
 
 
 @pytest.fixture

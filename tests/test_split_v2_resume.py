@@ -43,15 +43,18 @@ def _write_modules(cells, work):
 
 
 def _session(cells, root, photos, model="'PekingU/rtdetr_r50vd'", tiny="'__tiny__'"):
-    """A new machine with the same Drive: run the cells before training, then put the data where fetch would."""
+    """A new machine with the same storage: run the cells before training, then put the data where fetch would."""
     shutil.rmtree(root / "content" / "runs", ignore_errors=True)
+    shutil.rmtree(root / "tmp", ignore_errors=True)
+    (root / "workspace").mkdir(parents=True, exist_ok=True)
     shutil.rmtree(root / "work", ignore_errors=True)
     (root / "content" / "drive" / "MyDrive").mkdir(parents=True, exist_ok=True)
     scope = {"GPUS": ["Tesla T4"], "shutil": shutil}
 
     def run(cell, *swaps):
         source = cells[cell].replace("/content/", f"{root.as_posix()}/content/").replace(
-            f"'{kc.WORK}'", f"'{root.as_posix()}/work'")
+            f"'{kc.WORK}'", f"'{root.as_posix()}/work'").replace("'/tmp/runs/", f"'{root.as_posix()}/tmp/runs/").replace(
+            "'/workspace", f"'{root.as_posix()}/workspace")
         for old, new in swaps:
             assert source.count(old) == 1, old
             source = source.replace(old, new)

@@ -1,33 +1,81 @@
 """Cell sources for the YOLOX-L runs on split v2 (used by tools/build_notebook.py).
 
 Everything that trains, saves, resumes, evaluates and exports is the six split v2 runs' own code
-(tools/colab_cells.py). This module changes the wording and tells the driver to build YOLOX-L instead.
+(tools/colab_cells.py). This module tells the driver to build YOLOX-L instead, and changes what differs on a rented
+Runpod machine: the GPU, the wording, and the storage at /workspace that takes the place of Google Drive.
 """
 
 from tools import colab_cells as cc
 from tools.colab_cells import (  # noqa: F401  (the cells all split v2 runs share)
-    CARRIER_SOURCE,
     DID_NOT_WORK,
     ENV_LOG_SOURCE,
     EVALUATE_SOURCE,
     EXPORT_SOURCE,
-    FETCH_SOURCE,
     FIT_SOURCE,
     INFERENCE_SOURCE,
     RELOAD_SOURCE,
-    RESUME_SOURCE,
-    RUNTIME_SOURCE,
-    SAVE_SOURCE,
     SUMMARY_SOURCE,
     VALIDATE_SOURCE,
     WORK,
     _swap,
     carried,
-    drive,
-    paths,
     problem,
     seed_stage_source,
 )
+
+STORAGE = "/workspace"  # where Runpod attaches storage that outlives a stopped machine
+SAVE_ROOT = f"{STORAGE}/rice-pest-detector"
+
+RUNTIME_SOURCE = _swap(
+    cc.RUNTIME_SOURCE,
+    ("a Colab notebook on Linux x86_64 with a T4 GPU.", "a Runpod machine on Linux x86_64 with an RTX A5000 GPU."),
+    ("Run this notebook on Colab with a T4 GPU.", "Run this notebook on a Runpod machine with an RTX A5000 GPU."),
+    ("No GPU found. Choose Runtime > Change runtime type > T4 GPU, then Run all.",
+     "No GPU found. Rent a machine with an RTX A5000 GPU, then run all cells."),
+    ("if 'T4' not in GPUS[0]:", "if 'RTX A5000' not in GPUS[0]:"),
+    ("not a T4. Choose Runtime > Change runtime type > T4 GPU, then Run all.",
+     "not an RTX A5000. All three runs use the same kind of GPU."),
+    ("for _folder in ('/tmp', '/content'):", f"""\
+if not os.path.ismount('{STORAGE}'):  # without it, everything would be lost when the machine is deleted
+    raise RuntimeError('No storage is attached at {STORAGE}. Rent a machine with storage there, then run all cells.')
+for _folder in ('/tmp', '{STORAGE}'):"""),
+)
+
+
+def paths(ed: dict, edition_literal: str) -> str:
+    return _swap(cc.paths(ed, edition_literal),
+                 (f"'{cc.RUNS_DIR}/{ed['run']}'  # copied to Drive by", f"'/tmp/runs/{ed['run']}'  # copied to {STORAGE} by"))
+
+
+def drive(ed: dict) -> str:
+    return _swap(cc.drive(ed),
+                 ("# Each attempt has its own Drive folder.", "# Each attempt has its own folder."),
+                 ("""\
+if not os.path.isdir('/content/drive/MyDrive'):  # a headless run mounts Drive first
+    from google.colab import drive
+    drive.mount('/content/drive')
+""", ""),
+                 ("# Drive uploads in the background, so a listed file can be absent or cut short: every hash is checked.",
+                  "# A session can end in the middle of a copy, so a file can be absent or cut short: every hash is checked."),
+                 (cc.SAVED_TO, f"{SAVE_ROOT}/split-v2-runs"),
+                 ("or older when it was not uploaded in time;", "or older when a session ended while writing it;"))
+
+
+CARRIER_SOURCE = _swap(cc.CARRIER_SOURCE, ("Colab\\'s own packages", "the machine\\'s own packages"))
+FETCH_SOURCE = _swap(cc.FETCH_SOURCE, (cc.DRIVE_ROOT, SAVE_ROOT))
+RESUME_SOURCE = _swap(cc.RESUME_SOURCE, ("# the drive cell has", "# an earlier cell has"),
+                      ("the copy from Drive differs.", f"the copy from {STORAGE} differs."))
+SAVE_SOURCE = _swap(
+    cc.SAVE_SOURCE,
+    ("""\
+    from google.colab import drive
+    drive.flush_and_unmount(timeout_ms=30 * 60 * 1000)  # Drive uploads in the background: wait until it is done
+""", """\
+    os.sync()  # everything is written to the storage before the machine is deleted
+"""),
+    ("files copied, checked (SHA-256) and uploaded:", "files copied and checked (SHA-256):"),
+    ("NOT SAVED TO DRIVE: {exc!r}. Download {RUN_DIR} before ending the session.",
+     f"NOT SAVED TO {STORAGE}: {{exc!r}}. Download {{RUN_DIR}} before deleting the machine."))
 
 # After the driver is imported: the same stages, with another model behind the two functions that build one. The
 # edition also says whether to train in half precision, as all six earlier runs did.
@@ -40,11 +88,37 @@ from rice_pest_detector import yolox  # noqa: E402
 os.environ.setdefault('RPD_WEIGHTS', str(Path(__file__).parent))  # scratch: the COCO weights are not an output
 _train.build_model = yolox.build_model
 kaggle_driver.export_module().load_trained = yolox.load_trained
-"""), (_RECIPE, _RECIPE.replace("seed=SEED", "seed=SEED, fp16=edition['fp16']")))
+"""), (_RECIPE, _RECIPE.replace("seed=SEED", "seed=SEED, fp16=edition['fp16']")),
+   ("torch.backends.cudnn.benchmark = False\n", """\
+torch.backends.cudnn.benchmark = False
+# A T4 computes float32 exactly as float32. This GPU would use the shorter TF32 format for some of it by default.
+torch.backends.cudnn.allow_tf32 = False
+torch.backends.cuda.matmul.allow_tf32 = False
+"""),
+   ("# Drive may still be uploading the newest", "# the newest can be cut short"),
+   ("{epoch} copied to Drive'", f"{{epoch}} copied to {STORAGE}'"),
+   ("NOT copied to Drive:", f"NOT copied to {STORAGE}:"))
 
 
 def intro(ed: dict) -> str:
     return _swap(cc.intro(ed),
+                 ("(Colab T4)", "(Runpod, RTX A5000)"),
+                 ("your own Colab compute units", "your own Runpod credit"),
+                 ("one T4 GPU, Internet)", f"one RTX A5000 GPU, Internet, storage attached at `{STORAGE}`)"),
+                 ("2. Mounts Google Drive and opens a folder for this attempt,",
+                  f"2. Opens a folder on `{STORAGE}` for this attempt,"),
+                 ("without touching Colab's preinstalled", "without touching the machine's preinstalled"),
+                 ("archive from Drive if a matching", f"archive from `{SAVE_ROOT}` if a matching"),
+                 ("is copied to Drive every", f"is copied to `{STORAGE}` every"),
+                 ("8. Copies the outputs to Drive.", f"8. Copies the outputs to `{STORAGE}`."),
+                 ("- Runtime: **T4 GPU**. Start from a new session and choose **Run all** once.",
+                  (f"- Machine: a Runpod Pod with one **RTX A5000**, an NVIDIA driver for CUDA 13.0 or later, a 50 GB "
+                   f"container disk and at least 20 GB of storage at `{STORAGE}`. Run all cells once, from a new session. Runpod charges for the "
+                   "machine until you delete it, and for the storage until you delete that too.")),
+                 ("- If the session ends early, make sure it is closed, then choose **Run all** in a new one.",
+                  ("- If the session ends early, make sure it is closed, then run all cells in a new one with the same "
+                   "storage.")),
+                 ("last complete copy on Drive,", f"last complete copy on `{STORAGE}`,"),
                  ("5. Fine-tunes `yolox-l` for", "5. Fine-tunes YOLOX-L from its COCO weights for"),
                  ("- Time: about 7 hours, by the time the 2026-11-14 seed runs took on a Kaggle T4. Not yet measured on Colab.",
                   "- Time: not measured before the first of these runs."))
@@ -52,6 +126,7 @@ def intro(ed: dict) -> str:
 
 def fit_text(ed: dict) -> str:
     return _swap(cc.fit_text(ed),
+                 ("it is copied to Drive with", f"it is copied to `{STORAGE}` with"),
                  ("fp16 autocast, with the Hungarian matcher and the losses in float32",
                   "fp16 autocast, with the label assignment (SimOTA) and the losses in float32" if ed["fp16"] else
                   "full precision (float32)"),

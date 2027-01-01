@@ -1,7 +1,7 @@
 {
  "variant": "yolox-l-split2-seed20261231",
- "notebook_sha256": "e45abc71522817a758aa546506b4db4292aec444352428896600847df35f4f74",
- "cell_sources_sha256": "3d58fa22845d670b896578814bf2a3946a53ef2fdd8798c93ffc8538898aaf53",
+ "notebook_sha256": "8bde07ba1d681e24d8eee7751998a7bd80a650a05bdc3c0f36ba6f0820668a62",
+ "cell_sources_sha256": "2800df1e222a6386775346cea6095aae37e1faa24614cf4345408b3da120bc83",
  "embedded": {
   "notebooks/split-v2/rice_pest_detector/__init__.py": "ad2a8e84b83c9043fe992aed2daeedf5b7a55c3552d3573fb328c70e15a73f2b",
   "notebooks/split-v2/rice_pest_detector/dedup.py": "618ae02dbca94cc39bb33f67ef9ba56465d00249b469a9a4a1bae2ec0824f2bb",
@@ -30,10 +30,10 @@
   "platform": "x86_64-manylinux_2_28"
  },
  "generator": {
-  "tools/build_notebook.py": "d5032b9ccb1ef0fc12dbb49f8c44ccf29d596b9f",
+  "tools/build_notebook.py": "19b992fe2a18569c860a384e71366baaecaff52c",
   "tools/kaggle_cells.py": "62d7ae63320e88713f835d9a364bb35ce0385f75",
   "tools/colab_cells.py": "446b197c0044022e34e4ea73a653d2cef79474c7",
-  "tools/yolox_cells.py": "254af53bdb6a091cd310a0918b11653522deabc5"
+  "tools/yolox_cells.py": "634c638e53dffb3a5cc8b4b794327ba575449f3c"
  },
  "model": {
   "base_model": "yolox-l",
@@ -41,7 +41,7 @@
   "threshold": 0.48,
   "input_size": 640
  },
- "colab": {
-  "accelerator": "T4"
+ "runpod": {
+  "accelerator": "RTX A5000"
  }
 }
