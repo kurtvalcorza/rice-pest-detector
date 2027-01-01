@@ -53,6 +53,9 @@ def test_the_notebooks_differ_from_the_six_runs_only_in_the_model_and_the_wordin
         assert ours.keys() - r50.keys() == {"module-13"} and all(ours[k] == r50[k] for k in same)
         assert ours["drive"].replace("run-yolox-l-split2", "run-r50v5-split2") == r50["drive"]
         files = lambda cells: {s.split("\n", 1)[0]: s for k, s in cells.items() if k.startswith("module-")}
+        for cells, lock in ((ours, bn.LOCK_PATH), (r50, bn.FINISHED_LOCK_PATH)):  # each carries its own package list
+            assert cells["lock"].split("\n", 1) == ["%%writefile /tmp/rpd/requirements-kaggle.lock.txt",
+                                                    lock.read_text(encoding="utf-8")]
         extra = files(ours).items() - files(r50).items()
         assert [head for head, _ in extra] == ["%%writefile /tmp/rpd/rice_pest_detector/yolox.py"]
         assert "test-look" not in ours and "annotations_test" not in ours["data"]

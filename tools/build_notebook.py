@@ -202,7 +202,7 @@ COLAB_PINS = "pycocotools==2.0.11 scipy==1.16.3"
 KAGGLE_OWNER = "kurtvalcorza"
 KAGGLE_DIR = ROOT / "notebooks" / "kaggle"
 LOCK_PATH = KAGGLE_DIR / "requirements-kaggle.lock.txt"  # for notebooks that have not run yet
-# The package list the finished runs installed, kept as it was: their notebooks must not claim newer versions.
+# The list carried by the notebooks that have already run, kept as it was: they must not claim newer versions.
 FINISHED_LOCK_PATH = ROOT / "notebooks" / "finished-runs" / "packages.lock"
 D_FINE_WAIVER = ("owner waiver, 18 Oct 2026: ONNX scores differed from PyTorch by up to 2.95e-3 with identical kept "
                  "detections, classes and boxes; the score tolerance is reported, not enforced")

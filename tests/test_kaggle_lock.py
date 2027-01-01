@@ -1,4 +1,7 @@
-"""The Kaggle editions' hash lock: format, pins and an import-map audit (spec 010, FR-028, FR-030)."""
+"""The hash lock for new runs (LOCK): format, pins and an import-map audit (spec 010, FR-028, FR-030).
+
+FINISHED is the frozen list of the notebooks that have already run, the Kaggle editions included.
+"""
 
 import ast
 import hashlib
@@ -57,7 +60,7 @@ def test_principal_pins():
         assert f"{name}=={version}" in inputs
 
 
-def test_the_finished_runs_keep_the_list_they_installed():
+def test_the_notebooks_that_have_run_keep_their_list():
     assert hashlib.sha256(FINISHED.read_bytes()).hexdigest() == (
         "89739ff35383c466b4143bd13af5a10a0f6529a71a587b18702b6ca60cd737ee")
     for variant in (*bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS, *bn.SPLIT2_VARIANTS):
