@@ -793,6 +793,16 @@ Every other package is unchanged, including PyTorch 2.14.1, NumPy, Pillow, SciPy
 
 **Trial before the runs.** Half-precision training of YOLOX-L has not been tested on a GPU. One trial trains for exactly one epoch on the training photos, with the first run's notebook, seed and settings. The evaluation after the epoch is replaced by a timed pass over the first 253 training photos of the split manifest that scores nothing. The trial passes if the epoch ends without the failure below and every score and box the network computes in that pass is a finite number, checked before duplicate removal and before any threshold. It gives no accuracy figure, and its weights are deleted.
 
+**Trial result (2027-01-01): passed.** The epoch ended on an RTX A5000 with 1,229 updates and no loss that was not finite. Four more steps were skipped, as half-precision training does while it finds its loss scale. Every score and box in the pass over the 253 training photos was finite. The three runs therefore train in half precision, as planned, and they started after the trial passed.
+
+| Part of the trial | Time or amount |
+| :-- | --: |
+| Installing the packages | 18.9 s |
+| Downloading and checking the photos | 65.0 s |
+| Training, one epoch | 163.8 s |
+| Pass over 253 photos | 42.2 s |
+| Peak GPU memory | 3.09 GB |
+
 **If half precision fails.** Half precision fails if training stops because the loss or the gradients were not finite for 50 steps in a row, or because an epoch made no update (`train.py` checks both), or if the network gives a score or box that is not a finite number in the trial's pass or in the evaluation after an epoch (`yolox.py` then stops the run). All three runs are then trained in full precision, any that had finished included, and the change is recorded here before they start: it is the `fp16` setting of the three runs in `tools/build_notebook.py`, which `tools/verify_kaggle_run.py` compares with the setting each run used. Nothing else in the recipe changes. If full precision fails in the same way, no further run starts until the owner has decided what to do, before any result is read. A single step with a loss that is not finite is skipped and counted, in any precision, and is not a failure. Neither is a low score.
 
 **How the result is read.** For each photo, the share of seeds that count it right, YOLOX-L minus r50-v5, with a two-sided 95% t interval clustered by capture session (44 degrees of freedom). The threshold is chosen out of fold, as for the six runs.
