@@ -286,13 +286,26 @@ def test_one_broken_step_is_skipped_and_counted_and_training_goes_on(dataset, tm
     assert (row["nonfinite_loss_steps"], row["updates"]) == (1, 2)
 
 
-def test_the_onnx_file_keeps_the_same_detections(trained, dataset, tmp_path):
-    model, _ = yolox.load_trained(trained[0], TINY, "none")
+def test_the_onnx_file_keeps_the_same_detections(tmp_path):
+    # Fixed weights, not the trained ones: after so short a training the scores can tie to the last digit, and then
+    # rounding decides which of two overlapping boxes goes first. Here no two scores are close (checked below).
+    photos = list(np.random.default_rng(0).random((8, 1, 3, SIZE, SIZE), dtype=np.float32))
+    torch.manual_seed(8)
+    model = yolox.new_model(TINY).train()
+    for norm in (m for m in model.modules() if isinstance(m, torch.nn.BatchNorm2d)):
+        norm.momentum = 1.0
+    with torch.no_grad():
+        for k in range(3):
+            for layer in (model.head.obj_preds[k], model.head.cls_preds[k]):
+                layer.weight.normal_(0, 0.2)
+                layer.bias.zero_()
+            model.head.reg_preds[k].weight.zero_()
+            model.head.reg_preds[k].bias[2:] = 2.5  # every box 12 cells wide and tall: neighbours overlap
+        model.head(model.neck(torch.from_numpy(np.concatenate(photos)) * 255.0))  # sets the averages: scores spread out
+    model.eval()
     info = ex.export_onnx(model, tmp_path / "m.onnx", size=SIZE)
     assert info["sha256"] == hashlib.sha256((tmp_path / "m.onnx").read_bytes()).hexdigest()
-    photos = [np.asarray(Image.open(dataset[0] / f"{i}.png"), dtype=np.float32).transpose(2, 0, 1)[None] / 255
-              for i in range(8)]
-    low = 1e-5  # how far so short a training gets depends on the machine: compare every box but the filler
+    low = 1e-5  # compare every box but the filler
     report = ex.parity(model, tmp_path / "m.onnx", photos, threshold=low)
     assert report["failures"] == [] and report["detections_compared"] >= 8
     before = after = 0
@@ -300,6 +313,8 @@ def test_the_onnx_file_keeps_the_same_detections(trained, dataset, tmp_path):
         with torch.no_grad():
             _, obj, cls = model.head(model.neck(photo[:, [2, 1, 0]] * 255.0))[:3]
             logits = model(pixel_values=photo).logits
-        before += int((obj.sigmoid() * cls.sigmoid()).max(2).values.ge(low).sum())
+        best = (obj.sigmoid() * cls.sigmoid()).max(2).values
+        assert best.sort().values.diff().min() > 1e-6  # no ties: far more than the two programs' rounding
+        before += int(best.ge(low).sum())
         after += int(logits.sigmoid().max(2).values.ge(low).sum())
     assert after < before  # duplicates really were removed
