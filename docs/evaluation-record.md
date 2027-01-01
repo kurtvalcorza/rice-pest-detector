@@ -756,7 +756,7 @@ RF-DETR-M's run with seed 20261231 chose thresholds of 0.28 and 0.30, and falls 
 
 ## YOLOX-L baseline (fixed 2027-01-01): validation only
 
-All three models trained so far are transformer detectors. This baseline adds one from the YOLO family, trained the same way, to check whether RT-DETR was a reasonable choice. Everything in this section up to the results was fixed by the owner before any of its runs. The runs have since finished: see [YOLOX-L results](#yolox-l-results-2027-01-01-validation-only).
+All three models trained so far are transformer detectors. This baseline adds one from the YOLO family, trained the same way, to check whether RT-DETR was a reasonable choice. Everything in this section except the trial result and the results was fixed by the owner before any of its runs. The runs have since finished: see [YOLOX-L results](#yolox-l-results-2027-01-01-validation-only).
 
 **Question.** Does YOLOX-L or r50-v5 count better on photos from capture sessions they were not trained on, when both are trained with the same recipe?
 
@@ -826,7 +826,7 @@ Two further readings are reported and decide nothing: the threshold 0.48, which 
 
 ### YOLOX-L results (2027-01-01): validation only
 
-**r50-v5 counts better on these photos.** YOLOX-L counts 69.7% of the validation photos within tolerance and r50-v5 77.7%, each a mean of three runs. Within tolerance means that both species are within 1 insect when the true count is below 10, or within 10% otherwise. The difference is -8.0 points, with a 95% interval from -13.2 to -2.9. All of it is below 0, so by the table above r50-v5 counts better. The demo model stays.
+**r50-v5 counts better on these photos.** YOLOX-L counts 69.7% of the validation photos within tolerance and r50-v5 77.7%, each a mean of three runs. Within tolerance means that each species is within 1 insect when its true count is below 10, or within 10% otherwise. The difference is -8.0 points, with a 95% interval from -13.2 to -2.9. All of it is below 0, so by the table above r50-v5 counts better. The demo model stays.
 
 | Seed | r50-v5 | YOLOX-L | YOLOX-L's thresholds over the five folds |
 | :-- | --: | --: | :-- |
