@@ -291,8 +291,9 @@ def perfect(val):
 
 
 def sound_run(variant, tmp_path, perfect, val, manifest):
-    """A complete, sound split v2 run folder as a finished Colab session leaves it."""
+    """A complete, sound split v2 run folder as a finished session leaves it."""
     dets, numbers = perfect
+    gpu = "NVIDIA RTX A5000" if bn.is_yolox(variant) else "Tesla T4"
     decl = json.loads((bn.committed_path(variant).parent / "declaration.json").read_text(encoding="utf-8"))
     edition = bn.kaggle_edition(variant)
     folder = tmp_path / "runs" / variant
@@ -306,7 +307,7 @@ def sound_run(variant, tmp_path, perfect, val, manifest):
     files = {"val_detections.json": dets, "reload_check.json": reload_check, "val_metrics.json": {}, "best.json": {},
              "export_record.json": {}, "reload_onnx_detections.json": {}, "predictions_val_sample.csv": {},
              "best.pt": {}, "model.onnx": {},
-             "sessions.json": [{"variant": variant, "seed": 20261229, "gpu": "Tesla T4", "first_epoch": 0,
+             "sessions.json": [{"variant": variant, "seed": 20261229, "gpu": gpu, "first_epoch": 0,
                                 "started_utc": "20261230T010000Z"}],
              "config.json": {**{k: edition[k] for k in ("base_model", "revision", "epochs", "batch_size",
                                                         "input_size", "seed", "fp16") if k in edition}, "experiment": experiment}}
@@ -314,7 +315,7 @@ def sound_run(variant, tmp_path, perfect, val, manifest):
         (folder / name).write_text(json.dumps(body), encoding="utf-8")
     (folder / "history.jsonl").write_text("".join(json.dumps({"epoch": e}) + "\n" for e in range(40)))
     summary = {"status": "PASS", "environment": {"lock_sha256": decl["lock"]["sha256"]},
-               "runtime": {"gpu": "Tesla T4"}, "durations_s": {"total": 25000}, "validation": numbers,
+               "runtime": {"gpu": gpu}, "durations_s": {"total": 25000}, "validation": numbers,
                "training": {"best_epoch": 2, "best_val_map50_species": numbers["map50_species"], "resumed": False},
                "artifacts": {n: {"sha256": kd.sha256_file(folder / n)} for n in vk.REQUIRED_ARTIFACTS},
                "reload_check": {k: reload_check[k] for k in ("photos", "detections_compared", "verdict")},
@@ -356,7 +357,7 @@ def test_a_sound_run_is_verified_and_its_figures_are_withheld(run, perfect):
     ("sessions.json", lambda s: s[0].update(first_epoch=5), "start at epochs [5]"),
     ("sessions.json", lambda s: s[0].update(first_epoch=False), "start at epochs [False]"),
     ("sessions.json", lambda s: s[0].update(started_utc=None), "session start times"),
-    ("sessions.json", lambda s: s[0].update(gpu="Tesla L4"), "did not use a T4"),
+    ("sessions.json", lambda s: s[0].update(gpu="Tesla L4"), "did not use the required T4"),
     ("sessions.json", lambda s: s[0].update(seed=20261230), "another run"),
     ("sessions.json", lambda s: s.clear(), "sessions.json unreadable"),
     ("run_summary.json", lambda s: s.update(test_look="ran (reproduction)"), "test look"),

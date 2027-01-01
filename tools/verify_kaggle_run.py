@@ -18,7 +18,7 @@ the owner, not an error.
 
 A split v2 run (bn.SPLIT2_VARIANTS), made on Colab with the same package lock and driver, is checked against split v2 and its figures are withheld: the record says only
 whether the run is sound. tools/compare_split_v2.py reads the figures once, after all six runs are verified. The three
-YOLOX-L runs (bn.YOLOX_VARIANTS) are checked the same way and read by tools/compare_yolox.py.
+YOLOX-L runs (bn.YOLOX_VARIANTS), made on Runpod, are checked the same way and read by tools/compare_yolox.py.
 """
 
 import argparse
@@ -133,13 +133,19 @@ def compare(variant: str, summary: dict) -> list[dict]:
     return out
 
 
+def required_gpu(variant: str) -> str:
+    """The kind of GPU every session of this run must have used."""
+    return bn.VARIANTS[variant].get("gpu", "T4")
+
+
 def session_problems(run_dir: Path, summary: dict, edition: dict) -> list[str]:
     """A run may continue after a session that ended early; every session must be recorded and use the same setup."""
     try:
         sessions = json.loads((run_dir / "sessions.json").read_text(encoding="utf-8"))
         starts = [s["first_epoch"] for s in sessions]
         same = all((s["variant"], s["seed"]) == (edition["variant"], edition["seed"]) for s in sessions)
-        gpus = all("T4" in s["gpu"] for s in sessions)
+        gpu = required_gpu(edition["variant"])
+        gpus = all(gpu in s["gpu"] for s in sessions)
         times = [s["started_utc"] for s in sessions]
         in_order = (all(type(first) is int for first in starts) and starts[0] == 0 and starts == sorted(starts)
                     and starts[-1] <= edition["epochs"])
@@ -150,7 +156,7 @@ def session_problems(run_dir: Path, summary: dict, edition: dict) -> list[str]:
     if not same:
         problems.append("sessions.json names another run")
     if not gpus:
-        problems.append("a session did not use a T4")
+        problems.append(f"a session did not use the required {gpu}")
     if not timed:
         problems.append(f"session start times {times}")
     if not in_order or any(first == 0 for first in starts[1:]):
@@ -210,7 +216,7 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
     findings, failed = [], []
     split2 = bn.is_split2(variant)
     onnx = [] if split2 else failed  # where a problem with the ONNX file goes
-    result = {"variant": variant, **({"platform": "colab"} if split2 else
+    result = {"variant": variant, **({"platform": bn.VARIANTS[variant]["platform"]} if split2 else
                                     {"kernel": declaration["kaggle"]["id"], "kernel_version": kernel_version}),
               "code_commit": code_commit}
     nb_path = _executed_notebook(run_dir, notebook)
@@ -244,8 +250,8 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
         failed.append("lock differs from the declaration")
     gpu = summary.get("runtime", {}).get("gpu") or ""
     result["gpu"] = gpu
-    if "T4" not in gpu:
-        failed.append(f"GPU {gpu!r} is not a T4")
+    if required_gpu(variant) not in gpu:
+        failed.append(f"GPU {gpu!r} is not the required {required_gpu(variant)}")
     if summary.get("status") != "PASS":  # the driver writes FAIL only for a reload check that did not pass
         (onnx if summary.get("status") == "FAIL" else failed).append(f"run status {summary.get('status')!r}")
     result["artifacts"] = {}
@@ -398,7 +404,8 @@ def edition_status(ledger_text: str, declaration: dict) -> dict:
 def _row(result: dict, evidence: str) -> dict:
     seconds = result.get("training_seconds")
     return {"date": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d"), "edition": result["variant"],
-            "version": "Colab" if result.get("platform") == "colab" else result.get("kernel_version") or "?", "commit": (result.get("code_commit") or "?")[:7],
+            "version": (result.get("platform") or "").capitalize() or result.get("kernel_version") or "?",
+            "commit": (result.get("code_commit") or "?")[:7],
             "source": (result["source"]["observed"] or "none")[:12] + "…", "gpu": result.get("gpu") or "?",
             "time": f"{seconds / 3600:.1f} h" if seconds else "?", "verdict": result["verdict"],
             "evidence": evidence}

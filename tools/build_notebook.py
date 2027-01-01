@@ -344,7 +344,7 @@ for _seed in SPLIT2_SEEDS:  # this order is the run order: both models finish a 
 VARIANTS.update(SPLIT2_VARIANTS)
 
 # YOLOX-L baseline (fixed 2027-01-01, before any of its runs): YOLOX-L trained with the r50-v5 recipe on split v2, with
-# the seeds of the six runs above. The notebooks carry the same frozen package and driver as those runs, plus a frozen
+# the seeds of the six runs above. They run on a rented RTX A5000 on Runpod (owner, 2027-01-01). The notebooks carry the same frozen package and driver as those runs, plus a frozen
 # copy of the YOLOX adapter; tools/yolox_cells.py holds what differs. There is no published YOLOX model, so the
 # settings stand here: the threshold and the review level are r50-v5's.
 YOLOX_FROZEN = SPLIT2_FROZEN / "yolox" / "yolox.py"
@@ -356,8 +356,9 @@ for _seed in SPLIT2_SEEDS:
         "revision": "0.1.1rc0", "input_size": 640, "score_tolerance_enforced": True,
         "settings": {"id": "yolox-l", "input_size": 640, "threshold": 0.48, "review_below": 0.64},
         "fp16": True,  # False for all three runs if half precision fails (docs/evaluation-record.md)
-        "platform": "colab", "seed": _seed, "split": 2, "public": False, "title": _title, "slug": slugify(_title),
-        "run": f"run-yolox-l-split2-seed{_seed}", "file": f"train_colab_yolox-l_split2_seed{_seed}.ipynb"}
+        "platform": "runpod", "gpu": "RTX A5000", "seed": _seed, "split": 2, "public": False, "title": _title,
+        "slug": slugify(_title),
+        "run": f"run-yolox-l-split2-seed{_seed}", "file": f"train_runpod_yolox-l_split2_seed{_seed}.ipynb"}
 VARIANTS.update(YOLOX_VARIANTS)
 
 
@@ -459,7 +460,7 @@ for name, (size, digest) in DATA_FILES.items():
 
 
 def _edition_cells(variant: str, revision: str) -> list:
-    """The cells of a Kaggle edition or seed run, or of a split v2 run on Colab."""
+    """The cells of a Kaggle edition or seed run, or of a split v2 run on Colab or Runpod."""
     if str(ROOT) not in sys.path:  # run as a script: make the `tools` package importable
         sys.path.insert(0, str(ROOT))
     if is_yolox(variant):
@@ -563,7 +564,7 @@ def declaration(variant: str, revision: str, notebook: Path) -> dict:
                                 *(["yolox_cells.py"] if is_yolox(variant) else []))},
         "model": {"base_model": v["model"], "revision": revision, **({"manifest": f"models/{v['manifest']}"} if "manifest" in v else {}),
                   "threshold": edition["threshold"], "input_size": edition["input_size"]},
-        **({"colab": {"accelerator": "T4"}} if split2 else
+        **({v["platform"]: {"accelerator": v.get("gpu", "T4")}} if split2 else
            {"kaggle": {"id": meta["id"], "is_private": meta["is_private"], "accelerator": "NvidiaTeslaT4",
                        "enable_internet": True}}),
     }
@@ -595,10 +596,10 @@ def build_kaggle(out: Path, variant: str, revision: str) -> Path:
 
 
 def build_split2(out: Path, variant: str, revision: str) -> Path:
-    """Write a split v2 run's Colab notebook to `out`, and declaration.json beside it."""
+    """Write a split v2 run's Colab or Runpod notebook to `out`, and declaration.json beside it."""
     nb = new_notebook(cells=_edition_cells(variant, revision), metadata={
         "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-        "accelerator": "GPU", "colab": {"gpuType": "T4"}})
+        "accelerator": "GPU", **({"colab": {"gpuType": "T4"}} if VARIANTS[variant]["platform"] == "colab" else {})})
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="\n") as fh:
         nbformat.write(nb, fh)
