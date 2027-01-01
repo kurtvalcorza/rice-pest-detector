@@ -142,7 +142,7 @@ def test_a_public_variant_writes_is_private_false(tmp_path, monkeypatch):
 
 
 def test_declaration_hashes_are_recomputable(built):
-    lock_sha = hashlib.sha256(bn.LOCK_PATH.read_text(encoding="utf-8").encode()).hexdigest()
+    lock_sha = hashlib.sha256(bn.FINISHED_LOCK_PATH.read_text(encoding="utf-8").encode()).hexdigest()
     for variant, (path, _) in built.items():
         decl = json.loads((path.parent / "declaration.json").read_text(encoding="utf-8"))
         assert decl["variant"] == variant
@@ -150,7 +150,7 @@ def test_declaration_hashes_are_recomputable(built):
         raw = json.loads(path.read_bytes())
         joined = "\n\0".join("".join(c["source"]) for c in raw["cells"])
         assert decl["cell_sources_sha256"] == hashlib.sha256(joined.encode()).hexdigest()
-        assert decl["lock"] == {"path": "notebooks/kaggle/requirements-kaggle.lock.txt", "sha256": lock_sha,
+        assert decl["lock"] == {"path": "notebooks/finished-runs/packages.lock", "sha256": lock_sha,
                                 "uv": "0.12.15", "python": "3.12.12", "platform": "x86_64-manylinux_2_28"}
         frozen = {declared: path for path, declared in bn.DECLARED_AS.items()}  # recorded under its run-time path
         for rel, digest in decl["embedded"].items():
@@ -201,7 +201,7 @@ def test_carrier_pins_uv_and_installs_only_the_hashed_lock(built):
 
 
 def test_lock_is_carried_byte_identical(built):
-    lock_text = bn.LOCK_PATH.read_text(encoding="utf-8")
+    lock_text = bn.FINISHED_LOCK_PATH.read_text(encoding="utf-8")
     for _, nb in built.values():
         first, body = _cell(nb, "lock").split("\n", 1)
         assert first == "%%writefile /tmp/rpd/requirements-kaggle.lock.txt"

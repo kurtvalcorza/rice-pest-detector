@@ -201,7 +201,9 @@ COLAB_PINS = "pycocotools==2.0.11 scipy==1.16.3"
 # the Colab variant's model, revision and recipe; the threshold, review level and input size come from the manifest.
 KAGGLE_OWNER = "kurtvalcorza"
 KAGGLE_DIR = ROOT / "notebooks" / "kaggle"
-LOCK_PATH = KAGGLE_DIR / "requirements-kaggle.lock.txt"
+LOCK_PATH = KAGGLE_DIR / "requirements-kaggle.lock.txt"  # for notebooks that have not run yet
+# The list carried by the notebooks that have already run, kept as it was: they must not claim newer versions.
+FINISHED_LOCK_PATH = ROOT / "notebooks" / "finished-runs" / "packages.lock"
 D_FINE_WAIVER = ("owner waiver, 18 Oct 2026: ONNX scores differed from PyTorch by up to 2.95e-3 with identical kept "
                  "detections, classes and boxes; the score tolerance is reported, not enforced")
 # The published model on Kaggle Models; each edition attaches its own variation, so the notebook and the model
@@ -401,6 +403,11 @@ def kaggle_edition(variant: str, revision: str | None = None) -> dict:
             **({"fp16": v["fp16"]} if "fp16" in v else {})}
 
 
+def lock_path(yolox: bool = False) -> Path:
+    """The package list a notebook installs: the YOLOX-L runs are the only ones still to come."""
+    return LOCK_PATH if yolox else FINISHED_LOCK_PATH
+
+
 def carried_files(split: int = 1, yolox: bool = False) -> list[tuple[str, Path, bool]]:
     """(path under the work folder, repository file, is text) for everything an edition or run carries."""
     package, export, data = ((SPLIT2_FROZEN / "rice_pest_detector", SPLIT2_FROZEN / "tools" / "export_onnx.py",
@@ -410,7 +417,7 @@ def carried_files(split: int = 1, yolox: bool = False) -> list[tuple[str, Path, 
     files += [("rice_pest_detector/yolox.py", YOLOX_FROZEN, True)] if yolox else []
     files += [("rpd_tools/export_onnx.py", export, True),
               ("kaggle_driver.py", ROOT / "tools" / "kaggle_driver.py", True),
-              ("requirements-kaggle.lock.txt", LOCK_PATH, True)]
+              ("requirements-kaggle.lock.txt", lock_path(yolox), True)]
     files += [(f"data/{d.name}", d, False) for d in data]
     return files
 
@@ -488,7 +495,7 @@ def _edition_cells(variant: str, revision: str) -> list:
             data_paths.append(path)
             carried[target] = _sha(path.read_bytes())
             continue
-        if target.endswith(".txt"):
+        if target.endswith(".lock.txt"):
             cell_id = "lock"
         else:
             cell_id, modules = f"module-{modules:02d}", modules + 1
@@ -541,6 +548,7 @@ def declaration(variant: str, revision: str, notebook: Path) -> dict:
     split2 = is_split2(variant)
     meta = {} if split2 else kernel_metadata(variant)
     data = notebook.read_bytes()
+    lock = lock_path(is_yolox(variant))
     embedded = {DECLARED_AS.get(path, path.relative_to(ROOT).as_posix()): _sha(_text_bytes(path) if is_text else path.read_bytes())
                 for _, path, is_text in carried_files(v.get("split", 1), is_yolox(variant))}
     return {
@@ -548,7 +556,7 @@ def declaration(variant: str, revision: str, notebook: Path) -> dict:
         "notebook_sha256": _sha(data),
         "cell_sources_sha256": cell_sources_sha256(json.loads(data)),
         "embedded": embedded,
-        "lock": {"path": LOCK_PATH.relative_to(ROOT).as_posix(), "sha256": _sha(_text_bytes(LOCK_PATH)),
+        "lock": {"path": lock.relative_to(ROOT).as_posix(), "sha256": _sha(_text_bytes(lock)),
                  "uv": "0.12.15", "python": "3.12.12", "platform": "x86_64-manylinux_2_28"},
         "generator": {f"tools/{n}": _git_blob(_text_bytes(ROOT / "tools" / n))
                       for n in ("build_notebook.py", "kaggle_cells.py", *(["colab_cells.py"] if split2 else []),

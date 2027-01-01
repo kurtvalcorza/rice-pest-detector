@@ -762,13 +762,26 @@ All three models trained so far are transformer detectors. This baseline adds on
 
 **Model.** YOLOX-L (54 million parameters), from the weights its authors trained on COCO: `yolox_l.pth` of release 0.1.1rc0, 434,357,141 bytes, SHA-256 `1e6b7fa6240375370b2a8a8eab9066b3cdd43fd1d0bfa8d2027fd3a51def2917`. YOLOX was chosen because its code and weights are under Apache-2.0; Ultralytics YOLO is under AGPL-3.0, which would put conditions on the app. The model code is `src/rice_pest_detector/yolox.py`, a port of the authors' code. It was checked once on a computer against the authors' code. With the released weights, and the same new layers for this project's 4 classes in both, the outputs were identical and the losses agreed within about 1e-6. That check is not part of the tests.
 
-**Runs.** Three, with training seeds 20261229, 20261230 and 20261231, on a Colab T4. The notebooks are in `notebooks/split-v2-runs/`. The photos, labels, packages, stage runner, saving and resuming are those of the [split v2 runs](#split-v2-runs-fixed-2026-12-29-validation-only), and so is the recipe: 40 epochs, batch 4, AdamW at 1e-4 (backbone 1e-5), 640 × 640 photos, no added photo mixing or distortion, and the checkpoint with the best validation species mAP50. The v2 test split stays unread.
+**Runs.** Three, with training seeds 20261229, 20261230 and 20261231, on a Colab T4. The notebooks are in `notebooks/split-v2-runs/`. The photos, labels, stage runner, saving and resuming are those of the [split v2 runs](#split-v2-runs-fixed-2026-12-29-validation-only), the packages are the same except for those listed below, and so is the recipe: 40 epochs, batch 4, AdamW at 1e-4 (backbone 1e-5), 640 × 640 photos, no added photo mixing or distortion, and the checkpoint with the best validation species mAP50. The v2 test split stays unread.
 
 **What YOLOX needs that the other models do not.** These choices were made before any run and are not tuned:
 
 - YOLO models give several boxes for one insect. Overlapping boxes of the same species are removed, keeping the highest score (overlap limit 0.65, the authors' own). Female and male count as one species here, so that an insect is not counted twice when the model is unsure of its sex.
 - At most 300 boxes are kept for a photo, as many as the other models can give.
 - The score is the authors': the score that an insect is there, times the score of its class.
+
+**Packages changed before any run (owner, 2027-01-01).** The package list was updated to close security alerts in transformers and filelock, before the trial and the three runs. YOLOX-L therefore trains with a slightly different list from r50-v5:
+
+| Package | r50-v5's runs | YOLOX-L's runs |
+| :-- | :-- | :-- |
+| transformers | 5.20.1 | 5.25.0 |
+| filelock | 4.2.4 | 4.3.0 |
+| huggingface-hub | 2.2.0 | 2.9.0 |
+| hf-xet | 1.7.0 | 1.8.2 |
+| kernels | not installed | 0.19.3 |
+| tomlkit | not installed | 0.15.3 |
+
+Every other package is unchanged, including PyTorch 2.14.1, NumPy, Pillow, SciPy, pycocotools and ONNX Runtime. YOLOX-L's network, loss and box selection are in `yolox.py`, which uses none of the six, and the scoring does not use them either. No effect on the comparison is expected, but it was not measured: that would need r50-v5 trained again on the new list. The notebooks of earlier runs keep the old list (`notebooks/finished-runs/`).
 
 **Rules.** Rules 2 to 4 of the split v2 runs apply, read for these three runs: the results are read once, after all three have passed `tools/verify_kaggle_run.py`; a run is repeated only for a technical failure, never for a low score; and no result changes the demo model automatically. The runs go in seed order. `tools/compare_yolox.py` shows nothing until all three have passed. r50-v5 is not trained again: its three finished runs are the other side.
 
