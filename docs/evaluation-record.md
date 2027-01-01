@@ -756,7 +756,7 @@ RF-DETR-M's run with seed 20261231 chose thresholds of 0.28 and 0.30, and falls 
 
 ## YOLOX-L baseline (fixed 2027-01-01): validation only
 
-All three models trained so far are transformer detectors. This baseline adds one from the YOLO family, trained the same way, to check whether RT-DETR was a reasonable choice. Everything in this section was fixed by the owner before any of its runs. No result is recorded yet.
+All three models trained so far are transformer detectors. This baseline adds one from the YOLO family, trained the same way, to check whether RT-DETR was a reasonable choice. Everything in this section up to the results was fixed by the owner before any of its runs. The runs have since finished: see [YOLOX-L results](#yolox-l-results-2027-01-01-validation-only).
 
 **Question.** Does YOLOX-L or r50-v5 count better on photos from capture sessions they were not trained on, when both are trained with the same recipe?
 
@@ -823,3 +823,25 @@ Two further readings are reported and decide nothing: the threshold 0.48, which 
 - Three runs can show only a large gap. Between r50-v5 and RF-DETR-M the interval reached about 3 points either side of the difference.
 - r50-v5's results were known when this was written. YOLOX-L's were not: no YOLOX model had been trained on this data.
 - The checkpoint is chosen on the same validation photos, as in every earlier run, so the figures are somewhat optimistic for new traps.
+
+### YOLOX-L results (2027-01-01): validation only
+
+**r50-v5 counts better on these photos.** YOLOX-L counts 69.7% of the validation photos exactly right and r50-v5 77.7%, each a mean of three runs. The difference is -8.0 points, with a 95% interval from -13.2 to -2.9. All of it is below 0, so by the table above r50-v5 counts better. The demo model stays.
+
+| Seed | r50-v5 | YOLOX-L | YOLOX-L's thresholds over the five folds |
+| :-- | --: | --: | :-- |
+| 20261229 | 0.763 | 0.711 | 0.28 to 0.40 |
+| 20261230 | 0.775 | 0.676 | 0.38 to 0.42 |
+| 20261231 | 0.794 | 0.704 | 0.12 to 0.30 |
+| **Mean** | **0.777** | **0.697** | |
+
+Finding nothing in any photo would score 0.277. The figures were read once, after all three runs had passed the checker, with `tools/compare_yolox.py` ([comparison](split-v2-runs/yolox-comparison.json)).
+
+**The two further readings, which decide nothing.**
+
+- At the threshold 0.48, which was chosen for r50-v5, YOLOX-L scores 0.688, 0.656 and 0.628.
+- With the grid continued to 0.80, YOLOX-L's figures do not change, and r50-v5's are 0.763, 0.755 and 0.783.
+
+**The runs.** All three trained for 40 epochs in half precision on an RTX A5000, each in one session, with no loss that was not finite. None was repeated. The checkpoints kept are from epochs 6, 1 and 1, counted from 0.
+
+**What this does not show.** It does not show that YOLOX is a weaker detector in general. The limits above still apply: YOLOX-L was trained with the recipe set for r50-v5 and not with its authors' own method.

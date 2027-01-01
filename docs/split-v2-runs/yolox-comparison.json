@@ -1,0 +1,160 @@
+{
+ "split": "validation, split v2",
+ "photos": 253,
+ "sessions": 45,
+ "runs": [
+  {
+   "variant": "r50v5-split2-seed20261229",
+   "model": "r50-v5",
+   "seed": 20261229,
+   "count_accuracy_out_of_fold": 0.7628458498023716,
+   "fold_thresholds": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.7430830039525692,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.7628458498023716,
+   "fold_thresholds_grid_to_0.80": [
+    0.54,
+    0.56,
+    0.56,
+    0.56,
+    0.54
+   ]
+  },
+  {
+   "variant": "r50v5-split2-seed20261230",
+   "model": "r50-v5",
+   "seed": 20261230,
+   "count_accuracy_out_of_fold": 0.7747035573122529,
+   "fold_thresholds": [
+    0.48,
+    0.5,
+    0.48,
+    0.5,
+    0.5
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.7905138339920948,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.7549407114624506,
+   "fold_thresholds_grid_to_0.80": [
+    0.48,
+    0.52,
+    0.54,
+    0.52,
+    0.56
+   ]
+  },
+  {
+   "variant": "r50v5-split2-seed20261231",
+   "model": "r50-v5",
+   "seed": 20261231,
+   "count_accuracy_out_of_fold": 0.7944664031620553,
+   "fold_thresholds": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.7747035573122529,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.782608695652174,
+   "fold_thresholds_grid_to_0.80": [
+    0.52,
+    0.56,
+    0.56,
+    0.56,
+    0.6
+   ]
+  },
+  {
+   "variant": "yolox-l-split2-seed20261229",
+   "model": "YOLOX-L",
+   "seed": 20261229,
+   "count_accuracy_out_of_fold": 0.7114624505928854,
+   "fold_thresholds": [
+    0.28,
+    0.28,
+    0.3,
+    0.28,
+    0.4
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.6877470355731226,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.7114624505928854,
+   "fold_thresholds_grid_to_0.80": [
+    0.28,
+    0.28,
+    0.3,
+    0.28,
+    0.4
+   ]
+  },
+  {
+   "variant": "yolox-l-split2-seed20261230",
+   "model": "YOLOX-L",
+   "seed": 20261230,
+   "count_accuracy_out_of_fold": 0.6758893280632411,
+   "fold_thresholds": [
+    0.38,
+    0.38,
+    0.38,
+    0.38,
+    0.42
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.6561264822134387,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.6758893280632411,
+   "fold_thresholds_grid_to_0.80": [
+    0.38,
+    0.38,
+    0.38,
+    0.38,
+    0.42
+   ]
+  },
+  {
+   "variant": "yolox-l-split2-seed20261231",
+   "model": "YOLOX-L",
+   "seed": 20261231,
+   "count_accuracy_out_of_fold": 0.7035573122529645,
+   "fold_thresholds": [
+    0.12,
+    0.24,
+    0.2,
+    0.18,
+    0.3
+   ],
+   "published_threshold": 0.48,
+   "count_accuracy_at_published_threshold": 0.6284584980237155,
+   "count_accuracy_out_of_fold_grid_to_0.80": 0.7035573122529645,
+   "fold_thresholds_grid_to_0.80": [
+    0.12,
+    0.24,
+    0.2,
+    0.18,
+    0.3
+   ]
+  }
+ ],
+ "count_accuracy_no_detection_baseline": 0.2766798418972332,
+ "mean_count_accuracy": {
+  "r50v5": 0.7773386034255599,
+  "yolox-l": 0.696969696969697
+ },
+ "comparison": {
+  "difference": "YOLOX-L minus r50-v5",
+  "mean": -0.08036890645586299,
+  "standard_error": 0.02538285392104531,
+  "low": -0.13152468719518046,
+  "high": -0.02921312571654553,
+  "clusters": 45,
+  "df": 44,
+  "reading": "r50-v5 counts better on these photos"
+ }
+}
