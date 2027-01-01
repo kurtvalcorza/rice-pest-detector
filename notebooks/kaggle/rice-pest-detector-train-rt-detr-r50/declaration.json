@@ -30,7 +30,7 @@
   "platform": "x86_64-manylinux_2_28"
  },
  "generator": {
-  "tools/build_notebook.py": "a19995f1d653f46d44acbdb77054775e2790207c",
+  "tools/build_notebook.py": "59f123cfb7c7b3bafc4b1d2c9dc4b0043cd73d84",
   "tools/kaggle_cells.py": "62d7ae63320e88713f835d9a364bb35ce0385f75"
  },
  "model": {

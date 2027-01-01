@@ -290,15 +290,14 @@ def perfect(val):
     return dets, vk.recompute(dets, {"images": val}, coco)
 
 
-@pytest.fixture
-def run(tmp_path, perfect, val, manifest):
+def sound_run(variant, tmp_path, perfect, val, manifest):
     """A complete, sound split v2 run folder as a finished Colab session leaves it."""
     dets, numbers = perfect
-    decl = json.loads((bn.committed_path(FIRST).parent / "declaration.json").read_text(encoding="utf-8"))
-    edition = bn.kaggle_edition(FIRST)
-    folder = tmp_path / "runs" / FIRST
+    decl = json.loads((bn.committed_path(variant).parent / "declaration.json").read_text(encoding="utf-8"))
+    edition = bn.kaggle_edition(variant)
+    folder = tmp_path / "runs" / variant
     folder.mkdir(parents=True)
-    shutil.copy(bn.committed_path(FIRST), folder / "executed.ipynb")
+    shutil.copy(bn.committed_path(variant), folder / "executed.ipynb")
     reload_check = {"photos": kd.RELOAD_PHOTOS, "detections_compared": 400, "max_score_diff": 1e-4, "min_iou": 0.999,
                     **vk.RELOAD_TOLERANCES, "score_tolerance_enforced": True, "failures": [], "verdict": "PASS",
                     "threshold": 0.48, "files": [r["file"] for r in val[:kd.RELOAD_PHOTOS]]}
@@ -307,10 +306,10 @@ def run(tmp_path, perfect, val, manifest):
     files = {"val_detections.json": dets, "reload_check.json": reload_check, "val_metrics.json": {}, "best.json": {},
              "export_record.json": {}, "reload_onnx_detections.json": {}, "predictions_val_sample.csv": {},
              "best.pt": {}, "model.onnx": {},
-             "sessions.json": [{"variant": FIRST, "seed": 20261229, "gpu": "Tesla T4", "first_epoch": 0,
+             "sessions.json": [{"variant": variant, "seed": 20261229, "gpu": "Tesla T4", "first_epoch": 0,
                                 "started_utc": "20261230T010000Z"}],
              "config.json": {**{k: edition[k] for k in ("base_model", "revision", "epochs", "batch_size",
-                                                        "input_size", "seed")}, "experiment": experiment}}
+                                                        "input_size", "seed", "fp16") if k in edition}, "experiment": experiment}}
     for name, body in files.items():
         (folder / name).write_text(json.dumps(body), encoding="utf-8")
     (folder / "history.jsonl").write_text("".join(json.dumps({"epoch": e}) + "\n" for e in range(40)))
@@ -322,6 +321,11 @@ def run(tmp_path, perfect, val, manifest):
                "test_look": "skipped"}
     (folder / "run_summary.json").write_text(json.dumps(summary))
     return folder, decl
+
+
+@pytest.fixture
+def run(tmp_path, perfect, val, manifest):
+    return sound_run(FIRST, tmp_path, perfect, val, manifest)
 
 
 def _change(path, change):

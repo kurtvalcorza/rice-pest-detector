@@ -341,9 +341,30 @@ for _seed in SPLIT2_SEEDS:  # this order is the run order: both models finish a 
             "run": f"{_b['run']}-split2-seed{_seed}", "file": f"train_colab_{_b['source']}_split2_seed{_seed}.ipynb"}
 VARIANTS.update(SPLIT2_VARIANTS)
 
+# YOLOX-L baseline (fixed 2027-01-01, before any of its runs): YOLOX-L trained with the r50-v5 recipe on split v2, with
+# the seeds of the six runs above. The notebooks carry the same frozen package and driver as those runs, plus a frozen
+# copy of the YOLOX adapter; tools/yolox_cells.py holds what differs. There is no published YOLOX model, so the
+# settings stand here: the threshold and the review level are r50-v5's.
+YOLOX_FROZEN = SPLIT2_FROZEN / "yolox" / "yolox.py"
+YOLOX_VARIANTS: dict[str, dict] = {}
+for _seed in SPLIT2_SEEDS:
+    _title = f"Rice pest v2 seed {_seed}: YOLOX-L"
+    YOLOX_VARIANTS[f"yolox-l-split2-seed{_seed}"] = {
+        "source": "yolox-l", "label": "YOLOX-L", "architecture": "YOLOX, large size", "model": "yolox-l",
+        "revision": "0.1.1rc0", "input_size": 640, "score_tolerance_enforced": True,
+        "settings": {"id": "yolox-l", "input_size": 640, "threshold": 0.48, "review_below": 0.64},
+        "fp16": True,  # False for all three runs if half precision fails (docs/evaluation-record.md)
+        "platform": "colab", "seed": _seed, "split": 2, "public": False, "title": _title, "slug": slugify(_title),
+        "run": f"run-yolox-l-split2-seed{_seed}", "file": f"train_colab_yolox-l_split2_seed{_seed}.ipynb"}
+VARIANTS.update(YOLOX_VARIANTS)
+
 
 def is_split2(variant: str) -> bool:
     return VARIANTS[variant].get("split") == 2
+
+
+def is_yolox(variant: str) -> bool:
+    return variant in YOLOX_VARIANTS
 
 
 def data_file(variant: str, name: str) -> Path:
@@ -367,7 +388,7 @@ def _sha(data: bytes) -> str:
 def kaggle_edition(variant: str, revision: str | None = None) -> dict:
     """Settings the notebook's `paths` cell writes to edition.json (read by tools/kaggle_driver.py)."""
     v = VARIANTS[variant]
-    manifest = json.loads((ROOT / "models" / v["manifest"]).read_text(encoding="utf-8"))
+    manifest = v.get("settings") or json.loads((ROOT / "models" / v["manifest"]).read_text(encoding="utf-8"))
     if manifest["input_size"] != v["input_size"]:
         raise ValueError(f"{variant}: manifest input size {manifest['input_size']} != recipe {v['input_size']}")
     return {"variant": variant, "model_id": manifest["id"], "base_model": v["model"],
@@ -376,15 +397,17 @@ def kaggle_edition(variant: str, revision: str | None = None) -> dict:
             "batch_size": 4, "score_tolerance_enforced": v["score_tolerance_enforced"],
             "score_waiver": None if v["score_tolerance_enforced"] else D_FINE_WAIVER,
             **({"seed": v["seed"]} if "seed" in v else {}),
-            **({"split": 2, "split_sizes": SPLIT2_SIZES} if is_split2(variant) else {})}
+            **({"split": 2, "split_sizes": SPLIT2_SIZES} if is_split2(variant) else {}),
+            **({"fp16": v["fp16"]} if "fp16" in v else {})}
 
 
-def carried_files(split: int = 1) -> list[tuple[str, Path, bool]]:
+def carried_files(split: int = 1, yolox: bool = False) -> list[tuple[str, Path, bool]]:
     """(path under the work folder, repository file, is text) for everything an edition or run carries."""
     package, export, data = ((SPLIT2_FROZEN / "rice_pest_detector", SPLIT2_FROZEN / "tools" / "export_onnx.py",
                               SPLIT2_DATA) if split == 2 else
                              (PACKAGE_DIR, EXPORT_ONNX, sorted(DATA_DIR.glob("*.json"))))
     files = [(f"rice_pest_detector/{m.name}", m, True) for m in sorted(package.glob("*.py"))]
+    files += [("rice_pest_detector/yolox.py", YOLOX_FROZEN, True)] if yolox else []
     files += [("rpd_tools/export_onnx.py", export, True),
               ("kaggle_driver.py", ROOT / "tools" / "kaggle_driver.py", True),
               ("requirements-kaggle.lock.txt", LOCK_PATH, True)]
@@ -432,21 +455,24 @@ def _edition_cells(variant: str, revision: str) -> list:
     """The cells of a Kaggle edition or seed run, or of a split v2 run on Colab."""
     if str(ROOT) not in sys.path:  # run as a script: make the `tools` package importable
         sys.path.insert(0, str(ROOT))
-    if is_split2(variant):
+    if is_yolox(variant):
+        from tools import yolox_cells as kc
+    elif is_split2(variant):
         from tools import colab_cells as kc
     else:
         from tools import kaggle_cells as kc
 
     v = VARIANTS[variant]
     edition = kaggle_edition(variant, revision)
-    manifest = json.loads((ROOT / "models" / v["manifest"]).read_text(encoding="utf-8"))
     ed = {**v, **edition, "revision": revision,
-          "model_url": f"https://www.kaggle.com/models/{KAGGLE_OWNER}/{KAGGLE_MODEL}/onnx/{v['kaggle_model']}",
-          "recorded_map50": f"{manifest['validation']['species_map50']:.3f}",
-          "recorded_count": f"{manifest['validation']['count_accuracy']:.3f}",
           "resize_note": ("the model reads them at 640 × 640." if edition["input_size"] == 640 else
                           f"{v['label']} resizes them to {edition['input_size']} × {edition['input_size']}, its "
                           "native input size.")}
+    if "manifest" in v:  # the published model of this recipe
+        recorded = json.loads((ROOT / "models" / v["manifest"]).read_text(encoding="utf-8"))["validation"]
+        ed |= {"model_url": f"https://www.kaggle.com/models/{KAGGLE_OWNER}/{KAGGLE_MODEL}/onnx/{v['kaggle_model']}",
+               "recorded_map50": f"{recorded['species_map50']:.3f}",
+               "recorded_count": f"{recorded['count_accuracy']:.3f}"}
     md, code = new_markdown_cell, new_code_cell
     seed_run, split2 = "seed" in v, is_split2(variant)
     seed_note = kc.split2_text if split2 else kc.seed_text
@@ -457,7 +483,7 @@ def _edition_cells(variant: str, revision: str) -> list:
              _cell(code, "paths", kc.paths(ed, pprint.pformat(edition, sort_dicts=False, width=100))),
              *([_cell(code, "drive", kc.drive(ed))] if split2 else [])]
     carried, modules, data_paths = {}, 0, []
-    for target, path, is_text in carried_files(v.get("split", 1)):
+    for target, path, is_text in carried_files(v.get("split", 1), is_yolox(variant)):
         if not is_text:
             data_paths.append(path)
             carried[target] = _sha(path.read_bytes())
@@ -512,10 +538,11 @@ def cell_sources_sha256(nb: dict) -> str:
 def declaration(variant: str, revision: str, notebook: Path) -> dict:
     v = VARIANTS[variant]
     edition = kaggle_edition(variant, revision)
-    split2, meta = is_split2(variant), kernel_metadata(variant)
+    split2 = is_split2(variant)
+    meta = {} if split2 else kernel_metadata(variant)
     data = notebook.read_bytes()
     embedded = {DECLARED_AS.get(path, path.relative_to(ROOT).as_posix()): _sha(_text_bytes(path) if is_text else path.read_bytes())
-                for _, path, is_text in carried_files(v.get("split", 1))}
+                for _, path, is_text in carried_files(v.get("split", 1), is_yolox(variant))}
     return {
         "variant": variant,
         "notebook_sha256": _sha(data),
@@ -524,8 +551,9 @@ def declaration(variant: str, revision: str, notebook: Path) -> dict:
         "lock": {"path": LOCK_PATH.relative_to(ROOT).as_posix(), "sha256": _sha(_text_bytes(LOCK_PATH)),
                  "uv": "0.12.15", "python": "3.12.12", "platform": "x86_64-manylinux_2_28"},
         "generator": {f"tools/{n}": _git_blob(_text_bytes(ROOT / "tools" / n))
-                      for n in ("build_notebook.py", "kaggle_cells.py", *(["colab_cells.py"] if split2 else []))},
-        "model": {"base_model": v["model"], "revision": revision, "manifest": f"models/{v['manifest']}",
+                      for n in ("build_notebook.py", "kaggle_cells.py", *(["colab_cells.py"] if split2 else []),
+                                *(["yolox_cells.py"] if is_yolox(variant) else []))},
+        "model": {"base_model": v["model"], "revision": revision, **({"manifest": f"models/{v['manifest']}"} if "manifest" in v else {}),
                   "threshold": edition["threshold"], "input_size": edition["input_size"]},
         **({"colab": {"accelerator": "T4"}} if split2 else
            {"kaggle": {"id": meta["id"], "is_private": meta["is_private"], "accelerator": "NvidiaTeslaT4",
@@ -595,7 +623,7 @@ def check(variant: str, revision: str | None = None) -> list[str]:
 
 
 def check_all() -> int:
-    variants = [*COLAB_VARIANTS, *KAGGLE_VARIANTS, *SEED_VARIANTS, *SPLIT2_VARIANTS]
+    variants = [*COLAB_VARIANTS, *KAGGLE_VARIANTS, *SEED_VARIANTS, *SPLIT2_VARIANTS, *YOLOX_VARIANTS]
     failed = 0
     for variant in variants:
         diff = check(variant)

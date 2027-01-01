@@ -183,7 +183,12 @@ COLAB_SHA256 = {  # recorded 2026-10-20 before spec 010 (baseline in docs/kaggle
 def test_every_variant_records_its_revision_and_colab_notebooks_build_unchanged(tmp_path: Path):
     import tools.build_notebook as bn
 
-    assert all(re.fullmatch(r"[0-9a-f]{40}", v["revision"]) for v in bn.VARIANTS.values())
+    assert all(re.fullmatch(r"[0-9a-f]{40}", v["revision"]) for k, v in bn.VARIANTS.items() if not bn.is_yolox(k))
+    # YOLOX weights are a GitHub release file, so the revision is a tag; the file is pinned by its SHA-256 instead
+    # (tests/test_yolox.py: a file with another checksum is not used).
+    adapter = bn.YOLOX_FROZEN.read_text(encoding="utf-8")
+    assert re.search(r'^WEIGHTS_SHA256 = "[0-9a-f]{64}"$', adapter, re.MULTILINE)
+    assert all(f'"{v["revision"]}"' in adapter for v in bn.YOLOX_VARIANTS.values())
     for variant in bn.COLAB_VARIANTS:
         target = bn.committed_path(variant)
         assert hashlib.sha256(target.read_bytes()).hexdigest() == COLAB_SHA256[target.name]
@@ -197,9 +202,9 @@ def test_check_all_checks_every_committed_notebook_and_fails_on_any_difference(m
     seen = []
     monkeypatch.setattr(bn, "check", lambda variant, revision=None: seen.append(variant) or [])
     assert bn.check_all() == 0
-    assert seen == [*bn.COLAB_VARIANTS, *bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS, *bn.SPLIT2_VARIANTS]
-    assert len(seen) == 20
-    assert "20 of 20 notebooks match" in capsys.readouterr().out
+    assert seen == [*bn.COLAB_VARIANTS, *bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS, *bn.SPLIT2_VARIANTS, *bn.YOLOX_VARIANTS]
+    assert len(seen) == 23
+    assert "23 of 23 notebooks match" in capsys.readouterr().out
     monkeypatch.setattr(bn, "check", lambda variant, revision=None: ["x.ipynb"] if variant == "dfine-l-kaggle" else [])
     assert bn.check_all() == 1
 
@@ -258,7 +263,7 @@ def test_frozen_export_tool_is_the_one_every_declaration_records():
     v2_tool = bn.SPLIT2_FROZEN / "tools" / "export_onnx.py"
     v1, v2 = (hashlib.sha256(bn._text_bytes(p)).hexdigest() for p in (bn.EXPORT_ONNX, v2_tool))
     declarations = sorted((ROOT / "notebooks").rglob("declaration.json"))
-    assert len(declarations) == 15  # 3 published editions, 6 seed runs and 6 split v2 runs
+    assert len(declarations) == 18  # 3 published editions, 6 seed runs, 6 split v2 runs and 3 YOLOX-L runs
     for path in declarations:
         embedded = json.loads(path.read_text(encoding="utf-8"))["embedded"]
         if "split-v2-runs" in path.parts:
@@ -271,7 +276,7 @@ def test_a_change_to_the_live_export_tool_changes_no_notebook_build(tmp_path: Pa
     import tools.build_notebook as bn
 
     live = (ROOT / "tools" / "export_onnx.py").resolve()
-    variants = [*bn.COLAB_VARIANTS, *bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS, *bn.SPLIT2_VARIANTS]
+    variants = [*bn.COLAB_VARIANTS, *bn.KAGGLE_VARIANTS, *bn.SEED_VARIANTS, *bn.SPLIT2_VARIANTS, *bn.YOLOX_VARIANTS]
     before = {v: bn.build(tmp_path / "before" / v / "nb.ipynb", variant=v).parent for v in variants}
     read_text, read_bytes = Path.read_text, Path.read_bytes
     monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: read_text(self, *a, **k)

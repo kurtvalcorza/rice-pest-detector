@@ -47,7 +47,13 @@ This repository includes or adapts the following third-party work.
 3. Hugging Face transformers (training and export code depends on it)
    Apache License 2.0.
 
-4. Dataset (labels and split manifests in data/ are derived from it; no images are included)
+4. YOLOX (src/rice_pest_detector/yolox.py, and the copy of it in notebooks/split-v2/yolox/)
+   Adapted from https://github.com/Megvii-BaseDetection/YOLOX, release 0.1.1rc0, commit 4197784.
+   Copyright (c) Megvii Inc. All rights reserved. Apache License 2.0.
+   The changes are listed at the top of the file. The YOLOX-L COCO weights (release 0.1.1rc0) are
+   downloaded at training time; no weights are included here.
+
+5. Dataset (labels and split manifests in data/ are derived from it; no images are included)
    Deleña, R.; Balleras, G.; Dequiña, B. J.; Jumawan, R.; Flores, C. Annotated light-trap rice pest
    image dataset with detector-derived region-of-interest crops for species-sex recognition of rice
    black bug and white stemborer. Version 1. Zenodo. doi:10.5281/zenodo.20066074.

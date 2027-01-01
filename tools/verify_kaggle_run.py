@@ -17,7 +17,8 @@ the spec's verification contract before the first run. A number outside its tole
 the owner, not an error.
 
 A split v2 run (bn.SPLIT2_VARIANTS), made on Colab with the same package lock and driver, is checked against split v2 and its figures are withheld: the record says only
-whether the run is sound. tools/compare_split_v2.py reads the figures once, after all six runs are verified.
+whether the run is sound. tools/compare_split_v2.py reads the figures once, after all six runs are verified. The three
+YOLOX-L runs (bn.YOLOX_VARIANTS) are checked the same way and read by tools/compare_yolox.py.
 """
 
 import argparse
@@ -171,7 +172,8 @@ def split2_problems(run_dir: Path, summary: dict, detections: dict, manifest: di
         epochs = [row["epoch"] for row in history]
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return [f"config.json or history.jsonl unreadable ({exc!r})"]
-    for key in ("base_model", "revision", "epochs", "batch_size", "input_size", "seed"):
+    for key in ("base_model", "revision", "epochs", "batch_size", "input_size", "seed",
+                *(["fp16"] if "fp16" in edition else [])):
         if config.get(key) != edition[key]:
             problems.append(f"config.json {key} {config.get(key)!r}, declared {edition[key]!r}")
     manifest_sha256 = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode("utf-8")).hexdigest()
@@ -284,7 +286,9 @@ def verify(run_dir: Path, declaration: dict, notebook: Path | None = None, image
     if split2:
         result["seed"] = bn.VARIANTS[variant]["seed"]
         result["val_detections_sha256"] = kd.sha256_file(run_dir / "val_detections.json")
-        result["figures"] = "withheld until all six split v2 runs are verified (tools/compare_split_v2.py)"
+        result["figures"] = ("withheld until all three YOLOX-L runs are verified (tools/compare_yolox.py)"
+                             if bn.is_yolox(variant) else
+                             "withheld until all six split v2 runs are verified (tools/compare_split_v2.py)")
     result["comparisons"] = [] if split2 else compare(variant, summary)
     findings += [f"{c['metric']}: {c['kaggle']} vs recorded {c['recorded']} (tolerance {c['tolerance']})"
                  for c in result["comparisons"] if c["verdict"] == "OUTSIDE"]

@@ -753,3 +753,44 @@ RF-DETR-M's run with seed 20261231 chose thresholds of 0.28 and 0.30, and falls 
 - **A score for the published r50-v5 file.** It trained on photos that split v2 holds out, so it cannot be scored there. The 0.777 is the recipe's.
 - **Whether the 0.80 quality gate would be met on clean test photos.** The gate was set for the test split, and r50-v5 met it on v1's. On these validation photos the recipe averages below 0.80.
 - **Anything about phone photos, or new traps and places.** The dataset records sessions, not traps or sites.
+
+## YOLOX-L baseline (fixed 2027-01-01): validation only
+
+All three models trained so far are transformer detectors. This baseline adds one from the YOLO family, trained the same way, to check whether RT-DETR was a reasonable choice. Everything in this section was fixed by the owner before any of its runs. No result is recorded yet.
+
+**Question.** Does YOLOX-L or r50-v5 count better on photos from capture sessions they were not trained on, when both are trained with the same recipe?
+
+**Model.** YOLOX-L (54 million parameters), from the weights its authors trained on COCO: `yolox_l.pth` of release 0.1.1rc0, 434,357,141 bytes, SHA-256 `1e6b7fa6240375370b2a8a8eab9066b3cdd43fd1d0bfa8d2027fd3a51def2917`. YOLOX was chosen because its code and weights are under Apache-2.0; Ultralytics YOLO is under AGPL-3.0, which would put conditions on the app. The model code is `src/rice_pest_detector/yolox.py`, a port of the authors' code. It was checked once on a computer against the authors' code. With the released weights, and the same new layers for this project's 4 classes in both, the outputs were identical and the losses agreed within about 1e-6. That check is not part of the tests.
+
+**Runs.** Three, with training seeds 20261229, 20261230 and 20261231, on a Colab T4. The notebooks are in `notebooks/split-v2-runs/`. The photos, labels, packages, stage runner, saving and resuming are those of the [split v2 runs](#split-v2-runs-fixed-2026-12-29-validation-only), and so is the recipe: 40 epochs, batch 4, AdamW at 1e-4 (backbone 1e-5), 640 × 640 photos, no added photo mixing or distortion, and the checkpoint with the best validation species mAP50. The v2 test split stays unread.
+
+**What YOLOX needs that the other models do not.** These choices were made before any run and are not tuned:
+
+- YOLO models give several boxes for one insect. Overlapping boxes of the same species are removed, keeping the highest score (overlap limit 0.65, the authors' own). Female and male count as one species here, so that an insect is not counted twice when the model is unsure of its sex.
+- At most 300 boxes are kept for a photo, as many as the other models can give.
+- The score is the authors': the score that an insect is there, times the score of its class.
+
+**Rules.** Rules 2 to 4 of the split v2 runs apply, read for these three runs: the results are read once, after all three have passed `tools/verify_kaggle_run.py`; a run is repeated only for a technical failure, never for a low score; and no result changes the demo model automatically. The runs go in seed order. `tools/compare_yolox.py` shows nothing until all three have passed. r50-v5 is not trained again: its three finished runs are the other side.
+
+**Trial before the runs.** Half-precision training of YOLOX-L has not been tested on a T4. One trial trains for exactly one epoch on the training photos, with the first run's notebook, seed and settings. The evaluation after the epoch is replaced by a timed pass over the first 253 training photos of the split manifest that scores nothing. The trial passes if the epoch ends without the failure below and every score and box the network computes in that pass is a finite number, checked before duplicate removal and before any threshold. It gives no accuracy figure, and its weights are deleted.
+
+**If half precision fails.** Half precision fails if training stops because the loss or the gradients were not finite for 50 steps in a row, or because an epoch made no update (`train.py` checks both), or if the network gives a score or box that is not a finite number in the trial's pass or in the evaluation after an epoch (`yolox.py` then stops the run). All three runs are then trained in full precision, any that had finished included, and the change is recorded here before they start: it is the `fp16` setting of the three runs in `tools/build_notebook.py`, which `tools/verify_kaggle_run.py` compares with the setting each run used. Nothing else in the recipe changes. If full precision fails in the same way, no further run starts until the owner has decided what to do, before any result is read. A single step with a loss that is not finite is skipped and counted, in any precision, and is not a failure. Neither is a low score.
+
+**How the result is read.** For each photo, the share of seeds that count it right, YOLOX-L minus r50-v5, with a two-sided 95% t interval clustered by capture session (44 degrees of freedom). The threshold is chosen out of fold, as for the six runs.
+
+| 95% interval | Reading |
+| :-- | :-- |
+| All above 0 | YOLOX-L counts better on these photos. It is recorded as a candidate; the demo model stays |
+| All below 0 | r50-v5 counts better on these photos |
+| Includes 0 | Not shown to differ, which is not the same as equal |
+
+Two further readings are reported and decide nothing: the threshold 0.48, which was chosen for r50-v5, and the out-of-fold choice with the grid continued to 0.80.
+
+**Limits, known in advance.**
+
+- **This is not YOLOX at its best.** Its authors mix and distort the photos, train for 300 epochs with another optimiser and average the weights. YOLOX-L may do better with their method. The result is about the two models under this project's recipe.
+- The recipe was set for r50-v5, so it may suit r50-v5 better.
+- YOLOX uses batch normalisation throughout, and a batch of 4 photos gives it a noisy estimate of the averages it needs.
+- Three runs can show only a large gap. Between r50-v5 and RF-DETR-M the interval reached about 3 points either side of the difference.
+- r50-v5's results were known when this was written. YOLOX-L's were not: no YOLOX model had been trained on this data.
+- The checkpoint is chosen on the same validation photos, as in every earlier run, so the figures are somewhat optimistic for new traps.
