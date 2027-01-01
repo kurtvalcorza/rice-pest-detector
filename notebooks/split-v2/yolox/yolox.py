@@ -334,10 +334,14 @@ def new_model(base_model: str = BASE_MODEL) -> YoloxDetector:
     return YoloxDetector(*SIZES[base_model])
 
 
+def check_revision(base_model: str, revision: str) -> None:
+    if base_model == BASE_MODEL and revision != REVISION:
+        raise ValueError(f"{BASE_MODEL} is pinned to {REVISION}, not {revision}")
+
+
 def build_model(cfg) -> YoloxDetector:
     """The counterpart of `train.build_model`: the COCO model with new class scores."""
-    if cfg.base_model == BASE_MODEL and cfg.revision != REVISION:
-        raise ValueError(f"{BASE_MODEL} is pinned to {REVISION}, not {cfg.revision}")
+    check_revision(cfg.base_model, cfg.revision)
     model = new_model(cfg.base_model)
     if cfg.base_model == BASE_MODEL:
         load_coco(model, coco_weights())
@@ -348,6 +352,7 @@ def load_trained(checkpoint: Path, base_model: str, revision: str) -> tuple[Yolo
     """The counterpart of `export_onnx.load_trained`: the architecture with best.pt, no COCO weights."""
     from rice_pest_detector.train import load_best
 
+    check_revision(base_model, revision)
     model = new_model(base_model)
     state, meta = load_best(checkpoint)
     model.load_state_dict(state)

@@ -67,10 +67,13 @@ def test_the_onnx_file_agrees_when_more_boxes_come_in_than_either_limit(tmp_path
 
     rng = np.random.default_rng(5)
     score = rng.permutation(np.linspace(0.02, 0.98, 4000))
-    rows = [(10 * (i % 80), 10 * (i // 80), 8, 8, i % 4, float(score[i])) for i in range(4000)]
-    rows = [(x + (6 if i % 5 else 0), *rest) for i, (x, *rest) in enumerate(rows)]  # some neighbours now overlap
+    # Pairs of one species, 1 pixel apart (overlap 0.78, above the 0.65 limit); pairs do not touch each other.
+    rows = [(20 * (i // 2 % 40) + i % 2, 10 * (i // 80), 8, 8, i // 2 % 4, float(score[i])) for i in range(4000)]
     raw = outputs(rows)
     expected = Select()(*raw)
+    kept = expected[0].sigmoid().max(1).values
+    best = torch.tensor(score).sort(descending=True).values[:300]
+    assert kept.min() < best.min()  # duplicates were removed, so lower-scored boxes moved up
     torch.onnx.export(Select(), raw, str(tmp_path / "s.onnx"), input_names=["boxes", "obj", "cls"], opset_version=17,
                       dynamo=False)
     session = ort.InferenceSession(str(tmp_path / "s.onnx"), providers=["CPUExecutionProvider"])
@@ -139,9 +142,11 @@ def test_a_checkpoint_that_does_not_fit_is_refused():
         yolox.load_coco(yolox.new_model(TINY), state)
 
 
-def test_another_release_is_refused():
+def test_another_release_is_refused(tmp_path):
     with pytest.raises(ValueError, match="pinned"):
         yolox.build_model(train.TrainConfig(base_model=yolox.BASE_MODEL, revision="main"))
+    with pytest.raises(ValueError, match="pinned"):
+        yolox.load_trained(tmp_path / "best.pt", yolox.BASE_MODEL, "main")
 
 
 def test_a_downloaded_file_with_another_checksum_is_not_used(tmp_path, monkeypatch):
