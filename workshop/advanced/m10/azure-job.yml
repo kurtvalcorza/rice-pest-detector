@@ -1,0 +1,9 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+type: command
+experiment_name: gpu-job
+command: python3 -m pip install -q uv && python3 -m uv run https://raw.githubusercontent.com/kurtvalcorza/rice-pest-detector/main/workshop/advanced/m10/gpu_job.py --out ./outputs
+environment:
+  image: mcr.microsoft.com/azureml/openmpi5.0-ubuntu24.04:20261228.v1
+compute: azureml:gpu-t4
+limits:
+  timeout: 1200  # seconds; Azure stops the job at this point

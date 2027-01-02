@@ -1,0 +1,14 @@
+workerPoolSpecs:
+- machineSpec:
+    machineType: n1-standard-4
+    acceleratorType: NVIDIA_TESLA_T4
+    acceleratorCount: 1
+  replicaCount: 1
+  containerSpec:
+    imageUri: us-docker.pkg.dev/vertex-ai/training/pytorch-gpu.2-4.py310:latest
+    command: [bash, -c]
+    args:
+    - python3 -m pip install -q uv && python3 -m uv run https://raw.githubusercontent.com/kurtvalcorza/rice-pest-detector/main/workshop/advanced/m10/gpu_job.py
+scheduling:
+  timeout: 900s  # Google stops the job at this point
+  disableRetries: true

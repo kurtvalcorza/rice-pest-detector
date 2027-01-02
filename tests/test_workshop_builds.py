@@ -236,7 +236,7 @@ def test_the_guide_and_start_page_agree_with_the_decks():
     for number, slide in ((1, "h2-lab-conduct"), (2, "h2-lab-spec"), (3, "h2-lab-build")):
         assert re.search(rf"^### Exercise {number}: .*, {minutes[slide]} minutes\b", guide, re.MULTILINE), number
     start = (decks / "index.html").read_text(encoding="utf-8")
-    for name in ("2-building-the-app", "3-training-the-model", "4-agent-harnesses"):
+    for name in ("2-building-the-app", "3-training-the-model", "4-agent-harnesses", "5-getting-a-gpu"):
         slides = len(re.findall(r'<section class="slide', (decks / f"{name}.html").read_text(encoding="utf-8")))
         assert re.search(rf'href="{name}\.html">.*?· (\d+) slides', start)[1] == str(slides), name
 

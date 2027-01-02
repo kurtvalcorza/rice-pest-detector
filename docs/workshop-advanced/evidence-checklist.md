@@ -4,7 +4,7 @@ Each module ends with a short list of things to check. Every item is checked fro
 
 **This repository is a teaching demo.** Passing its tests shows that the code does what its written contract says. It does not show that the model is accurate, validated in the field or suitable for decisions about crops, and a complete evidence bundle does not change that.
 
-**Where to keep it.** Keep each module's evidence in your practice folder, `agents-practice/advanced-evidence/<module>/` (`m6`, `m7`, `m8`, `m9`), outside your clone and outside any worktree, so removing a worktree keeps it. **Keep it free of secrets:** before you share a bundle with anyone, check that nothing in it holds a token, key, password or personal data. The verifier writes paths as you gave them, so give relative paths if you will share the folder.
+**Where to keep it.** Keep each module's evidence in your practice folder, `agents-practice/advanced-evidence/<module>/` (`m6`, `m7`, `m8`, `m9`, `m10`), outside your clone and outside any worktree, so removing a worktree keeps it. **Keep it free of secrets:** before you share a bundle with anyone, check that nothing in it holds a token, key, password or personal data. The verifier writes paths as you gave them, so give relative paths if you will share the folder.
 
 ## Module 6: Engineer
 
@@ -63,3 +63,13 @@ Page: [module-9-mlops.md](module-9-mlops.md).
 - [ ] If you did step 12, `prompts.md` has the prompt and the agent's answer, and `trace.md` says where the agent's account matched your own run of the command and where it did not, and lists the five problems of the publish check.
 - [ ] `reflection.md` answers: what a matching hash does not show; why model agreement is not a label correction; why the gate fails a waived item; whether these records make the detector ready for farmers; and why three seeds per model name no winner.
 - [ ] Nothing in the folder holds a token, key, password or personal data.
+
+## Module 10: Compute
+
+Page: [module-10-compute.md](module-10-compute.md).
+
+- [ ] The run on your own computer ended with a `RESULT` line, and a run without `--cpu` and without a GPU stopped with `No GPU found`.
+- [ ] `m10/` holds the log of your run on one service. It names the GPU and ends with a `RESULT` line.
+- [ ] The job had a time limit, or the rented machine had a timer or a prepaid balance as its limit.
+- [ ] The service's own list shows nothing of yours still running, and you looked at its billing page the day after.
+- [ ] No key, token, account number or personal data is in the folder or in a file you changed.
