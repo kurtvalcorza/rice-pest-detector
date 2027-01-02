@@ -200,10 +200,10 @@ ibmcloud is subnet-create gpu-job gpu-job --zone us-south-1 --ipv4-address-count
 ibmcloud is security-group-rule-add GROUP inbound tcp --vpc gpu-job --remote MY_IP --port-min 22 --port-max 22
 ```
 
-**Rent the machine.** The timer in `--user-data` switches it off after 60 minutes, in case you forget. Then give it a public address; `ibmcloud is virtual-network-interfaces` lists the `INTERFACE_ID`. The last command prints the address, which the next commands call `ADDRESS`.
+**Rent the machine.** The timer in `--user-data` switches it off after 60 minutes, in case you forget. `MSYS_NO_PATHCONV=1` keeps Git Bash on Windows from changing `/bin/bash` in it into a Windows path; other shells ignore it. Then give it a public address; `ibmcloud is virtual-network-interfaces` lists the `INTERFACE_ID`. The last command prints the address, which the next commands call `ADDRESS`.
 
 ```bash
-ibmcloud is instance-create gpu-job gpu-job us-south-1 gx3-16x80x1l4 gpu-job --image ibm-ubuntu-24-04-5-minimal-amd64-4 --keys gpu-job --user-data $'#!/bin/bash\nshutdown -P +60'
+MSYS_NO_PATHCONV=1 ibmcloud is instance-create gpu-job gpu-job us-south-1 gx3-16x80x1l4 gpu-job --image ibm-ubuntu-24-04-5-minimal-amd64-4 --keys gpu-job --user-data $'#!/bin/bash\nshutdown -P +60'
 ibmcloud is floating-ip-reserve gpu-job --vni INTERFACE_ID
 ```
 

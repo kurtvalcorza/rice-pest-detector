@@ -1007,7 +1007,7 @@ document.addEventListener('DOMContentLoaded', () => {
     background: var(--color-surface-card); color: var(--color-text-body); font-size: 1rem; line-height: 1.5; }
   .slide.phone-notes > aside.notes p { margin: 0 0 0.5em; max-width: none; }
 }
-@media (max-width: 600px) { .slide .grid, .slide .grid-3, .slide .cols, .slide .two-col, .slide .three, .slide .arch { grid-template-columns: minmax(0, 1fr) !important; } }
+@media screen and (max-width: 600px) { .slide .grid, .slide .grid-3, .slide .cols, .slide .two-col, .slide .three, .slide .arch { grid-template-columns: minmax(0, 1fr) !important; } }
 </style>
 <script>
 /* On a phone the deck is one page to scroll, with a button for each slide's notes. */
