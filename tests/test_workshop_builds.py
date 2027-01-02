@@ -241,6 +241,14 @@ def test_the_guide_and_start_page_agree_with_the_decks():
         assert re.search(rf'href="{name}\.html">.*?· (\d+) slides', start)[1] == str(slides), name
 
 
+def test_every_deck_has_the_same_phone_view():
+    """Each deck must open on its own, so the phone code is copied into all five."""
+    found = [re.findall(r"<!-- phone view: start.*?phone view: end -->", path.read_text(encoding="utf-8"), re.DOTALL)
+             for path in sorted((ROOT / "docs" / "presentations").glob("[1-5]-*.html"))]
+    assert [len(blocks) for blocks in found] == [1] * 5
+    assert len({blocks[0] for blocks in found}) == 1
+
+
 def test_files_copied_to_a_project_folder_have_no_relative_links():
     for path in _load(PROJECT / "get_photos.py").COPIES:
         if path.suffix == ".md":

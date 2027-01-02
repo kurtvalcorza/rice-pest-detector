@@ -650,5 +650,74 @@ document.addEventListener('DOMContentLoaded', () => new SlidePresentation());
 })();
 
 </script>
+<!-- phone view: start (the same block is in every deck) -->
+<style>
+.phone-btn { display: none; }
+@media (max-width: 760px), (max-height: 500px) {
+  :root { --title-size: 1.9rem; --h2-size: 1.45rem; --h3-size: 1.1rem; --body-size: 1rem; --small-size: 0.88rem; --slide-padding: 1.1rem; --content-gap: 0.9rem; --element-gap: 0.7rem; }
+  html, body { height: auto; scroll-snap-type: none; overflow: visible; }
+  html { overflow-x: hidden; overflow-y: auto; }
+  .slide, body.show-extended .slide.extended { height: auto; min-height: 0; overflow: visible; border-bottom: 1px solid var(--color-border); }
+  .slide { scroll-snap-align: none; padding: 1.4rem 0; width: 100%; }
+  .slide-content { max-height: none; overflow: visible; width: 100%; min-width: 0; }
+  .slide-content, .dense .slide-content { padding: 0 var(--slide-padding); }
+  .slide-content > *, .row > *, .grid > * { min-width: 0; max-width: 100%; }
+  .slide-content .sources { margin-top: 0; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .dots, .kbd-hint, .bottom-bar, .arrow-hint, .slide.extended .tag::after { display: none; }
+  body #notes-panel { display: none !important; }
+  td, th, td:first-child, td code { white-space: normal; overflow-wrap: break-word; }
+  td, th { padding: 0.45em 0.5em; }
+  .bars { overflow-x: auto; } .bar { flex: 1 0 auto; }
+  table.phone-wide { display: block; overflow-x: auto; }
+  .card, li, p, h2 { overflow-wrap: break-word; }
+  .slide .code-block, .slide pre { font-size: 0.78rem; max-width: 100%; max-height: none; overflow-x: auto; }
+  .diagram svg, .chart, .shot { max-height: none; }
+  .phone-btn { display: block; align-self: flex-start; margin: 1rem var(--slide-padding) 0; padding: 0.6rem 1.1rem; border: 1px solid var(--color-accent);
+    border-radius: 1.4rem; background: var(--color-surface-card); color: var(--color-accent-hover); font: 600 0.95rem var(--font-body); cursor: pointer; }
+  .slide.phone-notes > aside.notes { display: block; margin: 0.9rem var(--slide-padding) 0; padding: 0.9rem 1rem; border-left: 3px solid var(--color-accent);
+    background: var(--color-surface-card); color: var(--color-text-body); font-size: 1rem; line-height: 1.5; }
+  .slide.phone-notes > aside.notes p { margin: 0 0 0.5em; max-width: none; }
+}
+@media (max-width: 600px) { .slide .grid, .slide .grid-3, .slide .cols, .slide .two-col, .slide .three, .slide .arch { grid-template-columns: minmax(0, 1fr) !important; } }
+</style>
+<script>
+/* On a phone the deck is one page to scroll, with a button for each slide's notes. */
+(() => {
+  const phone = matchMedia('(max-width: 760px), (max-height: 500px)');
+  ['touchstart', 'touchend', 'wheel'].forEach((type) =>
+    addEventListener(type, (e) => { if (phone.matches) e.stopPropagation(); }, { capture: true, passive: true }));
+  const fitTables = () => document.querySelectorAll('.slide table').forEach((table) => {
+    table.classList.remove('phone-wide');
+    if (phone.matches && table.getBoundingClientRect().right > document.documentElement.clientWidth) table.classList.add('phone-wide');
+  });
+  addEventListener('load', fitTables);
+  addEventListener('resize', fitTables);
+  const button = (label, after, press) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'phone-btn'; b.textContent = label;
+    b.addEventListener('click', () => press(b));
+    after.after(b);
+    return b;
+  };
+  document.querySelectorAll('.slide').forEach((slide) => {
+    if (!slide.querySelector(':scope > aside.notes')) return;
+    button('Show notes', slide.querySelector('.slide-content'), (b) => {
+      const open = slide.classList.toggle('phone-notes');
+      b.textContent = open ? 'Hide notes' : 'Show notes';
+      b.setAttribute('aria-expanded', open);
+    }).setAttribute('aria-expanded', 'false');
+  });
+  if (document.querySelector('.slide.extended')) {
+    const label = () => (document.body.classList.contains('show-extended') ? 'Hide' : 'Show') + ' the self-paced slides';
+    button(label(), document.querySelector('.slide .slide-content'), (b) => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+      b.textContent = label();
+      fitTables();
+    });
+  }
+})();
+</script>
+<!-- phone view: end -->
 </body>
 </html>

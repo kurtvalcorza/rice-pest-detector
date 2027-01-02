@@ -19,7 +19,7 @@ The repository holds the whole project, but you only need a few files for this w
 | File or folder | What it is | Used in |
 | :-- | :-- | :-- |
 | [`docs/presentations/index.html`](presentations/index.html) | The start page: the five decks and the self-paced steps, in order | Every module |
-| [`docs/presentations/1-live-session.html`](presentations/1-live-session.html) | Deck 1: the session, with speaker notes (press N) and the self-paced slides (press E) | Every module |
+| [`docs/presentations/1-live-session.html`](presentations/1-live-session.html) | Deck 1: the session, with speaker notes (press N) and the self-paced slides (press E); on a phone, tap the buttons instead | Every module |
 | [`docs/setup.md`](setup.md) | What to install, by task, with the commands for each system | Module 0 |
 | [`AGENTS.md`](../AGENTS.md) | The briefing for agents working in this repository: what the project is and its rules. Codex [reads it directly](https://developers.openai.com/codex/guides/agents-md) and Claude Code through `CLAUDE.md`, which imports it; with other agents, check that it was loaded or ask the agent to read it | Modules 0 and 1 |
 | [`.claude/settings.json`](../.claude/settings.json), [`.claude/hooks/require_green_tests.py`](../.claude/hooks/require_green_tests.py) | A Stop hook: it runs the app's tests (`flutter test`) and blocks the agent's first attempt to finish while they fail. It lets the agent stop if Flutter is not installed, if the tests still fail after it has blocked once, or if it is switched off (`RICE_PEST_STOP_HOOK=off`), so passing tests stay your responsibility | Module 2 |
