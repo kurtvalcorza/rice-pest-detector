@@ -18,11 +18,11 @@ The commands run from the root of your clone. Words in capitals, such as `BUCKET
 
 | Kind | How it works | Services on this page | What usually goes wrong |
 | :-- | :-- | :-- | :-- |
-| Notebook | You open a notebook in the browser and attach a GPU | Google Colab, Kaggle | The session ends before training does |
-| Job | You send a script; the service starts a machine, runs the script and stops | Amazon SageMaker AI, Azure Machine Learning, Google Vertex AI, Hugging Face Jobs, Modal | No GPU access yet, or a time limit that is too short |
+| Notebook | You open a notebook in the browser and attach a GPU | Google Colab | The session ends before training does |
+| Job | You send a script; the service starts a machine, runs the script and stops | Amazon SageMaker AI, Azure Machine Learning, Google Vertex AI, Hugging Face Jobs, Kaggle, Modal | No GPU access yet, or a time limit that is too short |
 | Rented machine | You get a machine and use it until you delete it | IBM Cloud, Runpod | Nobody deletes it |
 
-Many services offer more than one kind. Whatever the kind, you do the same four things: **get access, send the job, read the result, clean up.**
+Many services offer more than one kind. Kaggle, for example, also has notebooks in the browser; here you send it a script. Whatever the kind, you do the same four things: **get access, send the job, read the result, clean up.**
 
 ## Step 1. Try the job on your own computer (5 minutes)
 
@@ -46,19 +46,19 @@ Now run it without `--cpu`. On a computer without an NVIDIA GPU, and on any Wind
 | [Google Vertex AI](#google-vertex-ai) | Job | T4, 16 GB | The timeout in the job file; the default is 7 days ([Google, n.d.-b](https://cloud.google.com/vertex-ai/docs/reference/rest/v1/CustomJobSpec)) |
 | [Hugging Face Jobs](#hugging-face-jobs) | Job | T4, 16 GB | The timeout you give; the default is 30 minutes ([Hugging Face, n.d.-a](https://huggingface.co/docs/huggingface_hub/guides/jobs)) |
 | [IBM Cloud](#ibm-cloud) | Rented machine | L4, 24 GB | Nothing, unless you set a timer; a stopped machine still pays for storage and its address ([IBM, n.d.-a](https://cloud.ibm.com/docs/vpc?topic=vpc-suspend-billing)) |
-| [Kaggle](#kaggle) | Notebook | T4, 16 GB | The timeout you give; a GPU session runs for up to 12 hours ([Kaggle, n.d.-a](https://www.kaggle.com/docs/notebooks)), with about 30 GPU hours a week ([Kaggle, n.d.-b](https://www.kaggle.com/docs/efficient-gpu-usage)) |
+| [Kaggle](#kaggle) | Job | Two T4s, 16 GB each; the job uses one | The timeout you give ([Kaggle, n.d.-c](https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md)); a GPU session runs for up to 12 hours ([Kaggle, n.d.-a](https://www.kaggle.com/docs/notebooks)), with about 30 GPU hours a week ([Kaggle, n.d.-b](https://www.kaggle.com/docs/efficient-gpu-usage)) |
 | [Modal](#modal) | Job | T4, 16 GB | The timeout in the file; the default is 5 minutes ([Modal, n.d.-a](https://modal.com/docs/guide/timeouts)) |
 | [Runpod](#runpod) | Rented machine | L4, 24 GB | Only an empty balance ([Runpod, n.d.-a](https://docs.runpod.io/pods/pricing)) |
 
 The limits were read on 2 January 2027. Check them again before you rely on them.
 
-If you have no account anywhere, a notebook service needs the least set-up. If you already have an account on one of the large clouds, start there: the access you asked for stays useful. Then follow **one** section of step 3.
+If you have no account anywhere, a browser notebook needs the least set-up. If you already have an account on one of the large clouds, start there: the access you asked for stays useful. Then follow **one** section of step 3.
 
 ## Step 3. Set up, run and clean up
 
 Every section ends the same way. **Expected:** the log names the GPU (`GPU: Tesla T4` or `GPU: NVIDIA L4`), and the last line starts with `RESULT`. The first minutes go to starting a machine and downloading PyTorch, not to training; training itself takes a few seconds. Waiting for a free machine comes on top, and can be short or long.
 
-**Tested with.** On 2 January 2027 the small job ended with a `RESULT` line on Amazon SageMaker AI, Azure Machine Learning, Google Colab, Google Vertex AI, Hugging Face Jobs, IBM Cloud, Modal and Runpod, using accounts that already had GPU access. In these tests the file was sent with the job instead of fetched from this repository, and Colab and Runpod were driven by their tools instead of the browser. The small job was not tried on Kaggle. Making a new account and asking for access were not tested.
+**Tested with.** On 2 January 2027 the small job ended with a `RESULT` line on Amazon SageMaker AI, Azure Machine Learning, Google Colab, Google Vertex AI, Hugging Face Jobs, IBM Cloud, Modal and Runpod, using accounts that already had GPU access. In these tests the file was sent with the job instead of fetched from this repository, and Colab and Runpod were driven by their tools instead of the browser. On Kaggle the run was accepted but was still waiting for a machine when this page was written, so that section is not tested to the end. Making a new account and asking for access were not tested.
 
 Copy the log into `../agents-practice/advanced-evidence/m10/`, and check your notes against the [evidence checklist](evidence-checklist.md#module-10-compute).
 
@@ -68,15 +68,21 @@ On most services the machine itself fetches `gpu_job.py` from this public reposi
 
 **Get access**
 
-1. Install the [AWS command-line tool](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) and sign in as a user that is not the account's root user.
+1. Install the [AWS command-line tool](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) and sign in as a user that is not the account's root user, with `aws configure` or `aws sso login`, whichever your account uses.
 2. In the Service Quotas console, look for SageMaker and `ml.g4dn.xlarge for training job usage`. If it is 0, ask for 1 ([AWS, n.d.-b](https://docs.aws.amazon.com/sagemaker/latest/dg/regions-quotas.html)).
 3. Make a bucket for the results, with `sagemaker` in its name: `aws s3 mb s3://BUCKET --region us-east-1`.
-4. Make an execution role, which is what the machine may do in your account. The console's default policy reaches only buckets with `sagemaker` in their name ([AWS, n.d.-c](https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html)).
+4. Make an execution role, which is what the machine may do in your account: in the IAM console, **Roles → Create role → AWS service → SageMaker**. The console's default policy reaches only buckets with `sagemaker` in their name ([AWS, n.d.-c](https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html)).
 
-**Send the job.** In [`sagemaker-job.json`](../../workshop/advanced/m10/sagemaker-job.json), fill in `ACCOUNT`, `ROLE` and `BUCKET`. Each run needs a new `TrainingJobName`.
+**Send the job.** Copy the job files out of the clone first, so that your account number does not end up in a commit:
 
 ```bash
-aws sagemaker create-training-job --region us-east-1 --cli-input-json file://workshop/advanced/m10/sagemaker-job.json
+cp -r workshop/advanced/m10 ../agents-practice/m10-job
+```
+
+In your copy of [`sagemaker-job.json`](../../workshop/advanced/m10/sagemaker-job.json), fill in `ACCOUNT`, `ROLE` and `BUCKET`. `aws sts get-caller-identity --query Account --output text` prints the account number, and `ROLE` is only the name of the role. Each run needs a new `TrainingJobName`.
+
+```bash
+aws sagemaker create-training-job --region us-east-1 --cli-input-json file://../agents-practice/m10-job/sagemaker-job.json
 aws sagemaker describe-training-job --region us-east-1 --training-job-name gpu-job-1 --query "[SecondaryStatus, FailureReason, BillableTimeInSeconds]"
 ```
 
@@ -84,7 +90,7 @@ aws sagemaker describe-training-job --region us-east-1 --training-job-name gpu-j
 
 ```bash
 aws logs tail /aws/sagemaker/TrainingJobs --region us-east-1 --log-stream-name-prefix gpu-job-1 --since 3h
-aws s3 cp s3://BUCKET/gpu-job/gpu-job-1/output/model.tar.gz .
+aws s3 cp s3://BUCKET/gpu-job/gpu-job-1/output/model.tar.gz ../agents-practice/advanced-evidence/m10/
 ```
 
 **Clean up.** The machine ends with the job. The bucket stays and is charged for what it holds: `aws s3 rb s3://BUCKET --force` deletes it with everything in it.
@@ -95,7 +101,7 @@ aws s3 cp s3://BUCKET/gpu-job/gpu-job-1/output/model.tar.gz .
 
 1. Install the [Azure command-line tool](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli), add its machine learning part with `az extension add -n ml` ([Microsoft, n.d.-c](https://learn.microsoft.com/en-us/azure/machine-learning/how-to-configure-cli)) and sign in with `az login`.
 2. In Azure Machine Learning studio, open **Quota** and look for the NCASv3_T4 family in your region. GPU families start at 0 cores ([Microsoft, n.d.-d](https://learn.microsoft.com/en-us/azure/machine-learning/how-to-manage-quotas)); the example needs 4. If a region refuses, try another.
-3. Make a group, a workspace and a cluster that holds no machine while it is idle:
+3. Make a group, a workspace and a cluster that holds no machine while it is idle. `REGION` is the short name of the region from step 2, such as `eastus`:
 
 ```bash
 az group create -n gpu-job -l REGION
@@ -103,11 +109,11 @@ az ml workspace create -n gpu-job -g gpu-job
 az ml compute create -n gpu-t4 --type amlcompute --size Standard_NC4as_T4_v3 --min-instances 0 --max-instances 1 --idle-time-before-scale-down 120 -g gpu-job -w gpu-job
 ```
 
-**Send the job and read the result.** The file is [`azure-job.yml`](../../workshop/advanced/m10/azure-job.yml).
+**Send the job and read the result.** The file is [`azure-job.yml`](../../workshop/advanced/m10/azure-job.yml). Each run needs a new name after `-n`.
 
 ```bash
 az ml job create -f workshop/advanced/m10/azure-job.yml -n gpu-job-1 --stream -g gpu-job -w gpu-job
-az ml job download -n gpu-job-1 --all -g gpu-job -w gpu-job
+az ml job download -n gpu-job-1 --all --download-path ../agents-practice/advanced-evidence/m10 -g gpu-job -w gpu-job
 ```
 
 **Clean up.** The cluster releases its machine after two idle minutes, but the workspace and the services made with it stay and can be charged. `az group delete -n gpu-job` deletes the whole group. Use it only if the group holds nothing else.
@@ -188,13 +194,13 @@ ibmcloud is vpc-create gpu-job
 ibmcloud is subnet-create gpu-job gpu-job --zone us-south-1 --ipv4-address-count 16
 ```
 
-3. Let only your own computer connect. `vpc-create` printed the name of the default security group; `MY_IP` is your public address.
+3. Let only your own computer connect. `vpc-create` printed the name of the default security group; `MY_IP` is your public address, which `curl https://checkip.amazonaws.com` prints.
 
 ```bash
 ibmcloud is security-group-rule-add GROUP inbound tcp --vpc gpu-job --remote MY_IP --port-min 22 --port-max 22
 ```
 
-**Rent the machine.** The timer in `--user-data` switches it off after 60 minutes, in case you forget. Then give it a public address; `ibmcloud is virtual-network-interfaces` lists the `INTERFACE_ID`.
+**Rent the machine.** The timer in `--user-data` switches it off after 60 minutes, in case you forget. Then give it a public address; `ibmcloud is virtual-network-interfaces` lists the `INTERFACE_ID`. The last command prints the address, which the next commands call `ADDRESS`.
 
 ```bash
 ibmcloud is instance-create gpu-job gpu-job us-south-1 gx3-16x80x1l4 gpu-job --image ibm-ubuntu-24-04-5-minimal-amd64-4 --keys gpu-job --user-data $'#!/bin/bash\nshutdown -P +60'
@@ -207,10 +213,10 @@ ibmcloud is floating-ip-reserve gpu-job --vni INTERFACE_ID
 scp -i ~/.ssh/gpu-job workshop/advanced/m10/ibm-driver.sh workshop/advanced/m10/gpu_job.py ubuntu@ADDRESS:
 ssh -i ~/.ssh/gpu-job ubuntu@ADDRESS "bash ibm-driver.sh"
 ssh -i ~/.ssh/gpu-job ubuntu@ADDRESS "curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv run gpu_job.py"
-scp -i ~/.ssh/gpu-job ubuntu@ADDRESS:outputs/model.pt .
+scp -i ~/.ssh/gpu-job ubuntu@ADDRESS:outputs/model.pt ../agents-practice/advanced-evidence/m10/
 ```
 
-**Clean up.** Delete the machine **and** its address. Switching the machine off is not enough.
+**Clean up.** Delete the machine **and** its address. Switching the machine off is not enough. The tool asks you to confirm each one. If it refuses to release the address, wait until the machine is gone and try again.
 
 ```bash
 ibmcloud is instance-delete gpu-job
@@ -232,10 +238,16 @@ ibmcloud is key-delete gpu-job
 
 **Get access.** Make an account and verify a phone number, which Kaggle asks for before it gives a GPU or internet access. Install the tool with `uv tool install kaggle` and sign in with `kaggle auth login`.
 
-**Send the job.** In [`kernel-metadata.json`](../../workshop/advanced/m10/kernel-metadata.json), replace `USERNAME`. The run is private, and uses the PyTorch that Kaggle already has.
+**Send the job.** Copy the job files out of the clone first:
 
 ```bash
-kaggle kernels push -p workshop/advanced/m10 --accelerator NvidiaTeslaT4 -t 900
+cp -r workshop/advanced/m10 ../agents-practice/m10-job
+```
+
+In your copy of [`kernel-metadata.json`](../../workshop/advanced/m10/kernel-metadata.json), replace `USERNAME`. The run is private, and uses the PyTorch that Kaggle already has.
+
+```bash
+kaggle kernels push -p ../agents-practice/m10-job --accelerator NvidiaTeslaT4 -t 900
 kaggle kernels status USERNAME/gpu-job
 ```
 
@@ -290,7 +302,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 The small job proves that access, machine and log work. A real one adds five questions:
 
 1. **Does the model fit in the GPU's memory?** Run a few steps at full size first.
-2. **How does the data get there?** A download is paid for on most services, every time. For repeated runs, keep a copy in storage near the machine.
+2. **How does the data get there?** On most services you pay for the machine during a download, every time. For repeated runs, keep a copy in storage near the machine.
 3. **What happens when it breaks at hour five?** Save a checkpoint after each epoch to storage that outlives the machine, and test that the job can resume from it. This repository's [training notebooks](../../README.md#training-on-colab) save theirs to Google Drive.
 4. **What will it cost?** Time one epoch, then estimate: price per hour × (set-up + download + epochs × time per epoch). Add one failed try.
 5. **What stops it if you forget?** Set a time limit a little above your estimate. On a rented machine, add a timer and delete the machine yourself.
@@ -328,6 +340,8 @@ IBM. (n.d.-c). *Managing GPUs and accelerators for VPC*. IBM Cloud Docs. Retriev
 Kaggle. (n.d.-a). *Notebooks*. Retrieved January 2, 2027, from https://www.kaggle.com/docs/notebooks
 
 Kaggle. (n.d.-b). *Efficient GPU usage tips*. Retrieved January 2, 2027, from https://www.kaggle.com/docs/efficient-gpu-usage
+
+Kaggle. (n.d.-c). *Kernels commands*. Kaggle CLI documentation. Retrieved January 2, 2027, from https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md
 
 Microsoft. (n.d.-a). *CLI (v2) command job YAML schema*. Microsoft Learn. Retrieved January 2, 2027, from https://learn.microsoft.com/en-us/azure/machine-learning/reference-yaml-job-command
 

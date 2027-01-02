@@ -1,4 +1,4 @@
-"""Run gpu_job.py on Modal (Module 10): modal run modal_job.py"""
+"""Run gpu_job.py on Modal (Module 10): modal run workshop/advanced/m10/modal_job.py"""
 
 import subprocess
 from pathlib import Path
