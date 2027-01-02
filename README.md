@@ -25,7 +25,7 @@ A CPU-friendly object detector, in development, for counting **rice black bug** 
 - **Agent configuration.** The `AGENTS.md` briefing, a skill, a read-only sub-agent and a Stop hook that sends the agent back once when the app's tests fail (`.claude/`).
 - **A model, trained and judged by rules fixed in advance.** Colab and Kaggle training notebooks, evaluation, calibration and ONNX export, with every result and its provenance in [docs/evaluation-record.md](docs/evaluation-record.md).
 - **A demonstration app.** A Flutter Android app (`app/`) built milestone by milestone, test-first, that counts both species on a trap photo and can switch between and compare models. It shows how to put a model behind an app; it is not a tool for farmers and is not validated for any pest-management decision.
-- **A course in slides and exercises.** A two-hour introduction, then a self-paced guide, three more decks and a [final project](docs/workshop-project.md) in which you build your own small AI solution. **Start with `docs/presentations/index.html`** from your clone, in a browser: it lists everything in order.
+- **A course in slides and exercises.** A two-hour introduction, then a self-paced guide, four more decks and a [final project](docs/workshop-project.md) in which you build your own small AI solution. **Start with `docs/presentations/index.html`** from your clone, in a browser: it lists everything in order.
 
 ---
 
@@ -33,7 +33,7 @@ A CPU-friendly object detector, in development, for counting **rice black bug** 
 
 - **What to install, by task**, with the commands for Windows (winget), macOS (Homebrew) and Linux (Ubuntu): [docs/setup.md](docs/setup.md).
 - **Coding with AI Agents**, the self-paced guide to the 2-hour session and its exercises: [docs/workshop-setup.md](docs/workshop-setup.md). It needs Git and this repository, an AI coding agent you are allowed to use (set up safely), an empty practice folder, and `uv` with Spec Kit, and it has a prompt that lets your agent check and install them, asking before each command.
-- **The optional advanced track** goes from using an agent to controlling one, on this repository's real inference code: a fail-closed verifier, a bounded agent loop with a mutation check, and an issue taken to a reviewed pull request in your own fork: [docs/workshop-advanced/](docs/workshop-advanced/README.md). Module 9 follows a trained model's MLOps records through ten stages, from its dataset card to its release check, with no GPU or data. Module 8 is still a draft. Their runnable material is in [workshop/advanced/](workshop/advanced/README.md).
+- **The optional advanced track** goes from using an agent to controlling one, on this repository's real inference code: a fail-closed verifier, a bounded agent loop with a mutation check, and an issue taken to a reviewed pull request in your own fork: [docs/workshop-advanced/](docs/workshop-advanced/README.md). Module 9 follows a trained model's MLOps records through ten stages, from its dataset card to its release check, with no GPU or data. Module 10 shows how to get a GPU from a service, run a small job on it and shut it down. Module 8 is still a draft. Their runnable material is in [workshop/advanced/](workshop/advanced/README.md).
 
 On a work or school laptop, installs may be blocked: ask your IT team first, or pair with someone for the exercises.
 
@@ -626,7 +626,7 @@ rice-pest-detector/
 │   ├── model-card.md         # index of the model cards
 │   ├── model-cards/          # one card per model (r50-v5, rf-detr-m, d-fine-l)
 │   ├── setup.md  workshop-setup.md  workshop-project.md
-│   ├── workshop-advanced/    # advanced track pages (Modules 6 to 9)
+│   ├── workshop-advanced/    # advanced track pages (Modules 6 to 10)
 │   └── presentations/        # session deck and case-study decks (HTML)
 ├── app/                      # Flutter demo app
 │   ├── lib/{inference,counting,model,storage,app,ui,l10n}/
@@ -695,10 +695,10 @@ This repository was built with substantial help from an AI coding assistant (Cla
 | `docs/setup.md` | What to install, by task |
 | `docs/workshop-setup.md` | The workshop guide: set-up, Modules 0 to 5 and their exercises |
 | `docs/workshop-project.md` | The final project: build a small AI solution with an agent |
-| `docs/workshop-advanced/` | The optional advanced track (Modules 6 to 9) |
+| `docs/workshop-advanced/` | The optional advanced track (Modules 6 to 10) |
 | `docs/model-card.md` | Index of the model cards |
 | `docs/model-cards/` | One model card per model (r50-v5, RF-DETR-M, D-FINE-L) |
-| `docs/presentations/` | The four course decks (HTML), numbered in order; start with `index.html` |
+| `docs/presentations/` | The five course decks (HTML), numbered in order; start with `index.html` |
 | `NOTICE` | Third-party notices |
 | `docs/inference-contract.md` | The pre- and post-processing contract |
 | `docs/evaluation-record.md` | Data-prep checks, runs, review fixes, results |

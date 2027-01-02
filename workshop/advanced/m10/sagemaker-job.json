@@ -1,0 +1,15 @@
+{
+  "TrainingJobName": "gpu-job-1",
+  "RoleArn": "arn:aws:iam::ACCOUNT:role/ROLE",
+  "AlgorithmSpecification": {
+    "TrainingImage": "763104351884.dkr.ecr.us-east-1.amazonaws.com/pytorch-training:2.9.0-gpu-py312-cu130-ubuntu22.04-sagemaker",
+    "TrainingInputMode": "File",
+    "ContainerEntrypoint": ["bash", "-c"],
+    "ContainerArguments": [
+      "unset LD_LIBRARY_PATH; python3 -m pip install -q uv && python3 -m uv run https://raw.githubusercontent.com/kurtvalcorza/rice-pest-detector/main/workshop/advanced/m10/gpu_job.py --out /opt/ml/model"
+    ]
+  },
+  "OutputDataConfig": { "S3OutputPath": "s3://BUCKET/gpu-job/" },
+  "ResourceConfig": { "InstanceType": "ml.g4dn.xlarge", "InstanceCount": 1, "VolumeSizeInGB": 50 },
+  "StoppingCondition": { "MaxRuntimeInSeconds": 900 }
+}

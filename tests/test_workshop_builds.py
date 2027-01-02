@@ -236,9 +236,17 @@ def test_the_guide_and_start_page_agree_with_the_decks():
     for number, slide in ((1, "h2-lab-conduct"), (2, "h2-lab-spec"), (3, "h2-lab-build")):
         assert re.search(rf"^### Exercise {number}: .*, {minutes[slide]} minutes\b", guide, re.MULTILINE), number
     start = (decks / "index.html").read_text(encoding="utf-8")
-    for name in ("2-building-the-app", "3-training-the-model", "4-agent-harnesses"):
+    for name in ("2-building-the-app", "3-training-the-model", "4-agent-harnesses", "5-getting-a-gpu"):
         slides = len(re.findall(r'<section class="slide', (decks / f"{name}.html").read_text(encoding="utf-8")))
         assert re.search(rf'href="{name}\.html">.*?· (\d+) slides', start)[1] == str(slides), name
+
+
+def test_every_deck_has_the_same_phone_view():
+    """Each deck must open on its own, so the phone code is copied into all five."""
+    found = [re.findall(r"<!-- phone view: start.*?phone view: end -->", path.read_text(encoding="utf-8"), re.DOTALL)
+             for path in sorted((ROOT / "docs" / "presentations").glob("[1-5]-*.html"))]
+    assert [len(blocks) for blocks in found] == [1] * 5
+    assert len({blocks[0] for blocks in found}) == 1
 
 
 def test_files_copied_to_a_project_folder_have_no_relative_links():

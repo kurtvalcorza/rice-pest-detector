@@ -234,7 +234,7 @@ body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #n
 .sw { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 3px; margin-right: 0.35em; vertical-align: -0.05em; }
 .two-col > table, .two-col > div > table { align-self: center; }
 .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-height: 800px) {
+@media (max-height: 960px) {
   .dense .slide-content { --content-gap: 0.85rem; padding-top: 1.1rem; padding-bottom: 0.5rem; }
   .dense td { padding-top: 0.27em; padding-bottom: 0.27em; line-height: 1.35; } .dense th { padding-top: 0.35em; padding-bottom: 0.35em; }
   .dense .card { padding: 0.55rem 0.8rem; } .dense .stat { font-size: 1.9rem; } .dense .chart { max-height: 42vh; }
@@ -244,7 +244,8 @@ body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #n
 .series a { color: var(--color-accent-hover); text-decoration: underline; text-underline-offset: 2px; }
 .sources { font-size: var(--small-size); color: var(--color-text-subtle); max-width: none; }
 .sources a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 2px; }
-@media (max-height: 800px) { .sources { margin-top: -1rem; } .dense .sources { margin-top: -0.4rem; } }
+@media (max-height: 960px) { .sources { margin-top: -1rem; } .dense .sources { margin-top: -0.4rem; } }
+@media (max-height: 740px) { .dense .slide-content { --content-gap: 0.65rem; } }
 </style>
 </head>
 <body>
@@ -259,7 +260,7 @@ body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #n
     <p class="reveal d2 muted" style="max-width: 56ch;">How the detector behind the workshop's teaching tool was built, checked and released, stage by stage, and why it is still a demo. Every number here is in the project's own records. Press <b>N</b> for speaker notes.</p>
     <div class="reveal d3" style="display:flex; gap:.5em; flex-wrap:wrap;">
       <span class="pill">RT-DETR, RF-DETR and D-FINE detectors</span><span class="pill">5,453 images</span><span class="pill">Five Colab GPU runs, repeats on Kaggle</span><span class="pill">Published models trained Oct 2026, records checked Dec 2026</span>
-    </div><p class="series reveal d3">Deck 3 of 4 · <a href="index.html">Start page: all decks in order</a> · <a href="2-building-the-app.html">Previous: 2 Building the app</a> · <a href="4-agent-harnesses.html">Next: 4 Agent harnesses</a></p>
+    </div><p class="series reveal d3">Deck 3 of 5 · <a href="index.html">Start page: all decks in order</a> · <a href="2-building-the-app.html">Previous: 2 Building the app</a> · <a href="4-agent-harnesses.html">Next: 4 Agent harnesses</a></p>
   </div>
   <aside class="notes"><p class="n-part">About this slide</p><p>This case study follows the object detector behind the workshop’s teaching tool: how it was specified, trained with an AI agent’s help, tested and diagnosed, and why it is not finished. It follows the stages of a machine learning project, not the order of the runs. It covers runs r18-1 and r50-1 and the three wave-2 runs (r50-v5, RF-DETR-M and D-FINE-L) on 5,453 images, the repeat runs on Kaggle in October and November, and the checks made in December 2026. Every number comes from <code>docs/evaluation-record.md</code>, the other records it names, or the model spec, <code>specs/001-model-training/</code>.</p><p class="n-part">Presenting</p><p>Open <code>docs/evaluation-record.md</code> beside the deck so every number can be traced. Ask what “not finished yet” might mean for a model. Pitfall: do not present this as a finished success story; r50-v5 now meets the three model quality gates on the held-out test split, but it is still a demo model, because field validation on phone photos and a data-protection review are still open. Its weights are published on Kaggle as a teaching demo only.</p></aside>
   <div class="bottom-bar"><span>Training the model</span><span>01</span></div>
@@ -930,7 +931,7 @@ model.<span class="f">eval</span>()
       <li><b>Methods:</b> <a href="https://doi.org/10.1111/ecog.02881" target="_blank" rel="noopener">Roberts et al., 2017</a>, splitting related data in blocks; <a href="https://doi.org/10.48550/arXiv.2103.03098" target="_blank" rel="noopener">Bouthillier et al., 2021</a>, comparing learning algorithms over several runs.</li>
       <li><b><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/README.md#ai-use-disclosure" target="_blank" rel="noopener">AI use</a>:</b> Claude Code (Anthropic) drafted most of the code, tests, training notebook, analysis and these slides under the project owner's direction. The owner approved every design and plan and ran the model training. The detector itself, RT-DETR, is a conventional object detector, not a language model.</li>
     </ul>
-    <p class="reveal d3 muted small">For research, training and evaluation only. Not validated for field pest surveillance.</p><p class="series reveal d3">Deck 3 of 4 · <a href="index.html">Start page: all decks in order</a> · <a href="4-agent-harnesses.html">Next: 4 Agent harnesses</a></p>
+    <p class="reveal d3 muted small">For research, training and evaluation only. Not validated for field pest surveillance.</p><p class="series reveal d3">Deck 3 of 5 · <a href="index.html">Start page: all decks in order</a> · <a href="4-agent-harnesses.html">Next: 4 Agent harnesses</a></p>
   </div>
   <aside class="notes"><p class="n-part">About this slide</p><p>Credits and licences. The data is from Deleña et al. on Zenodo under CC BY 4.0, regrouped into new splits, and that credit must travel with any reuse. The base models are <code>PekingU/rtdetr_r18vd</code>, <code>PekingU/rtdetr_r50vd</code> and <code>Roboflow/rf-detr-medium</code> (all Apache-2.0); D-FINE-L starts from <code>ustc-community/dfine-large-coco</code>; RT-DETR is described by Zhao et al. at CVPR 2024. Numbers come from <code>docs/evaluation-record.md</code>. Claude Code drafted most of the code, tests, notebook, analysis and slides under the project owner’s direction; the owner approved every design and plan and ran the training. RT-DETR itself is a conventional object detector, not a language model. The model is not validated for field pest surveillance.</p><p class="n-part">Presenting</p><p>Point out that the CC BY 4.0 credit must travel with any reuse of the data. Ask what an AI-use statement for their own work would need to say. Pitfall: do not suggest the agent ran the training; the owner did.</p></aside>
   <div class="bottom-bar"><span>Training the model</span><span>31</span></div>
@@ -1078,5 +1079,105 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', (e) => { if (e.key === 'N' && e.shiftKey) { build(); document.body.classList.toggle('notes-sheet'); window.scrollTo(0, 0); } });
 })();
 </script>
+<!-- phone view: start (the same block is in every deck) -->
+<style>
+.phone-btn { display: none; }
+@media screen and (max-width: 760px), screen and (max-height: 500px) {
+  :root { --title-size: 1.9rem; --h2-size: 1.45rem; --h3-size: 1.1rem; --body-size: 1rem; --small-size: 0.88rem; --slide-padding: 1.1rem; --content-gap: 0.9rem; --element-gap: 0.7rem; }
+  html, body { height: auto; scroll-snap-type: none; overflow: visible; }
+  html { overflow-x: hidden; overflow-y: auto; }
+  .slide, body.show-extended .slide.extended { height: auto; min-height: 0; overflow: visible; border-bottom: 1px solid var(--color-border); }
+  .slide { scroll-snap-align: none; padding: 1.4rem 0; width: 100%; }
+  .slide-content { max-height: none; overflow: visible; width: 100%; min-width: 0; }
+  .slide-content, .dense .slide-content { padding: 0 var(--slide-padding); }
+  .slide-content > *, .row > *, .grid > * { min-width: 0; max-width: 100%; }
+  .slide-content .sources { margin-top: 0; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .dots, .kbd-hint, .bottom-bar, .arrow-hint, .slide.extended .tag::after { display: none; }
+  body #notes-panel { display: none !important; }
+  td, th, td:first-child, td code { white-space: normal; overflow-wrap: break-word; }
+  .slide td, .slide th { padding: 0.45em 0.5em; line-height: 1.5; }
+  .slide .card h3 { font-size: var(--h3-size); }
+  .bars { overflow-x: auto; } .bar { flex: 1 0 auto; }
+  table.phone-wide { display: block; overflow-x: auto; }
+  .card, li, p, h2 { overflow-wrap: break-word; }
+  .slide .code-block, .slide pre { font-size: 0.78rem; max-width: 100%; max-height: none; overflow-x: auto; }
+  .slide .diagram svg, .slide .chart, .slide .shot { max-height: none; }
+  .phone-btn { display: block; align-self: flex-start; margin: 1rem var(--slide-padding) 0; padding: 0.6rem 1.1rem; border: 1px solid var(--color-accent);
+    border-radius: 1.4rem; background: var(--color-surface-card); color: var(--color-accent-hover); font: 600 0.95rem var(--font-body); cursor: pointer; }
+  .slide.phone-notes > aside.notes { display: block; margin: 0.9rem var(--slide-padding) 0; padding: 0.9rem 1rem; border-left: 3px solid var(--color-accent);
+    background: var(--color-surface-card); color: var(--color-text-body); font-size: 1rem; line-height: 1.5; }
+  .slide.phone-notes > aside.notes p { margin: 0 0 0.5em; max-width: none; }
+}
+@media screen and (max-width: 600px) { .slide .grid, .slide .grid-3, .slide .cols, .slide .two-col, .slide .three, .slide .arch { grid-template-columns: minmax(0, 1fr) !important; } }
+</style>
+<script>
+/* On a phone the deck is one page to scroll, with a button for each slide's notes. */
+(() => {
+  const phone = matchMedia('screen and (max-width: 760px), screen and (max-height: 500px)');
+  const slides = [...document.querySelectorAll('.slide')];
+  // The deck's own swipe, wheel and key handlers jump a whole slide; here the page just scrolls.
+  const stop = (e) => { if (phone.matches) e.stopPropagation(); };
+  ['touchstart', 'touchend', 'wheel'].forEach((type) => addEventListener(type, stop, { capture: true, passive: true }));
+  const moves = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', ' '];
+  addEventListener('keydown', (e) => { if (moves.includes(e.key)) stop(e); }, true);
+
+  // The two views scroll different elements, so go back to the same slide when the view changes.
+  let view = phone.matches, here = slides[0];
+  addEventListener('scroll', () => {
+    if (phone.matches !== view) return;
+    here = slides.find((s) => s.offsetHeight && s.getBoundingClientRect().bottom > 80) || here;
+  }, { capture: true, passive: true });
+  phone.addEventListener('change', () => {
+    const slide = here;
+    requestAnimationFrame(() => { slide.scrollIntoView({ behavior: 'instant' }); view = phone.matches; here = slide; });
+  });
+
+  const fitTables = () => document.querySelectorAll('.slide table').forEach((table) => {
+    table.classList.remove('phone-wide');
+    if (phone.matches && table.getBoundingClientRect().right > document.documentElement.clientWidth) table.classList.add('phone-wide');
+  });
+  addEventListener('load', fitTables);
+  addEventListener('resize', fitTables);
+
+  const button = (after, press) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'phone-btn';
+    b.addEventListener('click', press);
+    after.after(b);
+    return b;
+  };
+  slides.forEach((slide, i) => {
+    const notes = slide.querySelector(':scope > aside.notes');
+    if (!notes) return;
+    notes.id = notes.id || 'notes-' + (i + 1);
+    const title = (slide.querySelector('h1, h2') || slide).textContent.trim().replace(/\s+/g, ' ').slice(0, 80);
+    const b = button(slide.querySelector('.slide-content'), () => { slide.classList.toggle('phone-notes'); show(); });
+    const show = () => {
+      const open = slide.classList.contains('phone-notes');
+      b.textContent = (open ? 'Hide' : 'Show') + ' notes';
+      b.setAttribute('aria-label', b.textContent + ': ' + title);
+      b.setAttribute('aria-expanded', open);
+    };
+    b.setAttribute('aria-controls', notes.id);
+    show();
+  });
+  if (document.querySelector('.slide.extended')) {
+    const b = button(document.querySelector('.slide .slide-content'), () => {
+      const top = scrollY;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+      scrollTo({ top, behavior: 'instant' });
+    });
+    const show = () => {
+      const on = document.body.classList.contains('show-extended');
+      b.textContent = (on ? 'Hide' : 'Show') + ' the self-paced slides';
+      fitTables();
+    };
+    new MutationObserver(show).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    show();
+  }
+})();
+</script>
+<!-- phone view: end -->
 </body>
 </html>

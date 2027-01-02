@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Get a GPU and run a training job</title>
+<!--
+  Get a GPU and run a training job: companion deck for Module 10 of "Coding with AI Agents"
+  Content as of 2 Jan 2027.
+  Navigate: ← → / Space / PageUp-PageDown, mouse wheel, swipe, or the dots on the right.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== warm-notebook preset ===== */
+:root {
+  --color-bg: #FAF7F2;
+  --color-bg-warm: #F5F0E8;
+  --color-bg-code: #1E1E2E;
+  --color-surface-card: #FFFFFF;
+  --color-surface-card-alt: #FDF9F3;
+  --color-border: #E5DFD6;
+  --color-border-light: #EEEBE5;
+  --color-title: #2C2A28;
+  --color-text-body: #2C2A28;
+  --color-text-muted: #9E9790;
+  --color-text-subtle: #6B6560;
+  --color-accent: #D94F30;
+  --color-accent-hover: #C4432A;
+  --color-accent-light: #FDEEE9;
+  --color-accent-muted: #E8836C;
+  --color-success: #2D8B55;
+  --color-error: #C93B3B;
+  --color-warning: #D4A843;
+  --color-actor-1: #D94F30;
+  --color-actor-2: #2A7B9B;
+  --color-actor-3: #7B6DAA;
+  --color-actor-4: #D4A843;
+  --color-actor-5: #2D8B55;
+  --code-keyword: #CBA6F7;
+  --code-string: #A6E3A1;
+  --code-function: #89B4FA;
+  --code-comment: #6C7086;
+  --code-number: #FAB387;
+  --code-property: #F9E2AF;
+  --code-operator: #94E2D5;
+  --code-tag: #F38BA8;
+  --font-display: 'Bricolage Grotesque', Georgia, serif;
+  --font-body: 'DM Sans', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', Fira Code, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+  --text-6xl: 3.75rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px rgba(44,42,40,0.05);
+  --shadow-md: 0 4px 12px rgba(44,42,40,0.08);
+  --shadow-lg: 0 8px 24px rgba(44,42,40,0.1);
+  --shadow-xl: 0 16px 48px rgba(44,42,40,0.12);
+  --ease-out: cubic-bezier(0.16,1,0.3,1);
+  --ease-in-out: cubic-bezier(0.65,0,0.35,1);
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+  --duration-slow: 500ms;
+}
+
+/* ===== DECK-LEVEL TOKENS: responsive type scale + per-framework colors ===== */
+:root {
+  --title-size: clamp(1.75rem, 4.6vw, 3.75rem);
+  --h2-size: clamp(1.2rem, 2.6vw, 2.25rem);
+  --h3-size: clamp(0.95rem, 1.6vw, 1.3rem);
+  --body-size: clamp(0.78rem, 1.25vw, 1.08rem);
+  --small-size: clamp(0.66rem, 0.95vw, 0.85rem);
+  --slide-padding: clamp(1rem, 3.6vw, 3.5rem);
+  --content-gap: clamp(0.5rem, 1.8vw, 1.6rem);
+  --element-gap: clamp(0.25rem, 0.9vw, 0.8rem);
+}
+
+/* ===== VIEWPORT FITTING: MANDATORY BASE STYLES ===== */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+/* body is the single scroll container: html is locked so snapping applies to body */
+html, body { height: 100%; overflow-x: hidden; }
+html { overflow: hidden; }
+body { overflow-y: auto; scroll-snap-type: y mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+body::-webkit-scrollbar { display: none; } /* dots + progress bar replace the scrollbar */
+body {
+  background: var(--color-bg);
+  color: var(--color-text-body);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+.slide {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  /* faint notebook grid gives the warm-notebook texture */
+  background-color: var(--color-bg);
+  background-image:
+    linear-gradient(var(--color-border-light) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-border-light) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.slide-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--content-gap);
+  max-height: 100%;
+  overflow: hidden;
+  padding: var(--slide-padding);
+  padding-bottom: calc(var(--slide-padding) * 0.6);
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ===== TYPOGRAPHY ===== */
+h1, h2, h3 { font-family: var(--font-display); color: var(--color-title); line-height: 1.08; letter-spacing: -0.015em; }
+h1 { font-size: var(--title-size); font-weight: 800; }
+h2 { font-size: var(--h2-size); font-weight: 700; }
+h3 { font-size: var(--h3-size); font-weight: 700; }
+p { max-width: 70ch; }
+.lede { font-size: calc(var(--body-size) * 1.15); color: var(--color-text-subtle); }
+.small { font-size: var(--small-size); color: var(--color-text-subtle); }
+.mono, code { font-family: var(--font-mono); font-size: 0.88em; }
+code { background: var(--color-bg-warm); border: 1px solid var(--color-border); border-radius: 4px; padding: 0 0.3em; }
+.tag {
+  font-family: var(--font-mono); font-size: var(--small-size); letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--color-accent); font-weight: 600;
+}
+.accent { color: var(--color-accent); }
+ul.clean { list-style: none; display: flex; flex-direction: column; gap: var(--element-gap); }
+ul.clean li { padding-left: 1.1em; position: relative; }
+ul.clean li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 0.45em; height: 0.45em; border-radius: 2px; background: var(--color-accent); }
+
+/* ===== LAYOUT PRIMITIVES ===== */
+.head { display: flex; flex-direction: column; gap: var(--element-gap); }
+.row { display: flex; gap: var(--content-gap); align-items: stretch; min-height: 0; }
+.col { display: flex; flex-direction: column; gap: var(--element-gap); min-width: 0; }
+.grow { flex: 1; }
+.w60 { flex: 0 0 60%; } .w40 { flex: 1; }
+.grid { display: grid; gap: var(--element-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.grid-3 { display: grid; gap: var(--content-gap); grid-template-columns: repeat(3, 1fr); }
+.card {
+  background: var(--color-surface-card); border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); padding: clamp(0.5rem, 1.2vw, 1rem);
+  box-shadow: var(--shadow-sm);
+}
+.card h3 { margin-bottom: 0.25em; }
+.card .k { font-family: var(--font-mono); font-size: var(--small-size); color: var(--color-text-subtle); text-transform: uppercase; letter-spacing: 0.06em; }
+.card p, .card li { font-size: var(--small-size); color: var(--color-text-body); }
+.card.edge { border-left: 4px solid var(--edge, var(--color-accent)); }
+.pill {
+  display: inline-block; font-family: var(--font-mono); font-size: var(--small-size);
+  padding: 0.12em 0.6em; border-radius: var(--radius-full); border: 1px solid var(--color-border);
+  background: var(--color-surface-card-alt); white-space: nowrap;
+}
+.pill.warn { border-color: var(--color-warning); background: #FBF4E1; }
+.pill.ok { border-color: var(--color-success); background: #E8F4ED; }
+.pill.bad { border-color: var(--color-error); background: #FBEAEA; }
+.callout {
+  border-left: 4px solid var(--color-accent); background: var(--color-accent-light);
+  padding: 0.5em 0.9em; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: var(--small-size);
+}
+
+/* ===== FRAMEWORK SLIDES: diagram + facts ===== */
+.fw-title { display: flex; align-items: baseline; gap: 0.6em; flex-wrap: wrap; }
+.fw-title .ver { font-family: var(--font-mono); font-size: var(--small-size); color: var(--color-text-subtle); }
+.diagram { background: var(--color-surface-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: clamp(0.4rem, 1vw, 0.9rem); box-shadow: var(--shadow-md); display: flex; align-items: center; justify-content: center; min-height: 0; }
+.diagram svg { width: 100%; height: auto; max-height: min(56vh, 520px); display: block; }
+.facts { display: flex; flex-direction: column; gap: var(--element-gap); }
+.facts .card { padding: clamp(0.4rem, 0.9vw, 0.75rem); }
+
+/* ===== SVG DIAGRAM VOCABULARY (shared by every diagram) ===== */
+svg text { font-family: var(--font-body); fill: var(--color-text-body); }
+svg .t { font-size: 15px; font-weight: 600; }
+svg .ts { font-size: 12px; fill: var(--color-text-subtle); }
+svg .tm { font-family: var(--font-mono); font-size: 11px; fill: var(--color-text-subtle); }
+svg .th { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+svg .node { fill: var(--color-surface-card); stroke: var(--c, var(--color-text-subtle)); stroke-width: 2; }
+svg .node.fill { fill: var(--c, var(--color-text-subtle)); }
+svg .node.fill + text, svg text.on { fill: #fff; }
+svg .opt { fill: var(--color-surface-card-alt); stroke: var(--color-text-muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .box { fill: var(--color-bg-warm); stroke: var(--color-border); stroke-width: 1.5; }
+svg .gate { fill: var(--color-accent-light); stroke: var(--color-accent); stroke-width: 2; }
+svg .ar { fill: none; stroke: var(--color-text-subtle); stroke-width: 2; marker-end: url(#arrow); }
+svg .ar.acc { stroke: var(--c, var(--color-accent)); marker-end: url(#arrow-acc); }
+svg .ar.dot { stroke-dasharray: 4 4; stroke-width: 1.5; }
+svg .ar.noend { marker-end: none; }
+
+/* ===== TABLES ===== */
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--small-size); background: var(--color-surface-card); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; }
+th, td { text-align: left; padding: 0.45em 0.7em; border-bottom: 1px solid var(--color-border-light); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.92em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-subtle); background: var(--color-bg-warm); }
+tr:last-child td { border-bottom: none; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+
+/* ===== SECTION HEADER + TITLE SLIDES ===== */
+.slide.section { background: var(--color-bg-warm); }
+.slide.section .slide-content { justify-content: center; align-items: flex-start; }
+.slide.section h2 { font-size: var(--title-size); }
+.rule { width: clamp(3rem, 8vw, 7rem); height: 4px; background: var(--color-accent); border-radius: 2px; }
+.title-strip { display: flex; gap: 0.4em; flex-wrap: wrap; }
+.title-strip .pill { border-width: 2px; }
+
+/* ===== BOTTOM BAR ===== */
+.bottom-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 var(--slide-padding) clamp(0.4rem, 1.2vh, 0.9rem);
+  font-family: var(--font-mono); font-size: var(--small-size); color: var(--color-text-subtle);
+}
+
+/* ===== NAVIGATION CHROME ===== */
+.progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--color-accent); width: 0; z-index: 20; transition: width var(--duration-normal) var(--ease-out); }
+.dots { position: fixed; right: clamp(0.4rem, 1vw, 1rem); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 20; }
+.dots button { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--color-text-muted); background: transparent; cursor: pointer; padding: 0; }
+.dots button.active { background: var(--color-accent); border-color: var(--color-accent); transform: scale(1.3); }
+.dots button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* ===== REVEAL ANIMATIONS (triggered by IntersectionObserver) ===== */
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity var(--duration-slow) var(--ease-out), transform var(--duration-slow) var(--ease-out); }
+.slide.visible .reveal { opacity: 1; transform: none; }
+.slide.visible .d1 { transition-delay: 90ms; } .slide.visible .d2 { transition-delay: 180ms; }
+.slide.visible .d3 { transition-delay: 270ms; } .slide.visible .d4 { transition-delay: 360ms; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { transition: opacity 0.3s ease; transform: none; }
+  body { scroll-behavior: auto; }
+}
+
+/* ===== HEIGHT BREAKPOINTS: shrink chrome before content clips ===== */
+@media (max-height: 700px) {
+  :root { --slide-padding: clamp(0.75rem, 2.6vw, 2rem); --content-gap: clamp(0.4rem, 1.2vw, 1rem); }
+  .diagram svg { max-height: 50vh; }
+}
+@media (max-height: 600px) {
+  :root { --body-size: clamp(0.7rem, 1.1vw, 0.92rem); --small-size: clamp(0.6rem, 0.85vw, 0.75rem); }
+  .diagram svg { max-height: 46vh; }
+  .hide-short { display: none; }
+}
+@media (max-height: 500px) {
+  .diagram svg { max-height: 40vh; }
+  .bottom-bar { display: none; }
+}
+@media (max-width: 900px) {
+  .row { flex-direction: column; }
+  .w60 { flex: none; }
+  .grid-3 { grid-template-columns: 1fr; }
+}
+
+/* ===== PRESENTER NOTES: N = panel, Shift+N = printable notes sheet ===== */
+aside.notes { display: none; }
+#notes-panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: none;
+  max-height: 34vh; overflow-y: auto; padding: 0.9rem 1.4rem 1rem;
+  background: var(--color-bg-code); color: #E6E1D8; font-family: var(--font-body);
+  font-size: clamp(0.85rem, 1.15vw, 1.05rem); line-height: 1.5; border-top: 3px solid var(--color-accent); }
+#notes-panel .np-head { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--color-accent-muted); margin-bottom: 0.35rem; }
+body.show-notes #notes-panel { display: block; }
+#notes-sheet { display: none; padding: 2rem clamp(1rem, 5vw, 4rem); max-width: 900px; margin: 0 auto; }
+#notes-sheet h1 { font-size: 1.6rem; margin-bottom: 0.3rem; }
+#notes-sheet .ns-item { padding: 0.8rem 0; border-bottom: 1px solid var(--color-border); break-inside: avoid; }
+#notes-sheet .ns-item h2 { font-size: 1.05rem; margin-bottom: 0.25rem; }
+#notes-sheet .ns-item p { font-size: 0.95rem; max-width: none; }
+body.notes-sheet main, body.notes-sheet .dots, body.notes-sheet .progress, body.notes-sheet #notes-panel { display: none !important; }
+body.notes-sheet { overflow: auto; scroll-snap-type: none; }
+body.notes-sheet #notes-sheet { display: block; }
+.kbd-hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0.4rem; z-index: 20; font-family: var(--font-mono);
+  font-size: 0.68rem; color: var(--color-text-subtle); opacity: 0.7; }
+@media print { body.notes-sheet #notes-sheet { padding: 0; } .kbd-hint { display: none; } }
+
+/* Citation links: on-palette, visibly clickable (also inside SVG diagrams). */
+.slide-content a, .notes a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 2px; }
+.slide-content a:hover, .notes a:hover { color: var(--color-accent); }
+svg a text { text-decoration: underline; fill: var(--color-accent); }
+.n-part { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-accent-muted); margin: 0.7em 0 0.15em; }
+#notes-panel p, #notes-sheet p { margin: 0 0 0.4em; }
+.series { font-family: var(--font-mono); font-size: var(--small-size); color: var(--color-text-subtle); max-width: none; }
+.series a { color: var(--color-accent-hover); text-decoration: underline; text-underline-offset: 2px; }
+.sources { font-size: var(--small-size); color: var(--color-text-subtle); max-width: none; }
+.sources a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 2px; }
+.code-block { background: var(--color-bg-code); color: #CDD6F4; border-radius: var(--radius-md); padding: clamp(0.7rem, 1.6vw, 1.2rem); font-family: var(--font-mono); font-size: clamp(0.6rem, 1.02vw, 0.88rem); line-height: 1.55; white-space: pre; overflow: auto; }
+:root { --small-size: clamp(0.68rem, 1.1vw, 1rem); }
+.row ul.clean li { font-size: var(--body-size); }
+@media (max-height: 600px) { :root { --small-size: clamp(0.6rem, 0.85vw, 0.75rem); } }
+</style>
+</head>
+<body>
+
+<!-- Shared SVG arrowhead markers, referenced by every diagram via url(#arrow) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6B6560"/>
+    </marker>
+    <marker id="arrow-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/>
+    </marker>
+  </defs>
+</svg>
+
+<div class="progress" aria-hidden="true"></div>
+<nav class="dots" aria-label="Slide navigation"></nav>
+
+<main>
+<section class="slide" aria-label="Title">
+  <div class="slide-content">
+    <p class="tag reveal">Coding with AI Agents · Companion to Module 10 (Compute)</p>
+<h1 class="reveal d1">Get a GPU and<br><span class="accent">run a training job</span></h1>
+<p class="lede reveal d2">Where to find a GPU when your own computer has none, how to send it a job, and how to make sure nothing keeps running afterwards.</p>
+<div class="title-strip reveal d3"><span class="pill" style="border-color:var(--color-actor-2)">get access</span><span class="pill" style="border-color:var(--color-actor-5)">send the job</span><span class="pill" style="border-color:var(--color-actor-3)">read the result</span><span class="pill" style="border-color:var(--color-actor-1)">clean up</span></div>
+<p class="small reveal d4">Made to be read alone. Steps and limits as of 2 January 2027. This deck recommends no service: services are in alphabetical order, and naming them is not an endorsement.</p>
+<p class="series reveal d3">Deck 5 of 5 (optional) · <a href="index.html">Start page: all decks in order</a> · <a href="4-agent-harnesses.html">Previous: 4 Agent harnesses</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>01</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>This deck goes with <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/module-10-compute.md" target="_blank" rel="noopener">Module 10</a> of the advanced track. The page has every command for nine services; the deck explains the ideas and walks through four of them. You can read it in about 20 minutes and then run one job yourself.</p><p class="n-part">Presenting</p><p>If you show this to a group, ask who has a GPU at work that they have never asked about.</p></aside>
+</section>
+
+<section class="slide" aria-label="Where a GPU can come from">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">Before you rent</p><h2 class="reveal d1">Look for the nearest GPU first</h2></div><div class="grid-3 reveal d2"><div class="card edge" style="--edge:var(--color-actor-5)"><p class="k">1 · Your own computer</p><h3>Start on the CPU</h3><p>Run a tiny version of the job on your own machine. A mistake found here costs nothing.</p></div><div class="card edge" style="--edge:var(--color-actor-2)"><p class="k">2 · Your organisation</p><h3>Ask what exists</h3><p>A university, agency or company may have GPUs of its own. Your data then stays where it is.</p></div><div class="card edge" style="--edge:var(--color-actor-1)"><p class="k">3 · A service</p><h3>Rent, or use a free notebook</h3><p>You use a machine in someone else’s data centre, for minutes or days. The rest of this deck is about this case.</p></div></div><p class="callout reveal d3"><strong>Ask before you copy data out.</strong> Find out who decides whether it may go to another company’s machines, and in which country. The job in this deck uses made-up pictures, so it is safe to send anywhere.</p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>02</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>Renting is the last option, not the first. Your own computer is enough to find most mistakes. A GPU that your organisation already owns avoids a payment card and keeps the data in place. If you do use a service, the data question comes before the technical one: some data may not leave the organisation or the country at all.</p><p class="n-part">Presenting</p><p>Ask each person to name who would answer the data question where they work.</p></aside>
+</section>
+
+<section class="slide" aria-label="Three kinds of service">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">Three kinds of service</p><h2 class="reveal d1">Who starts the machine, and who stops it?</h2></div><table class="reveal d2"><thead><tr><th>Kind</th><th>How it works</th><th>Examples</th><th>What usually goes wrong</th></tr></thead><tbody><tr><td>Notebook</td><td>You open a notebook in the browser and attach a GPU</td><td>Google Colab</td><td>The session ends before training does</td></tr><tr><td>Job</td><td>You send a script; the service starts a machine, runs the script and stops</td><td>Amazon SageMaker AI, Azure Machine Learning, Google Vertex AI, Hugging Face Jobs, Kaggle, Modal</td><td>No GPU access yet, or a time limit that is too short</td></tr><tr><td>Rented machine</td><td>You get a machine and use it until you delete it</td><td>IBM Cloud, Runpod</td><td>Nobody deletes it</td></tr></tbody></table><p class="callout reveal d3">Many services offer more than one kind. The table shows the kind used in Module 10.</p><p class="sources reveal d3"><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/module-10-compute.md" target="_blank" rel="noopener">Module 10, Three kinds of service</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>03</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>The kind matters more than the brand. With a notebook you work by hand and the session can end early. With a job, the machine ends with your script, so a forgotten job stops by itself. With a rented machine, you are the off switch.</p><p class="n-part">Presenting</p><p>Ask which kind suits a first try, and which suits a run of ten hours.</p></aside>
+</section>
+
+<section class="slide" aria-label="The same four steps">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">The pattern</p><h2 class="reveal d1">Nine services, the same four steps</h2></div><div class="diagram reveal d2"><svg viewBox="0 40 940 205" role="img" aria-label="Four steps in a row: get access, send the job, read the result, clean up. A bar below shows that a rented machine costs money from the moment it starts until it is deleted."><g style="--c:var(--color-actor-2)"><rect class="node" x="10" y="60" width="200" height="120" rx="12"/><text class="th" x="110" y="95" text-anchor="middle">1 Get access</text><text class="ts" x="110" y="125" text-anchor="middle">account, tool, GPU quota</text><text class="ts" x="110" y="145" text-anchor="middle">can take minutes to days</text></g><g style="--c:var(--color-actor-5)"><rect class="node" x="250" y="60" width="200" height="120" rx="12"/><text class="th" x="350" y="95" text-anchor="middle">2 Send the job</text><text class="ts" x="350" y="125" text-anchor="middle">script, GPU type,</text><text class="ts" x="350" y="145" text-anchor="middle">time limit</text></g><g style="--c:var(--color-actor-3)"><rect class="node" x="490" y="60" width="200" height="120" rx="12"/><text class="th" x="590" y="95" text-anchor="middle">3 Read the result</text><text class="ts" x="590" y="125" text-anchor="middle">the log and the files</text><text class="ts" x="590" y="145" text-anchor="middle">you want to keep</text></g><g style="--c:var(--color-actor-1)"><rect class="node" x="730" y="60" width="200" height="120" rx="12"/><text class="th" x="830" y="95" text-anchor="middle">4 Clean up</text><text class="ts" x="830" y="125" text-anchor="middle">nothing running,</text><text class="ts" x="830" y="145" text-anchor="middle">nothing stored by mistake</text></g><path class="ar" d="M211 120 L249 120"/><path class="ar" d="M451 120 L489 120"/><path class="ar" d="M691 120 L729 120"/><rect x="250" y="205" width="680" height="28" rx="6" style="fill:var(--color-accent-light);stroke:var(--color-accent)"/><text class="ts" x="590" y="224" text-anchor="middle">a rented machine costs money from its start until you delete it, also while it waits for you</text></svg></div><p class="callout reveal d3">Learn the steps once. What differs between services is where the buttons are, and what you must delete yourself.</p><p class="sources reveal d3"><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/module-10-compute.md" target="_blank" rel="noopener">Module 10, Step 3: set up, run and clean up</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>04</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>Every section of the Module 10 page follows these four steps. Access is often the slowest: on the large clouds a new account may start with no GPUs at all. Cleaning up is the step that people skip, and the one that costs money when skipped. A job service ends the machine for you, but stored files can stay.</p><p class="n-part">Presenting</p><p>Cover the slide and ask the group to name the four steps, then ask which one they would forget.</p></aside>
+</section>
+
+<section class="slide" aria-label="The small job">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">The job</p><h2 class="reveal d1">One small job, the same everywhere</h2></div><div class="row reveal d2"><div class="col" style="flex:1"><ul class="clean"><li><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/workshop/advanced/m10/gpu_job.py" target="_blank" rel="noopener">gpu_job.py</a> trains a small network to tell horizontal stripes from vertical ones</li><li>The pictures are made by the script: no download, no private data</li><li>The exact packages are listed inside the file, so <code>uv</code> installs the same ones everywhere</li><li>The last line starts with <code>RESULT</code> and names the GPU, so you can see that the job really used one</li></ul></div><div class="col" style="flex:1.25"><pre class="code-block"># 1. On your own computer, without a GPU
+uv run workshop/advanced/m10/gpu_job.py --cpu \
+  --out ../agents-practice/advanced-evidence/m10
+
+# 2. Without --cpu, and with no GPU: it must stop
+uv run workshop/advanced/m10/gpu_job.py
+# No GPU found ...</pre></div></div><p class="callout reveal d3"><strong>Why should it stop?</strong> A job that quietly falls back to the CPU on a rented GPU machine is slow, and you pay for the GPU.</p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>05</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>Training takes a few seconds. Almost all the time goes to starting a machine and downloading PyTorch, which is the point: the small job tests the path, not the model. Run it on your own computer first. Then run it once without --cpu and check that it refuses, because a check that has never failed has not been tested.</p><p class="n-part">Presenting</p><p>Run both commands live if you can. Neither needs an account.</p></aside>
+</section>
+
+<section class="slide" aria-label="What stops the job">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">Nine services</p><h2 class="reveal d1">If you walk away, what stops the job?</h2></div><table class="reveal d2"><thead><tr><th>Service</th><th>Kind here</th><th>What stops it by itself</th></tr></thead><tbody><tr><td>Amazon SageMaker AI</td><td>Job</td><td>The time limit in the job file; the default is <a href="https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_StoppingCondition.html" target="_blank" rel="noopener">1 day</a></td></tr><tr><td>Azure Machine Learning</td><td>Job</td><td><a href="https://learn.microsoft.com/en-us/azure/machine-learning/reference-yaml-job-command" target="_blank" rel="noopener">The time limit in the job file</a></td></tr><tr><td>Google Colab</td><td>Notebook</td><td>Colab ends idle sessions; free notebooks run for <a href="https://research.google.com/colaboratory/faq.html" target="_blank" rel="noopener">at most 12 hours</a>, and limits vary</td></tr><tr><td>Google Vertex AI</td><td>Job</td><td>The timeout in the job file; the default is <a href="https://cloud.google.com/vertex-ai/docs/reference/rest/v1/CustomJobSpec" target="_blank" rel="noopener">7 days</a></td></tr><tr><td>Hugging Face Jobs</td><td>Job</td><td>The timeout you give; the default is <a href="https://huggingface.co/docs/huggingface_hub/guides/jobs" target="_blank" rel="noopener">30 minutes</a></td></tr><tr><td>IBM Cloud</td><td>Rented machine</td><td>Nothing, unless you set a timer; a stopped machine <a href="https://cloud.ibm.com/docs/vpc?topic=vpc-suspend-billing" target="_blank" rel="noopener">still pays for storage and its address</a></td></tr><tr><td>Kaggle</td><td>Job</td><td><a href="https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md" target="_blank" rel="noopener">The timeout you give</a>; a GPU session runs for <a href="https://www.kaggle.com/docs/notebooks" target="_blank" rel="noopener">up to 12 hours</a>, with <a href="https://www.kaggle.com/docs/efficient-gpu-usage" target="_blank" rel="noopener">about 30 GPU hours a week</a></td></tr><tr><td>Modal</td><td>Job</td><td>The timeout in the file; the default is <a href="https://modal.com/docs/guide/timeouts" target="_blank" rel="noopener">5 minutes</a></td></tr><tr><td>Runpod</td><td>Rented machine</td><td>Only <a href="https://docs.runpod.io/pods/pricing" target="_blank" rel="noopener">an empty balance</a></td></tr></tbody></table><p class="small reveal d3">Alphabetical order, not a ranking. Limits read on 2 January 2027; check them again before you rely on them.</p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>06</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>Read the right-hand column before you choose. The defaults run from 5 minutes to 7 days, so never rely on one: set your own limit, a little above what you expect. For the two rented machines nothing stops by itself in time to help you.</p><p class="n-part">Presenting</p><p>Ask: “Which row would worry you most on a Friday afternoon?”</p></aside>
+</section>
+
+<section class="slide" aria-label="Worked example: Google Colab">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">Worked example 1 · notebook</p><h2 class="reveal d1">Google Colab: in the browser</h2></div><div class="row reveal d2"><div class="col" style="flex:1"><ul class="clean"><li><strong>Get access.</strong> Sign in at <a href="https://colab.research.google.com" target="_blank" rel="noopener">colab.research.google.com</a> with a Google account</li><li><strong>Attach a GPU.</strong> Open a new notebook: <em>Runtime → Change runtime type → T4 GPU</em></li><li><strong>Send the job.</strong> Run the cell on the right</li><li><strong>Read the result</strong> under the cell. Download <code>outputs/model.pt</code> from the <em>Files</em> panel</li><li><strong>Clean up.</strong> <em>Runtime → Disconnect and delete runtime</em></li></ul></div><div class="col" style="flex:1.25"><pre class="code-block">REPO = "kurtvalcorza/rice-pest-detector/main"
+SITE = "https://raw.githubusercontent.com"
+FILE = "workshop/advanced/m10/gpu_job.py"
+
+!curl -fsSLO {SITE}/{REPO}/{FILE}
+!python gpu_job.py</pre></div></div><p class="callout reveal d3">The machine and its files are deleted when the session ends, so download what you need first. On a paid plan, an open session goes on using compute units.</p><p class="sources reveal d3"><a href="https://research.google.com/colaboratory/faq.html" target="_blank" rel="noopener">Google, Colab FAQ</a>; <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/module-10-compute.md" target="_blank" rel="noopener">Module 10, Google Colab</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>07</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>A notebook needs the least set-up: no tool to install and no machine to choose. The price is less control. <a href="https://research.google.com/colaboratory/faq.html" target="_blank" rel="noopener">Google’s FAQ</a> says that GPUs are not guaranteed and that limits change over time. This job uses the PyTorch that Colab already has, so it does not use uv here.</p><p class="n-part">Presenting</p><p>Show the runtime menu, since its two entries are the whole set-up and the whole clean-up.</p></aside>
+</section>
+
+<section class="slide" aria-label="Worked example: Hugging Face Jobs">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">Worked example 2 · job</p><h2 class="reveal d1">Hugging Face Jobs: one command</h2></div><div class="row reveal d2"><div class="col" style="flex:1"><ul class="clean"><li><strong>Get access.</strong> Make an account, <a href="https://huggingface.co/docs/hub/jobs-quickstart" target="_blank" rel="noopener">add prepaid credit</a>, install the tool and sign in</li><li><strong>Send the job.</strong> The command uploads the file and names the GPU and the time limit</li><li><strong>Read the result.</strong> The log appears in your terminal</li><li><strong>Clean up.</strong> The machine ends with the job. Check the list anyway</li></ul></div><div class="col" style="flex:1.25"><pre class="code-block">uv tool install huggingface_hub
+hf auth login
+
+hf jobs uv run --flavor t4-small --timeout 15m \
+  --python 3.12 workshop/advanced/m10/gpu_job.py
+
+hf jobs ps               # what is running
+hf jobs cancel JOB_ID    # stop it</pre></div></div><p class="callout reveal d3"><strong>Two surprises.</strong> Ctrl+C stops the log, not the job. And the files go with the machine: to keep a model, <a href="https://huggingface.co/docs/hub/jobs-configuration" target="_blank" rel="noopener">attach a storage bucket</a>.</p><p class="sources reveal d3"><a href="https://huggingface.co/docs/huggingface_hub/guides/jobs" target="_blank" rel="noopener">Hugging Face, Run and manage jobs</a>; <a href="https://huggingface.co/docs/hub/jobs-quickstart" target="_blank" rel="noopener">Hugging Face, Jobs quickstart</a>; <a href="https://huggingface.co/docs/hub/jobs-configuration" target="_blank" rel="noopener">Hugging Face, Jobs configuration</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>08</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>A job is a script, a machine type and a time limit in one command. Nothing stays behind, which is also the catch: a trained model is lost unless the job writes it somewhere that lasts. For the small job that does not matter.</p><p class="n-part">Presenting</p><p>Point at --timeout 15m. It is the most important part of the command.</p></aside>
+</section>
+
+<section class="slide" aria-label="Worked example: Amazon SageMaker AI, access">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">Worked example 3 · job on a large cloud</p><h2 class="reveal d1">Amazon SageMaker AI: access comes first</h2></div><div class="grid reveal d2" style="grid-template-columns:repeat(2,1fr)"><div class="card edge" style="--edge:var(--color-actor-2)"><p class="k">1 · Tool and user</p><h3>Sign in, but not as root</h3><p>Install the AWS command-line tool. Use a user that is not the account’s root user, which can do everything.</p></div><div class="card edge" style="--edge:var(--color-actor-1)"><p class="k">2 · Quota</p><h3>Ask for one GPU machine</h3><p>In Service Quotas, look for <code>ml.g4dn.xlarge for training job usage</code>. If it is 0, <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/regions-quotas.html" target="_blank" rel="noopener">ask for 1</a>. Allow time for the answer.</p></div><div class="card edge" style="--edge:var(--color-actor-5)"><p class="k">3 · Bucket</p><h3>A place for the results</h3><p>The machine disappears after the job, so its files go to a storage bucket with <code>sagemaker</code> in its name.</p></div><div class="card edge" style="--edge:var(--color-actor-3)"><p class="k">4 · Role</p><h3>What the machine may do</h3><p>The job runs under an execution role. The console’s default policy reaches <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html" target="_blank" rel="noopener">only buckets with “sagemaker” in their name</a>.</p></div></div><p class="callout reveal d3">Other large clouds ask for the same things under other names. GPU quotas there can also start at 0, for example <a href="https://learn.microsoft.com/en-us/azure/machine-learning/how-to-manage-quotas" target="_blank" rel="noopener">on Azure</a>.</p><p class="sources reveal d3"><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/regions-quotas.html" target="_blank" rel="noopener">AWS, Regions and quotas</a>; <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html" target="_blank" rel="noopener">AWS, Execution roles</a>; <a href="https://learn.microsoft.com/en-us/azure/machine-learning/how-to-manage-quotas" target="_blank" rel="noopener">Microsoft, Manage quotas</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>09</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>The first job on a large cloud is mostly permission. Four things must exist before you can send anything: a user, a quota, a bucket and a role. You do this once. The quota is the one that can stop you for a while, so ask for it before you need it.</p><p class="n-part">Presenting</p><p>Ask why the machine has its own role instead of using your password.</p></aside>
+</section>
+
+<section class="slide" aria-label="Worked example: Amazon SageMaker AI, run">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">Worked example 3 · job on a large cloud</p><h2 class="reveal d1">Amazon SageMaker AI: send, read, clean up</h2></div><div class="row reveal d2"><div class="col" style="flex:1"><ul class="clean"><li><strong>Copy</strong> the job files out of the clone, then fill in <code>ACCOUNT</code>, <code>ROLE</code> and <code>BUCKET</code> in <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/workshop/advanced/m10/sagemaker-job.json" target="_blank" rel="noopener">sagemaker-job.json</a>. It already holds the machine type and a limit of 900 seconds</li><li><strong>Send it,</strong> then ask for the status until it says <code>Completed</code></li><li><strong>Read</strong> the log and copy the model from the bucket</li><li><strong>Clean up.</strong> The machine ends with the job. The bucket stays, and is charged for what it holds</li></ul></div><div class="col" style="flex:1.25"><pre class="code-block">cp -r workshop/advanced/m10 ../agents-practice/m10-job
+
+aws sagemaker create-training-job --region us-east-1 \
+  --cli-input-json \
+  file://../agents-practice/m10-job/sagemaker-job.json
+
+aws sagemaker describe-training-job \
+  --region us-east-1 --training-job-name gpu-job-1 \
+  --query "[SecondaryStatus, FailureReason]"
+
+aws logs tail /aws/sagemaker/TrainingJobs \
+  --region us-east-1 --since 3h \
+  --log-stream-name-prefix gpu-job-1
+
+aws s3 cp \
+  s3://BUCKET/gpu-job/gpu-job-1/output/model.tar.gz \
+  ../agents-practice/advanced-evidence/m10/</pre></div></div><p class="callout reveal d3">Each run needs a new job name. Set the limit yourself: without one, a job can run for <a href="https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_StoppingCondition.html" target="_blank" rel="noopener">1 day</a>.</p><p class="sources reveal d3"><a href="https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_StoppingCondition.html" target="_blank" rel="noopener">AWS, StoppingCondition</a>; <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/module-10-compute.md" target="_blank" rel="noopener">Module 10, Amazon SageMaker AI</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>10</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>Here the job is described in a file instead of a command. That is more typing, but the file can be kept in Git and reviewed, as long as it holds no key. The Azure and Vertex AI examples in Module 10 work the same way, with a YAML file. In Git Bash on Windows, put MSYS_NO_PATHCONV=1 in front of the log command.</p><p class="n-part">Presenting</p><p>Open the job file and ask the group to find the line that limits the cost.</p></aside>
+</section>
+
+<section class="slide" aria-label="Worked example: Runpod">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">Worked example 4 · rented machine</p><h2 class="reveal d1">Runpod: you are the off switch</h2></div><div class="row reveal d2"><div class="col" style="flex:1"><ul class="clean"><li><strong>Get access.</strong> Add a small prepaid balance. Keep automatic top-up off: the balance is then your spending limit</li><li><strong>Rent.</strong> <a href="https://docs.runpod.io/get-started" target="_blank" rel="noopener">+ New → Pod</a>, an official PyTorch template, then search for <code>L4</code>. Leave out both kinds of volume. Check the price per hour</li><li><strong>Send the job.</strong> <a href="https://docs.runpod.io/pods/connect-to-a-pod" target="_blank" rel="noopener">Connect</a>, start the web terminal and run the two commands</li><li><strong>Read the result,</strong> and <a href="https://docs.runpod.io/pods/storage/transfer-files" target="_blank" rel="noopener">copy the model off</a> if you want it</li><li><strong>Clean up.</strong> Choose <em>Terminate</em>, then check that the pod is gone from the list</li></ul></div><div class="col" style="flex:1.25"><pre class="code-block">curl -LsSf https://astral.sh/uv/install.sh | sh
+
+~/.local/bin/uv run \
+https://raw.githubusercontent.com/\
+kurtvalcorza/rice-pest-detector/main/\
+workshop/advanced/m10/gpu_job.py</pre></div></div><p class="callout reveal d3"><strong>Stop is not Terminate.</strong> A stopped pod <a href="https://docs.runpod.io/pods/pricing" target="_blank" rel="noopener">still pays for its volume disk</a>, if it has one.</p><p class="sources reveal d3"><a href="https://docs.runpod.io/pods/pricing" target="_blank" rel="noopener">Runpod, Pricing</a>; <a href="https://docs.runpod.io/get-started" target="_blank" rel="noopener">Runpod, Deploy your first Pod</a>; <a href="https://docs.runpod.io/pods/connect-to-a-pod" target="_blank" rel="noopener">Runpod, Connection options</a>; <a href="https://docs.runpod.io/pods/storage/transfer-files" target="_blank" rel="noopener">Runpod, Transfer files</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>11</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>A rented machine feels like your own computer, which is useful for finding a problem by hand. It also goes on costing money while you are at lunch. IBM Cloud, the other rented machine in Module 10, needs more steps: you make the network, install the NVIDIA driver and set a timer yourself.</p><p class="n-part">Presenting</p><p>Ask what happens if the browser tab is closed here. Nothing: the machine goes on.</p></aside>
+</section>
+
+<section class="slide" aria-label="Avoid a surprise bill">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">Cost</p><h2 class="reveal d1">Four limits, and what each one really does</h2></div><table class="reveal d2"><thead><tr><th>Limit</th><th>What it does</th><th>What it does not do</th></tr></thead><tbody><tr><td>Time limit on the job</td><td>Ends the machine at that time</td><td>Nothing for a machine you rented by hand</td></tr><tr><td>Timer on a rented machine</td><td>Switches it off if you forget</td><td>May not end all charges: on IBM Cloud <a href="https://cloud.ibm.com/docs/vpc?topic=vpc-suspend-billing" target="_blank" rel="noopener">storage and the address</a> still cost money</td></tr><tr><td>Small prepaid balance</td><td>Caps what you can lose</td><td>Saves no work: the machine ends when the money does</td></tr><tr><td>Budget email</td><td>Tells you about spending</td><td>Does not stop it</td></tr></tbody></table><div class="grid-3 reveal d3"><div class="card edge" style="--edge:var(--color-actor-2)"><p class="k">Before</p><h3>Set the limit first</h3><p>Choose it a little above your estimate, before you press start.</p></div><div class="card edge" style="--edge:var(--color-actor-5)"><p class="k">After</p><h3>Look at the list</h3><p>Check the service’s own list of running machines, disks and addresses.</p></div><div class="card edge" style="--edge:var(--color-actor-1)"><p class="k">The next day</p><h3>Look at the bill</h3><p>Charges can take a day to appear, so look again.</p></div></div><p class="sources reveal d3"><a href="https://cloud.ibm.com/docs/vpc?topic=vpc-suspend-billing" target="_blank" rel="noopener">IBM, Suspend billing</a>; <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/module-10-compute.md" target="_blank" rel="noopener">Module 10, Step 4: before you send a real job</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>12</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>People often set up a budget email and feel safe. An email informs; it does not switch anything off. Use a limit that acts by itself, and then check by looking. Most surprise bills come from things that stay after the work is done: a machine, a disk, an address or a bucket.</p><p class="n-part">Presenting</p><p>Ask for a story: most groups have someone with a surprise cloud bill.</p></aside>
+</section>
+
+<section class="slide" aria-label="Before a real job">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">From small to real</p><h2 class="reveal d1">Five questions before you train for hours</h2></div><div class="grid reveal d2" style="grid-template-columns:repeat(3,1fr)"><div class="card edge" style="--edge:var(--color-actor-2)"><p class="k">1 · Memory</p><h3>Does it fit?</h3><p>Run a few steps at full size first.</p></div><div class="card edge" style="--edge:var(--color-actor-5)"><p class="k">2 · Data</p><h3>How does it get there?</h3><p>You pay for the machine during a download, every time. For repeated runs, keep a copy near the machine.</p></div><div class="card edge" style="--edge:var(--color-actor-1)"><p class="k">3 · Failure</p><h3>What if it breaks at hour five?</h3><p>Save a checkpoint after each epoch to storage that outlives the machine. Test that it resumes.</p></div><div class="card edge" style="--edge:var(--color-actor-3)"><p class="k">4 · Cost</p><h3>What will it cost?</h3><p>Time one epoch, then use the sum below. Add one failed try.</p></div><div class="card edge" style="--edge:var(--color-actor-4)"><p class="k">5 · Stop</p><h3>What if you forget?</h3><p>Set a limit a little above the estimate.</p></div><div class="card"><p class="k">Example with made-up numbers</p><h3>US$0.80 an hour</h3><p>10 min set-up and download + 20 epochs × 6 min = 130 min, so about US$1.73. With one failed try of the same length: US$3.47.</p></div></div><p class="callout reveal d3">price per hour × (set-up + download + epochs × time per epoch)</p><p class="sources reveal d3"><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/module-10-compute.md" target="_blank" rel="noopener">Module 10, Step 4</a>; <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/README.md#training-on-colab" target="_blank" rel="noopener">this project’s training notebooks, which resume from Google Drive</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>13</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>The small job proves that access, the machine and the log work. These five questions cover what it does not test. The numbers in the example are invented to show the sum; use your own price and your own timed epoch. Question 3 is the one most often left untested: a checkpoint you have never resumed from may not work.</p><p class="n-part">Presenting</p><p>Let people fill in the sum for a job of their own.</p></aside>
+</section>
+
+<section class="slide" aria-label="When it goes wrong">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">When it goes wrong</p><h2 class="reveal d1">The message, and what to do</h2></div><table class="reveal d2"><thead><tr><th>What you see</th><th>What it means</th><th>What to do</th></tr></thead><tbody><tr><td><code>No GPU found</code></td><td>The machine has no GPU, or PyTorch cannot use it</td><td>Check the machine type, then compare the GPU driver with the CUDA version of PyTorch</td></tr><tr><td>A quota of 0</td><td>Your account may not use this GPU yet (<a href="https://cloud.google.com/vertex-ai/docs/quotas" target="_blank" rel="noopener">Google</a>, <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/regions-quotas.html" target="_blank" rel="noopener">AWS</a>, <a href="https://learn.microsoft.com/en-us/azure/machine-learning/how-to-manage-quotas" target="_blank" rel="noopener">Azure</a>)</td><td>Ask for 1, and try another service while you wait</td></tr><tr><td><code>QUEUED</code> or <code>PENDING</code></td><td>No machine is free at the moment</td><td>Wait, or withdraw the job and try later. Set yourself a time to give up</td></tr><tr><td><code>Maximum batch GPU session count of 2 reached</code> (Kaggle)</td><td>Two of your GPU runs are already queued or running</td><td>Wait until one ends</td></tr><tr><td>“This machine does not have the resources” (Runpod)</td><td>No such GPU was free in that moment</td><td>Try again</td></tr><tr><td><code>nvidia-smi: command not found</code> (IBM Cloud)</td><td>The image has <a href="https://cloud.ibm.com/docs/vpc?topic=vpc-managing-gpus" target="_blank" rel="noopener">no NVIDIA driver</a></td><td>Install it; Module 10 has a script</td></tr></tbody></table><p class="sources reveal d3"><a href="https://cloud.ibm.com/docs/vpc?topic=vpc-managing-gpus" target="_blank" rel="noopener">IBM, Managing GPUs</a>; <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/module-10-compute.md" target="_blank" rel="noopener">Module 10</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>14</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>We saw the Kaggle and Runpod messages, and long queues, while testing this module. None of them means that your script is wrong. Read the message, decide whether it is about access, a free machine or the software, and only then change something.</p><p class="n-part">Presenting</p><p>Ask which of these a retry would fix, and which it would not.</p></aside>
+</section>
+
+<section class="slide" aria-label="Your turn">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">Your turn</p><h2 class="reveal d1">Run it once, on one service</h2></div><div class="grid reveal d2" style="grid-template-columns:repeat(2,1fr)"><div class="card edge" style="--edge:var(--color-actor-5)"><p class="k">1 · At home</p><h3>Run the job on your CPU</h3><p>Then run it without <code>--cpu</code> and see it refuse.</p></div><div class="card edge" style="--edge:var(--color-actor-2)"><p class="k">2 · On a service</p><h3>Pick one and follow its section</h3><p><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/module-10-compute.md" target="_blank" rel="noopener">Module 10</a> has the steps for all nine. No account yet? A browser notebook needs the least set-up.</p></div><div class="card edge" style="--edge:var(--color-actor-3)"><p class="k">3 · Prove it</p><h3>Keep the log</h3><p>It names the GPU and ends with a <code>RESULT</code> line.</p></div><div class="card edge" style="--edge:var(--color-actor-1)"><p class="k">4 · Close it</p><h3>Show that nothing is left</h3><p>Look at the list of running machines now, and at the bill tomorrow.</p></div></div><p class="callout reveal d3"><strong>Three things to remember.</strong> Test on your own computer first. Set a limit that acts by itself. Delete, then check.</p><p class="sources reveal d3"><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/module-10-compute.md" target="_blank" rel="noopener">Module 10, all steps</a>; <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/evidence-checklist.md#module-10-compute" target="_blank" rel="noopener">evidence checklist for Module 10</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>15</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>The exercise takes about 30 minutes for one service, plus any wait for access. You are done when you have a log with a RESULT line and a list that shows nothing running. Compare your notes with the evidence checklist.</p><p class="n-part">Presenting</p><p>In a group, give each pair a different kind of service and compare the clean-up steps.</p></aside>
+</section>
+
+<section class="slide" aria-label="Sources">
+  <div class="slide-content">
+    <div class="head"><p class="tag reveal">Sources</p><h2 class="reveal d1">The services’ own documentation</h2></div><div class="grid reveal d2" style="grid-template-columns:repeat(4,1fr)"><div class="card"><h3>Amazon Web Services</h3><p><a href="https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_StoppingCondition.html" target="_blank" rel="noopener">StoppingCondition</a><br><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/regions-quotas.html" target="_blank" rel="noopener">Regions and quotas</a><br><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html" target="_blank" rel="noopener">Execution roles</a></p></div><div class="card"><h3>Google</h3><p><a href="https://research.google.com/colaboratory/faq.html" target="_blank" rel="noopener">Colab FAQ</a><br><a href="https://cloud.google.com/vertex-ai/docs/reference/rest/v1/CustomJobSpec" target="_blank" rel="noopener">CustomJobSpec</a><br><a href="https://cloud.google.com/vertex-ai/docs/quotas" target="_blank" rel="noopener">Quotas</a></p></div><div class="card"><h3>Hugging Face</h3><p><a href="https://huggingface.co/docs/huggingface_hub/guides/jobs" target="_blank" rel="noopener">Run and manage jobs</a><br><a href="https://huggingface.co/docs/hub/jobs-quickstart" target="_blank" rel="noopener">Jobs quickstart</a><br><a href="https://huggingface.co/docs/hub/jobs-configuration" target="_blank" rel="noopener">Jobs configuration</a></p></div><div class="card"><h3>IBM</h3><p><a href="https://cloud.ibm.com/docs/vpc?topic=vpc-suspend-billing" target="_blank" rel="noopener">Suspend billing</a><br><a href="https://cloud.ibm.com/docs/vpc?topic=vpc-managing-gpus" target="_blank" rel="noopener">Managing GPUs</a></p></div><div class="card"><h3>Kaggle</h3><p><a href="https://www.kaggle.com/docs/notebooks" target="_blank" rel="noopener">Notebooks</a><br><a href="https://www.kaggle.com/docs/efficient-gpu-usage" target="_blank" rel="noopener">Efficient GPU usage</a><br><a href="https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md" target="_blank" rel="noopener">Kernels commands</a></p></div><div class="card"><h3>Microsoft</h3><p><a href="https://learn.microsoft.com/en-us/azure/machine-learning/reference-yaml-job-command" target="_blank" rel="noopener">Command job schema</a><br><a href="https://learn.microsoft.com/en-us/azure/machine-learning/how-to-manage-quotas" target="_blank" rel="noopener">Manage quotas</a></p></div><div class="card"><h3>Modal</h3><p><a href="https://modal.com/docs/guide/timeouts" target="_blank" rel="noopener">Timeouts</a></p></div><div class="card"><h3>Runpod</h3><p><a href="https://docs.runpod.io/pods/pricing" target="_blank" rel="noopener">Pricing</a><br><a href="https://docs.runpod.io/get-started" target="_blank" rel="noopener">Deploy your first Pod</a><br><a href="https://docs.runpod.io/pods/connect-to-a-pod" target="_blank" rel="noopener">Connection options</a><br><a href="https://docs.runpod.io/pods/storage/transfer-files" target="_blank" rel="noopener">Transfer files</a></p></div></div><p class="small reveal d3">All read on 2 January 2027. Full references are on the <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-advanced/module-10-compute.md" target="_blank" rel="noopener">Module 10 page</a>. The job files are in <a href="https://github.com/kurtvalcorza/rice-pest-detector/tree/main/workshop/advanced/m10" target="_blank" rel="noopener">workshop/advanced/m10</a>.</p><p class="series reveal d3">Deck 5 of 5 (optional) · <a href="index.html">Start page: all decks in order</a> · <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/docs/workshop-project.md" target="_blank" rel="noopener">Last: the final project</a></p>
+  </div>
+  <div class="bottom-bar"><span>Get a GPU and run a job</span><span>16</span></div>
+  <aside class="notes"><p class="n-part">About this slide</p><p>Service pages change often. If a step no longer matches what you see, the service’s own documentation wins. The full references, with authors and dates, are on the Module 10 page.</p><p class="n-part">Presenting</p><p>Leave this slide up while people start the exercise.</p></aside>
+</section>
+
+</main>
+
+<!-- Presenter notes panel (N) and printable notes sheet (Shift+N); filled by NotesView below -->
+<div id="notes-panel" role="complementary" aria-label="Presenter notes" aria-live="polite"></div>
+<div id="notes-sheet" aria-label="Presenter notes sheet"></div>
+<div class="kbd-hint" aria-hidden="true">N notes · Shift+N notes sheet</div>
+
+
+<script>
+/* =====================================================================
+   SlidePresentation — navigation controller
+   - IntersectionObserver adds .visible to the slide in view (drives .reveal animations)
+   - Keyboard: ← → ↑ ↓, Space, PageUp/PageDown, Home/End
+   - Wheel: one slide per gesture (debounced); Touch: vertical/horizontal swipe
+   - Progress bar + navigation dots stay in sync with the current slide
+   ===================================================================== */
+class SlidePresentation {
+  constructor() {
+    this.slides = Array.from(document.querySelectorAll('.slide'));
+    this.currentSlide = 0;
+    this.progress = document.querySelector('.progress');
+    this.dotsNav = document.querySelector('.dots');
+    this.wheelLock = false;
+    this.init();
+  }
+
+  init() {
+    this.buildDots();
+    this.setupIntersectionObserver();
+    this.setupKeyboardNav();
+    this.setupWheelNav();
+    this.setupTouchNav();
+    this.update();
+  }
+
+  // One dot per slide; aria-label uses the slide's own aria-label
+  buildDots() {
+    this.dots = this.slides.map((slide, i) => {
+      const b = document.createElement('button');
+      b.setAttribute('aria-label', `Go to slide ${i + 1}: ${slide.getAttribute('aria-label') || ''}`);
+      b.addEventListener('click', () => this.goTo(i));
+      this.dotsNav.appendChild(b);
+      return b;
+    });
+  }
+
+  setupIntersectionObserver() {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          this.currentSlide = this.slides.indexOf(e.target);
+          this.update();
+        }
+      });
+    }, { threshold: 0.5 });
+    this.slides.forEach((s) => io.observe(s));
+  }
+
+  setupKeyboardNav() {
+    document.addEventListener('keydown', (e) => {
+      const next = ['ArrowRight', 'ArrowDown', 'PageDown', ' '];
+      const prev = ['ArrowLeft', 'ArrowUp', 'PageUp'];
+      if (next.includes(e.key)) { e.preventDefault(); this.nextSlide(); }
+      else if (prev.includes(e.key)) { e.preventDefault(); this.prevSlide(); }
+      else if (e.key === 'Home') { e.preventDefault(); this.goTo(0); }
+      else if (e.key === 'End') { e.preventDefault(); this.goTo(this.slides.length - 1); }
+    });
+  }
+
+  // Debounced so a trackpad flick moves exactly one slide
+  setupWheelNav() {
+    window.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (this.wheelLock || Math.abs(e.deltaY) < 8) return;
+      this.wheelLock = true;
+      e.deltaY > 0 ? this.nextSlide() : this.prevSlide();
+      setTimeout(() => { this.wheelLock = false; }, 650);
+    }, { passive: false });
+  }
+
+  setupTouchNav() {
+    let sx = 0, sy = 0;
+    window.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    window.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+      if (Math.abs(d) > 50) d < 0 ? this.nextSlide() : this.prevSlide();
+    }, { passive: true });
+  }
+
+  goTo(i) {
+    this.currentSlide = Math.max(0, Math.min(i, this.slides.length - 1));
+    this.slides[this.currentSlide].scrollIntoView({ behavior: 'smooth' });
+    this.update();
+  }
+  nextSlide() { this.goTo(this.currentSlide + 1); }
+  prevSlide() { this.goTo(this.currentSlide - 1); }
+
+  update() {
+    const pct = ((this.currentSlide + 1) / this.slides.length) * 100;
+    this.progress.style.width = pct + '%';
+    this.dots.forEach((d, i) => d.classList.toggle('active', i === this.currentSlide));
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => new SlidePresentation());
+
+/* =====================================================================
+   NotesView — presenter notes. Each slide's notes live in <aside class="notes">.
+   N toggles a panel with the current slide's notes; Shift+N toggles a
+   printable sheet of every slide's notes (print it with Ctrl+P); Esc closes both.
+   ===================================================================== */
+(function () {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const panel = document.getElementById('notes-panel');
+  const sheet = document.getElementById('notes-sheet');
+  const noteOf = (s) => { const a = s.querySelector('aside.notes'); return a ? a.innerHTML.trim() : ''; };
+  let current = 0;
+  function render() {
+    const s = slides[current];
+    const n = noteOf(s);
+    panel.innerHTML = '<div class="np-head">Slide ' + (current + 1) + ' / ' + slides.length + ' · ' +
+      (s.getAttribute('aria-label') || '') + '</div>' + (n ? '<p>' + n + '</p>' : '<p><em>No notes for this slide.</em></p>');
+  }
+  function buildSheet() {
+    const title = document.title;
+    sheet.innerHTML = '<h1>' + title + ' — presenter notes</h1><p class="small">' + slides.length +
+      ' slides. Press Shift+N or Esc to return to the deck; Ctrl+P to print.</p>' +
+      slides.map((s, i) => '<div class="ns-item"><h2>' + (i + 1) + '. ' + (s.getAttribute('aria-label') || '') +
+        '</h2><p>' + (noteOf(s) || '<em>No notes.</em>') + '</p></div>').join('');
+  }
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { current = slides.indexOf(e.target); render(); }
+  }), { threshold: 0.5 });
+  slides.forEach((s) => io.observe(s));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'n' || e.key === 'N') {
+      e.preventDefault();
+      if (e.shiftKey) { buildSheet(); document.body.classList.toggle('notes-sheet'); window.scrollTo(0, 0); }
+      else { document.body.classList.toggle('show-notes'); render(); }
+    } else if (e.key === 'Escape') {
+      document.body.classList.remove('show-notes', 'notes-sheet');
+      slides[current].scrollIntoView();
+    }
+  }, true);
+  render();
+})();
+
+</script>
+<!-- phone view: start (the same block is in every deck) -->
+<style>
+.phone-btn { display: none; }
+@media screen and (max-width: 760px), screen and (max-height: 500px) {
+  :root { --title-size: 1.9rem; --h2-size: 1.45rem; --h3-size: 1.1rem; --body-size: 1rem; --small-size: 0.88rem; --slide-padding: 1.1rem; --content-gap: 0.9rem; --element-gap: 0.7rem; }
+  html, body { height: auto; scroll-snap-type: none; overflow: visible; }
+  html { overflow-x: hidden; overflow-y: auto; }
+  .slide, body.show-extended .slide.extended { height: auto; min-height: 0; overflow: visible; border-bottom: 1px solid var(--color-border); }
+  .slide { scroll-snap-align: none; padding: 1.4rem 0; width: 100%; }
+  .slide-content { max-height: none; overflow: visible; width: 100%; min-width: 0; }
+  .slide-content, .dense .slide-content { padding: 0 var(--slide-padding); }
+  .slide-content > *, .row > *, .grid > * { min-width: 0; max-width: 100%; }
+  .slide-content .sources { margin-top: 0; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .dots, .kbd-hint, .bottom-bar, .arrow-hint, .slide.extended .tag::after { display: none; }
+  body #notes-panel { display: none !important; }
+  td, th, td:first-child, td code { white-space: normal; overflow-wrap: break-word; }
+  .slide td, .slide th { padding: 0.45em 0.5em; line-height: 1.5; }
+  .slide .card h3 { font-size: var(--h3-size); }
+  .bars { overflow-x: auto; } .bar { flex: 1 0 auto; }
+  table.phone-wide { display: block; overflow-x: auto; }
+  .card, li, p, h2 { overflow-wrap: break-word; }
+  .slide .code-block, .slide pre { font-size: 0.78rem; max-width: 100%; max-height: none; overflow-x: auto; }
+  .slide .diagram svg, .slide .chart, .slide .shot { max-height: none; }
+  .phone-btn { display: block; align-self: flex-start; margin: 1rem var(--slide-padding) 0; padding: 0.6rem 1.1rem; border: 1px solid var(--color-accent);
+    border-radius: 1.4rem; background: var(--color-surface-card); color: var(--color-accent-hover); font: 600 0.95rem var(--font-body); cursor: pointer; }
+  .slide.phone-notes > aside.notes { display: block; margin: 0.9rem var(--slide-padding) 0; padding: 0.9rem 1rem; border-left: 3px solid var(--color-accent);
+    background: var(--color-surface-card); color: var(--color-text-body); font-size: 1rem; line-height: 1.5; }
+  .slide.phone-notes > aside.notes p { margin: 0 0 0.5em; max-width: none; }
+}
+@media screen and (max-width: 600px) { .slide .grid, .slide .grid-3, .slide .cols, .slide .two-col, .slide .three, .slide .arch { grid-template-columns: minmax(0, 1fr) !important; } }
+</style>
+<script>
+/* On a phone the deck is one page to scroll, with a button for each slide's notes. */
+(() => {
+  const phone = matchMedia('screen and (max-width: 760px), screen and (max-height: 500px)');
+  const slides = [...document.querySelectorAll('.slide')];
+  // The deck's own swipe, wheel and key handlers jump a whole slide; here the page just scrolls.
+  const stop = (e) => { if (phone.matches) e.stopPropagation(); };
+  ['touchstart', 'touchend', 'wheel'].forEach((type) => addEventListener(type, stop, { capture: true, passive: true }));
+  const moves = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', ' '];
+  addEventListener('keydown', (e) => { if (moves.includes(e.key)) stop(e); }, true);
+
+  // The two views scroll different elements, so go back to the same slide when the view changes.
+  let view = phone.matches, here = slides[0];
+  addEventListener('scroll', () => {
+    if (phone.matches !== view) return;
+    here = slides.find((s) => s.offsetHeight && s.getBoundingClientRect().bottom > 80) || here;
+  }, { capture: true, passive: true });
+  phone.addEventListener('change', () => {
+    const slide = here;
+    requestAnimationFrame(() => { slide.scrollIntoView({ behavior: 'instant' }); view = phone.matches; here = slide; });
+  });
+
+  const fitTables = () => document.querySelectorAll('.slide table').forEach((table) => {
+    table.classList.remove('phone-wide');
+    if (phone.matches && table.getBoundingClientRect().right > document.documentElement.clientWidth) table.classList.add('phone-wide');
+  });
+  addEventListener('load', fitTables);
+  addEventListener('resize', fitTables);
+
+  const button = (after, press) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'phone-btn';
+    b.addEventListener('click', press);
+    after.after(b);
+    return b;
+  };
+  slides.forEach((slide, i) => {
+    const notes = slide.querySelector(':scope > aside.notes');
+    if (!notes) return;
+    notes.id = notes.id || 'notes-' + (i + 1);
+    const title = (slide.querySelector('h1, h2') || slide).textContent.trim().replace(/\s+/g, ' ').slice(0, 80);
+    const b = button(slide.querySelector('.slide-content'), () => { slide.classList.toggle('phone-notes'); show(); });
+    const show = () => {
+      const open = slide.classList.contains('phone-notes');
+      b.textContent = (open ? 'Hide' : 'Show') + ' notes';
+      b.setAttribute('aria-label', b.textContent + ': ' + title);
+      b.setAttribute('aria-expanded', open);
+    };
+    b.setAttribute('aria-controls', notes.id);
+    show();
+  });
+  if (document.querySelector('.slide.extended')) {
+    const b = button(document.querySelector('.slide .slide-content'), () => {
+      const top = scrollY;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+      scrollTo({ top, behavior: 'instant' });
+    });
+    const show = () => {
+      const on = document.body.classList.contains('show-extended');
+      b.textContent = (on ? 'Hide' : 'Show') + ' the self-paced slides';
+      fitTables();
+    };
+    new MutationObserver(show).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    show();
+  }
+})();
+</script>
+<!-- phone view: end -->
+</body>
+</html>

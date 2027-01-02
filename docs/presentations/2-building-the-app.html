@@ -229,7 +229,7 @@ body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #n
     <p class="reveal d2 muted" style="max-width: 52ch;">How an AI coding agent, directed by one person, planned, built, tested and documented an on-device rice-pest counter for Android in two days, then extended it to three models. A teaching demonstration, not a tool for farmers.</p>
     <div class="reveal d3" style="display:flex; gap:.5em; flex-wrap:wrap;">
       <span class="pill">15–18 Oct 2026</span><span class="pill">Flutter + ONNX Runtime</span><span class="pill">RT-DETR · RF-DETR · D-FINE</span><span class="pill">Android</span>
-    </div><p class="series reveal d3">Deck 2 of 4 · <a href="index.html">Start page: all decks in order</a> · <a href="1-live-session.html">Previous: 1 The live session</a> · <a href="3-training-the-model.html">Next: 3 Training the model</a></p>
+    </div><p class="series reveal d3">Deck 2 of 5 · <a href="index.html">Start page: all decks in order</a> · <a href="1-live-session.html">Previous: 1 The live session</a> · <a href="3-training-the-model.html">Next: 3 Training the model</a></p>
   </div>
   <div class="bottom-bar"><span>Demo app process</span><span>01</span></div>
   <aside class="notes"><p class="n-part">About this slide</p><p>This case study follows how one person directed an AI coding agent to plan, build, test and document an on-device rice-pest counter for Android over two days, 15–16 Oct 2026, and how it was extended on 17–18 Oct to download, switch and compare three published models. The app uses Flutter and ONNX Runtime; it began with an RT-DETR-r18vd model and now defaults to r50-v5 (RT-DETR-r50vd), with RF-DETR-M and D-FINE-L as alternatives. The app was first briefed as a tool for farmers; the project has since been scoped as a teaching demonstration, so the app is not made for farmers, is not official and has not been validated in the field.</p><p class="n-part">Presenting</p><p>Open the “Demo app (Android)” section of the repository’s <code>README.md</code> alongside the deck so people can check each claim. Ask the room: what would you need to decide before an agent writes any code?</p></aside>
@@ -828,7 +828,7 @@ body.notes-sheet { overflow: auto; scroll-snap-type: none; } body.notes-sheet #n
       <li><b>Bugs hide in libraries and tooling:</b> Pillow's pass order, EXIF handling, the Impeller hang, the export trace.</li>
       <li><b>Say what isn't done.</b> Preview and demo notices, release gates, an AI Use Disclosure.</li>
     </ul>
-    <p class="reveal d3 accent mono small">Repository: rice-pest-detector · README.md has the full write-up</p><p class="series reveal d3">Deck 2 of 4 · <a href="index.html">Start page: all decks in order</a> · <a href="3-training-the-model.html">Next: 3 Training the model</a></p>
+    <p class="reveal d3 accent mono small">Repository: rice-pest-detector · README.md has the full write-up</p><p class="series reveal d3">Deck 2 of 5 · <a href="index.html">Start page: all decks in order</a> · <a href="3-training-the-model.html">Next: 3 Training the model</a></p>
     <p class="sources reveal d3"><a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/README.md#ai-use-disclosure" target="_blank" rel="noopener">README, AI Use Disclosure</a>; <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/6932f571cbeefe1c3a147a9437b680109d185d7f/docs/specs/2026-10-15-demo-app-design.md#context" target="_blank" rel="noopener">App design brief, 15 Oct 2026</a>; <a href="https://github.com/kurtvalcorza/rice-pest-detector/blob/main/README.md#how-parity-with-python-is-kept" target="_blank" rel="noopener">README, parity with Python</a></p>
   </div>
   <div class="bottom-bar"><span>Demo app process</span><span>31</span></div>
@@ -977,5 +977,105 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', (e) => { if (e.key === 'N' && e.shiftKey) { build(); document.body.classList.toggle('notes-sheet'); window.scrollTo(0, 0); } });
 })();
 </script>
+<!-- phone view: start (the same block is in every deck) -->
+<style>
+.phone-btn { display: none; }
+@media screen and (max-width: 760px), screen and (max-height: 500px) {
+  :root { --title-size: 1.9rem; --h2-size: 1.45rem; --h3-size: 1.1rem; --body-size: 1rem; --small-size: 0.88rem; --slide-padding: 1.1rem; --content-gap: 0.9rem; --element-gap: 0.7rem; }
+  html, body { height: auto; scroll-snap-type: none; overflow: visible; }
+  html { overflow-x: hidden; overflow-y: auto; }
+  .slide, body.show-extended .slide.extended { height: auto; min-height: 0; overflow: visible; border-bottom: 1px solid var(--color-border); }
+  .slide { scroll-snap-align: none; padding: 1.4rem 0; width: 100%; }
+  .slide-content { max-height: none; overflow: visible; width: 100%; min-width: 0; }
+  .slide-content, .dense .slide-content { padding: 0 var(--slide-padding); }
+  .slide-content > *, .row > *, .grid > * { min-width: 0; max-width: 100%; }
+  .slide-content .sources { margin-top: 0; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .dots, .kbd-hint, .bottom-bar, .arrow-hint, .slide.extended .tag::after { display: none; }
+  body #notes-panel { display: none !important; }
+  td, th, td:first-child, td code { white-space: normal; overflow-wrap: break-word; }
+  .slide td, .slide th { padding: 0.45em 0.5em; line-height: 1.5; }
+  .slide .card h3 { font-size: var(--h3-size); }
+  .bars { overflow-x: auto; } .bar { flex: 1 0 auto; }
+  table.phone-wide { display: block; overflow-x: auto; }
+  .card, li, p, h2 { overflow-wrap: break-word; }
+  .slide .code-block, .slide pre { font-size: 0.78rem; max-width: 100%; max-height: none; overflow-x: auto; }
+  .slide .diagram svg, .slide .chart, .slide .shot { max-height: none; }
+  .phone-btn { display: block; align-self: flex-start; margin: 1rem var(--slide-padding) 0; padding: 0.6rem 1.1rem; border: 1px solid var(--color-accent);
+    border-radius: 1.4rem; background: var(--color-surface-card); color: var(--color-accent-hover); font: 600 0.95rem var(--font-body); cursor: pointer; }
+  .slide.phone-notes > aside.notes { display: block; margin: 0.9rem var(--slide-padding) 0; padding: 0.9rem 1rem; border-left: 3px solid var(--color-accent);
+    background: var(--color-surface-card); color: var(--color-text-body); font-size: 1rem; line-height: 1.5; }
+  .slide.phone-notes > aside.notes p { margin: 0 0 0.5em; max-width: none; }
+}
+@media screen and (max-width: 600px) { .slide .grid, .slide .grid-3, .slide .cols, .slide .two-col, .slide .three, .slide .arch { grid-template-columns: minmax(0, 1fr) !important; } }
+</style>
+<script>
+/* On a phone the deck is one page to scroll, with a button for each slide's notes. */
+(() => {
+  const phone = matchMedia('screen and (max-width: 760px), screen and (max-height: 500px)');
+  const slides = [...document.querySelectorAll('.slide')];
+  // The deck's own swipe, wheel and key handlers jump a whole slide; here the page just scrolls.
+  const stop = (e) => { if (phone.matches) e.stopPropagation(); };
+  ['touchstart', 'touchend', 'wheel'].forEach((type) => addEventListener(type, stop, { capture: true, passive: true }));
+  const moves = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', ' '];
+  addEventListener('keydown', (e) => { if (moves.includes(e.key)) stop(e); }, true);
+
+  // The two views scroll different elements, so go back to the same slide when the view changes.
+  let view = phone.matches, here = slides[0];
+  addEventListener('scroll', () => {
+    if (phone.matches !== view) return;
+    here = slides.find((s) => s.offsetHeight && s.getBoundingClientRect().bottom > 80) || here;
+  }, { capture: true, passive: true });
+  phone.addEventListener('change', () => {
+    const slide = here;
+    requestAnimationFrame(() => { slide.scrollIntoView({ behavior: 'instant' }); view = phone.matches; here = slide; });
+  });
+
+  const fitTables = () => document.querySelectorAll('.slide table').forEach((table) => {
+    table.classList.remove('phone-wide');
+    if (phone.matches && table.getBoundingClientRect().right > document.documentElement.clientWidth) table.classList.add('phone-wide');
+  });
+  addEventListener('load', fitTables);
+  addEventListener('resize', fitTables);
+
+  const button = (after, press) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'phone-btn';
+    b.addEventListener('click', press);
+    after.after(b);
+    return b;
+  };
+  slides.forEach((slide, i) => {
+    const notes = slide.querySelector(':scope > aside.notes');
+    if (!notes) return;
+    notes.id = notes.id || 'notes-' + (i + 1);
+    const title = (slide.querySelector('h1, h2') || slide).textContent.trim().replace(/\s+/g, ' ').slice(0, 80);
+    const b = button(slide.querySelector('.slide-content'), () => { slide.classList.toggle('phone-notes'); show(); });
+    const show = () => {
+      const open = slide.classList.contains('phone-notes');
+      b.textContent = (open ? 'Hide' : 'Show') + ' notes';
+      b.setAttribute('aria-label', b.textContent + ': ' + title);
+      b.setAttribute('aria-expanded', open);
+    };
+    b.setAttribute('aria-controls', notes.id);
+    show();
+  });
+  if (document.querySelector('.slide.extended')) {
+    const b = button(document.querySelector('.slide .slide-content'), () => {
+      const top = scrollY;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+      scrollTo({ top, behavior: 'instant' });
+    });
+    const show = () => {
+      const on = document.body.classList.contains('show-extended');
+      b.textContent = (on ? 'Hide' : 'Show') + ' the self-paced slides';
+      fitTables();
+    };
+    new MutationObserver(show).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    show();
+  }
+})();
+</script>
+<!-- phone view: end -->
 </body>
 </html>

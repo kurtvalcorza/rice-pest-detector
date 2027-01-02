@@ -346,7 +346,7 @@ svg a text { text-decoration: underline; fill: var(--color-accent); }
       <span class="pill" style="border-color:var(--color-actor-1)">gates</span>
       <span class="pill" style="border-color:var(--color-actor-4)">evidence</span>
     </div>
-    <p class="small reveal d4"><strong>Optional deep dive</strong> for the <em>Coding with AI Agents</em> session. Status as of 15 October 2026. Sources are linked on each slide.</p><p class="series reveal d3">Deck 4 of 4 (optional) · <a href="index.html">Start page: all decks in order</a> · <a href="3-training-the-model.html">Previous: 3 Training the model</a></p>
+    <p class="small reveal d4"><strong>Optional deep dive</strong> for the <em>Coding with AI Agents</em> session. Status as of 15 October 2026. Sources are linked on each slide.</p><p class="series reveal d3">Deck 4 of 5 (optional) · <a href="index.html">Start page: all decks in order</a> · <a href="3-training-the-model.html">Previous: 3 Training the model</a> · <a href="5-getting-a-gpu.html">Next: 5 Get a GPU</a></p>
   </div>
   <div class="bottom-bar"><span>Harnesses &amp; context engineering</span><span>Oct 2026</span></div>
   <aside class="notes"><p class="n-part">About this slide</p><p>An optional deep dive that follows on from the SDD framework comparison in Module 3 of the 2-hour session deck (<code>1-live-session.html</code>). SDD means spec-driven development: writing a specification before an agent writes code. It explains why a framework’s files work with any agent while its behaviour does not. Status as of 15 October 2026; slides link their sources.</p><p class="n-part">Presenting</p><p>Point to Module 3 of the 2-hour deck first if the audience has not seen it. Ask: “Which agent do you use, and what does it do besides calling the model?” Use the five words on the strip (model, harness, context, gates, evidence) as the map.</p></aside>
@@ -1084,7 +1084,7 @@ svg a text { text-decoration: underline; fill: var(--color-accent); }
     </div>
     <div class="small reveal d4">
       <strong>Key sources:</strong> code.claude.com docs (<a href="https://code.claude.com/docs/en/how-claude-code-works" target="_blank" rel="noopener">how Claude Code works</a>, <a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener">hooks</a>, <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">memory</a>) · langchain.com (<a href="https://www.langchain.com/blog/the-anatomy-of-an-agent-harness" target="_blank" rel="noopener">anatomy of an agent harness</a>; <a href="https://www.langchain.com/blog/context-engineering-for-agents" target="_blank" rel="noopener">context engineering</a>) · <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">anthropic.com/engineering (effective context engineering)</a> · <a href="https://martinfowler.com/articles/harness-engineering.html" target="_blank" rel="noopener">martinfowler.com (Böckeler, harness engineering)</a> · <a href="https://agentskills.io/" target="_blank" rel="noopener">agentskills.io</a> · <a href="https://agents.md/" target="_blank" rel="noopener">agents.md</a> · <a href="https://arxiv.org/abs/2507.11538" target="_blank" rel="noopener">arXiv 2507.11538 (IFScale)</a>, <a href="https://arxiv.org/abs/2602.11988" target="_blank" rel="noopener">2602.11988</a>, <a href="https://arxiv.org/abs/2601.20404" target="_blank" rel="noopener">2601.20404</a> · <a href="https://www.trychroma.com/research/context-rot" target="_blank" rel="noopener">trychroma.com (context rot)</a> · <a href="https://www.thoughtworks.com/radar" target="_blank" rel="noopener">thoughtworks.com/radar</a>. The SDD frameworks themselves are compared in Module 3 of <em>Coding with AI Agents: 2-hour session</em> (<a href="1-live-session.html?all">1-live-session.html</a>, in this folder).
-    </div><p class="series reveal d3">Deck 4 of 4 (optional) · <a href="index.html">Start page: all decks in order</a></p>
+    </div><p class="series reveal d3">Deck 4 of 5 (optional) · <a href="index.html">Start page: all decks in order</a> · <a href="5-getting-a-gpu.html">Next: 5 Get a GPU</a></p>
   </div>
   <div class="bottom-bar"><span>Harnesses &amp; context engineering</span><span>26</span></div>
   <aside class="notes"><p class="n-part">About this slide</p><p>The closing reframe. A spec is a context-engineering artefact: a curated, durable, high-signal set of tokens that lets a fresh context pick up the work, and any harness can read it. A gate is a harness-engineering artefact: it runs somewhere, so ask where a framework’s enforcement runs and whether that place exists on the harness your team will actually use. Tests and CI are the only gates that are both deterministic and portable. Teach SDD as practices (small context, phase-sized work, state on disk, gates as tests), with any framework as one implementation. The frameworks themselves are compared in Module 3 of <code>1-live-session.html</code>, in the same folder.</p><p class="n-part">Presenting</p><p>Ask each person to name one gate in their own workflow and say where it runs. Close by pointing to the key sources listed on this slide and to the companion deck.</p></aside>
@@ -1240,5 +1240,105 @@ document.addEventListener('DOMContentLoaded', () => new SlidePresentation());
 })();
 
 </script>
+<!-- phone view: start (the same block is in every deck) -->
+<style>
+.phone-btn { display: none; }
+@media screen and (max-width: 760px), screen and (max-height: 500px) {
+  :root { --title-size: 1.9rem; --h2-size: 1.45rem; --h3-size: 1.1rem; --body-size: 1rem; --small-size: 0.88rem; --slide-padding: 1.1rem; --content-gap: 0.9rem; --element-gap: 0.7rem; }
+  html, body { height: auto; scroll-snap-type: none; overflow: visible; }
+  html { overflow-x: hidden; overflow-y: auto; }
+  .slide, body.show-extended .slide.extended { height: auto; min-height: 0; overflow: visible; border-bottom: 1px solid var(--color-border); }
+  .slide { scroll-snap-align: none; padding: 1.4rem 0; width: 100%; }
+  .slide-content { max-height: none; overflow: visible; width: 100%; min-width: 0; }
+  .slide-content, .dense .slide-content { padding: 0 var(--slide-padding); }
+  .slide-content > *, .row > *, .grid > * { min-width: 0; max-width: 100%; }
+  .slide-content .sources { margin-top: 0; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .dots, .kbd-hint, .bottom-bar, .arrow-hint, .slide.extended .tag::after { display: none; }
+  body #notes-panel { display: none !important; }
+  td, th, td:first-child, td code { white-space: normal; overflow-wrap: break-word; }
+  .slide td, .slide th { padding: 0.45em 0.5em; line-height: 1.5; }
+  .slide .card h3 { font-size: var(--h3-size); }
+  .bars { overflow-x: auto; } .bar { flex: 1 0 auto; }
+  table.phone-wide { display: block; overflow-x: auto; }
+  .card, li, p, h2 { overflow-wrap: break-word; }
+  .slide .code-block, .slide pre { font-size: 0.78rem; max-width: 100%; max-height: none; overflow-x: auto; }
+  .slide .diagram svg, .slide .chart, .slide .shot { max-height: none; }
+  .phone-btn { display: block; align-self: flex-start; margin: 1rem var(--slide-padding) 0; padding: 0.6rem 1.1rem; border: 1px solid var(--color-accent);
+    border-radius: 1.4rem; background: var(--color-surface-card); color: var(--color-accent-hover); font: 600 0.95rem var(--font-body); cursor: pointer; }
+  .slide.phone-notes > aside.notes { display: block; margin: 0.9rem var(--slide-padding) 0; padding: 0.9rem 1rem; border-left: 3px solid var(--color-accent);
+    background: var(--color-surface-card); color: var(--color-text-body); font-size: 1rem; line-height: 1.5; }
+  .slide.phone-notes > aside.notes p { margin: 0 0 0.5em; max-width: none; }
+}
+@media screen and (max-width: 600px) { .slide .grid, .slide .grid-3, .slide .cols, .slide .two-col, .slide .three, .slide .arch { grid-template-columns: minmax(0, 1fr) !important; } }
+</style>
+<script>
+/* On a phone the deck is one page to scroll, with a button for each slide's notes. */
+(() => {
+  const phone = matchMedia('screen and (max-width: 760px), screen and (max-height: 500px)');
+  const slides = [...document.querySelectorAll('.slide')];
+  // The deck's own swipe, wheel and key handlers jump a whole slide; here the page just scrolls.
+  const stop = (e) => { if (phone.matches) e.stopPropagation(); };
+  ['touchstart', 'touchend', 'wheel'].forEach((type) => addEventListener(type, stop, { capture: true, passive: true }));
+  const moves = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', ' '];
+  addEventListener('keydown', (e) => { if (moves.includes(e.key)) stop(e); }, true);
+
+  // The two views scroll different elements, so go back to the same slide when the view changes.
+  let view = phone.matches, here = slides[0];
+  addEventListener('scroll', () => {
+    if (phone.matches !== view) return;
+    here = slides.find((s) => s.offsetHeight && s.getBoundingClientRect().bottom > 80) || here;
+  }, { capture: true, passive: true });
+  phone.addEventListener('change', () => {
+    const slide = here;
+    requestAnimationFrame(() => { slide.scrollIntoView({ behavior: 'instant' }); view = phone.matches; here = slide; });
+  });
+
+  const fitTables = () => document.querySelectorAll('.slide table').forEach((table) => {
+    table.classList.remove('phone-wide');
+    if (phone.matches && table.getBoundingClientRect().right > document.documentElement.clientWidth) table.classList.add('phone-wide');
+  });
+  addEventListener('load', fitTables);
+  addEventListener('resize', fitTables);
+
+  const button = (after, press) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'phone-btn';
+    b.addEventListener('click', press);
+    after.after(b);
+    return b;
+  };
+  slides.forEach((slide, i) => {
+    const notes = slide.querySelector(':scope > aside.notes');
+    if (!notes) return;
+    notes.id = notes.id || 'notes-' + (i + 1);
+    const title = (slide.querySelector('h1, h2') || slide).textContent.trim().replace(/\s+/g, ' ').slice(0, 80);
+    const b = button(slide.querySelector('.slide-content'), () => { slide.classList.toggle('phone-notes'); show(); });
+    const show = () => {
+      const open = slide.classList.contains('phone-notes');
+      b.textContent = (open ? 'Hide' : 'Show') + ' notes';
+      b.setAttribute('aria-label', b.textContent + ': ' + title);
+      b.setAttribute('aria-expanded', open);
+    };
+    b.setAttribute('aria-controls', notes.id);
+    show();
+  });
+  if (document.querySelector('.slide.extended')) {
+    const b = button(document.querySelector('.slide .slide-content'), () => {
+      const top = scrollY;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+      scrollTo({ top, behavior: 'instant' });
+    });
+    const show = () => {
+      const on = document.body.classList.contains('show-extended');
+      b.textContent = (on ? 'Hide' : 'Show') + ' the self-paced slides';
+      fitTables();
+    };
+    new MutationObserver(show).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    show();
+  }
+})();
+</script>
+<!-- phone view: end -->
 </body>
 </html>

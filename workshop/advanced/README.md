@@ -11,6 +11,7 @@ The pages that teach this material are in [docs/workshop-advanced/](../../docs/w
 | `patches/` | Intentional bugs, as `.patch` files only. A learner applies one with `git apply` in a disposable Git worktree. **Patches are never imported or run in CI, and no Python file may sit in this folder**; a test fails if one does |
 | `mutants.json` | The inference requirements, the patch that breaks each, and what stays assumed |
 | `m9/` | `records.py`, a standard-library helper for Module 9 ([the MLOps stages](../../docs/workshop-advanced/module-9-mlops.md)): it prints a split manifest's content hash, two models compared over their training seeds, the consecutive photos a manifest puts in different splits, one row of the label-audit list, and the test-look ledger. It reads committed files and writes nothing |
+| `m10/` | The job files for Module 10 ([compute](../../docs/workshop-advanced/module-10-compute.md)): `gpu_job.py`, a small training job with its packages pinned, and the files that send it to a GPU service. CI checks the files but sends nothing |
 | `tests/` | The specification for both `solutions/` and `starter/`, plus safety checks: the patch folder holds no Python, each patch changes only `src/rice_pest_detector/infer.py` and still applies to a copy of it, and the scripts use only the standard library |
 
 ## Run the tests
