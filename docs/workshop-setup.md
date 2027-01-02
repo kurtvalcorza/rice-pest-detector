@@ -424,8 +424,9 @@ Read slides 76–88: how an agent built the real app, licences, the model behind
 
 1. **Deck 2, building the app:** `docs/presentations/2-building-the-app.html`, and [`specs/002-mobile-app/`](../specs/002-mobile-app/).
 2. **Deck 3, training the model:** `docs/presentations/3-training-the-model.html`, and [`specs/001-model-training/`](../specs/001-model-training/).
-3. **The [final project](workshop-project.md):** build your own.
-4. **Deck 4, agent harnesses and context engineering** (optional): `docs/presentations/4-agent-harnesses.html`.
+3. **Deck 4, agent harnesses and context engineering** (optional): `docs/presentations/4-agent-harnesses.html`.
+4. **The [advanced track](workshop-advanced/README.md), Modules 6 to 10** (optional). Deck 5, `docs/presentations/5-getting-a-gpu.html`, goes with Module 10.
+5. **The [final project](workshop-project.md):** build your own. It comes last, but needs only Modules 0 to 5.
 
 **Safety of what you ship (slide 84).** Module 4 was about keeping the agent from harming you; this is about not harming other people with what you build. Six practices from the research literature, and how this project meets them, gaps included:
 
