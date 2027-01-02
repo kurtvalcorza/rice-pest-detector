@@ -1243,7 +1243,7 @@ document.addEventListener('DOMContentLoaded', () => new SlidePresentation());
 <!-- phone view: start (the same block is in every deck) -->
 <style>
 .phone-btn { display: none; }
-@media (max-width: 760px), (max-height: 500px) {
+@media screen and (max-width: 760px), screen and (max-height: 500px) {
   :root { --title-size: 1.9rem; --h2-size: 1.45rem; --h3-size: 1.1rem; --body-size: 1rem; --small-size: 0.88rem; --slide-padding: 1.1rem; --content-gap: 0.9rem; --element-gap: 0.7rem; }
   html, body { height: auto; scroll-snap-type: none; overflow: visible; }
   html { overflow-x: hidden; overflow-y: auto; }
@@ -1257,12 +1257,13 @@ document.addEventListener('DOMContentLoaded', () => new SlidePresentation());
   .dots, .kbd-hint, .bottom-bar, .arrow-hint, .slide.extended .tag::after { display: none; }
   body #notes-panel { display: none !important; }
   td, th, td:first-child, td code { white-space: normal; overflow-wrap: break-word; }
-  td, th { padding: 0.45em 0.5em; }
+  .slide td, .slide th { padding: 0.45em 0.5em; line-height: 1.5; }
+  .slide .card h3 { font-size: var(--h3-size); }
   .bars { overflow-x: auto; } .bar { flex: 1 0 auto; }
   table.phone-wide { display: block; overflow-x: auto; }
   .card, li, p, h2 { overflow-wrap: break-word; }
   .slide .code-block, .slide pre { font-size: 0.78rem; max-width: 100%; max-height: none; overflow-x: auto; }
-  .diagram svg, .chart, .shot { max-height: none; }
+  .slide .diagram svg, .slide .chart, .slide .shot { max-height: none; }
   .phone-btn { display: block; align-self: flex-start; margin: 1rem var(--slide-padding) 0; padding: 0.6rem 1.1rem; border: 1px solid var(--color-accent);
     border-radius: 1.4rem; background: var(--color-surface-card); color: var(--color-accent-hover); font: 600 0.95rem var(--font-body); cursor: pointer; }
   .slide.phone-notes > aside.notes { display: block; margin: 0.9rem var(--slide-padding) 0; padding: 0.9rem 1rem; border-left: 3px solid var(--color-accent);
@@ -1274,37 +1275,67 @@ document.addEventListener('DOMContentLoaded', () => new SlidePresentation());
 <script>
 /* On a phone the deck is one page to scroll, with a button for each slide's notes. */
 (() => {
-  const phone = matchMedia('(max-width: 760px), (max-height: 500px)');
-  ['touchstart', 'touchend', 'wheel'].forEach((type) =>
-    addEventListener(type, (e) => { if (phone.matches) e.stopPropagation(); }, { capture: true, passive: true }));
+  const phone = matchMedia('screen and (max-width: 760px), screen and (max-height: 500px)');
+  const slides = [...document.querySelectorAll('.slide')];
+  // The deck's own swipe, wheel and key handlers jump a whole slide; here the page just scrolls.
+  const stop = (e) => { if (phone.matches) e.stopPropagation(); };
+  ['touchstart', 'touchend', 'wheel'].forEach((type) => addEventListener(type, stop, { capture: true, passive: true }));
+  const moves = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', ' '];
+  addEventListener('keydown', (e) => { if (moves.includes(e.key)) stop(e); }, true);
+
+  // The two views scroll different elements, so go back to the same slide when the view changes.
+  let view = phone.matches, here = slides[0];
+  addEventListener('scroll', () => {
+    if (phone.matches !== view) return;
+    here = slides.find((s) => s.offsetHeight && s.getBoundingClientRect().bottom > 80) || here;
+  }, { capture: true, passive: true });
+  phone.addEventListener('change', () => {
+    const slide = here;
+    requestAnimationFrame(() => { slide.scrollIntoView({ behavior: 'instant' }); view = phone.matches; here = slide; });
+  });
+
   const fitTables = () => document.querySelectorAll('.slide table').forEach((table) => {
     table.classList.remove('phone-wide');
     if (phone.matches && table.getBoundingClientRect().right > document.documentElement.clientWidth) table.classList.add('phone-wide');
   });
   addEventListener('load', fitTables);
   addEventListener('resize', fitTables);
-  const button = (label, after, press) => {
+
+  const button = (after, press) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'phone-btn'; b.textContent = label;
-    b.addEventListener('click', () => press(b));
+    b.type = 'button'; b.className = 'phone-btn';
+    b.addEventListener('click', press);
     after.after(b);
     return b;
   };
-  document.querySelectorAll('.slide').forEach((slide) => {
-    if (!slide.querySelector(':scope > aside.notes')) return;
-    button('Show notes', slide.querySelector('.slide-content'), (b) => {
-      const open = slide.classList.toggle('phone-notes');
-      b.textContent = open ? 'Hide notes' : 'Show notes';
+  slides.forEach((slide, i) => {
+    const notes = slide.querySelector(':scope > aside.notes');
+    if (!notes) return;
+    notes.id = notes.id || 'notes-' + (i + 1);
+    const title = (slide.querySelector('h1, h2') || slide).textContent.trim().replace(/\s+/g, ' ').slice(0, 80);
+    const b = button(slide.querySelector('.slide-content'), () => { slide.classList.toggle('phone-notes'); show(); });
+    const show = () => {
+      const open = slide.classList.contains('phone-notes');
+      b.textContent = (open ? 'Hide' : 'Show') + ' notes';
+      b.setAttribute('aria-label', b.textContent + ': ' + title);
       b.setAttribute('aria-expanded', open);
-    }).setAttribute('aria-expanded', 'false');
+    };
+    b.setAttribute('aria-controls', notes.id);
+    show();
   });
   if (document.querySelector('.slide.extended')) {
-    const label = () => (document.body.classList.contains('show-extended') ? 'Hide' : 'Show') + ' the self-paced slides';
-    button(label(), document.querySelector('.slide .slide-content'), (b) => {
+    const b = button(document.querySelector('.slide .slide-content'), () => {
+      const top = scrollY;
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
-      b.textContent = label();
-      fitTables();
+      scrollTo({ top, behavior: 'instant' });
     });
+    const show = () => {
+      const on = document.body.classList.contains('show-extended');
+      b.textContent = (on ? 'Hide' : 'Show') + ' the self-paced slides';
+      fitTables();
+    };
+    new MutationObserver(show).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    show();
   }
 })();
 </script>
